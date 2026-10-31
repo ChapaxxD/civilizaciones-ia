@@ -124,3 +124,10 @@ El panel de ChatGPT y el de Gemini incluyen un editor de acciones con botones **
 ### Automatización de decisiones — separación de transportes y modelos
 
 El motor físico no depende del medio que entregue una decisión. En modo manual el usuario traslada JSON desde ChatGPT/Gemini. En modo API la función Netlify consulta a los proveedores. Telegram puede actuar como coordinador (enviar la situación y recibir decisiones), pero no habilita por sí solo el uso automatizado de una cuenta personal de ChatGPT como si fuera una API. Para completar el circuito sin API comercial hay opciones de modelos locales u ofertas gratuitas de desarrolladores, sometidas a sus cuotas y condiciones. Ningún bot intentará extraer automáticamente respuestas de la interfaz web de ChatGPT.
+
+## Panel de proyectos y resultados — compatibilidad con partidas guardadas
+
+- Cada sociedad muestra **Obras y proyectos** con el progreso físico que ya tiene cada edificio en `buildings[].progress`; no depende de las explicaciones de la IA. Los edificios antiguos se muestran automáticamente, aunque no tengan fecha de inicio.
+- **Resultados reales del último turno** distingue operaciones ejecutadas, terminaciones y hechos del motor, además del saldo neto de comida, agua, madera y piedra. Los saldos incluyen producción, consumo y materiales gastados: no deben interpretarse como producción bruta.
+- Los reportes nuevos se incorporan a `lastTurnReport` y se guardan hasta 32 turnos en `turnReports` para el futuro historial. Una partida guardada antes de esta mejora simplemente tendrá el panel de resultados vacío hasta avanzar un turno.
+- **No se cambia el formato versión 2 ni la clave `civitas-save-v2`.** No hay reinicio ni pérdida de progreso al actualizar el Deploy Preview dentro del mismo navegador y origen. Exportar JSON antes de actualizar sigue siendo recomendable.

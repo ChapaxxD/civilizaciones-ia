@@ -90,7 +90,7 @@ function addBuilding(s,c,kind){
  const k=BUILDINGS[kind];if(!k||Object.keys(k.cost).some(key=>c.resources[key]<k.cost[key]))return false;
  for(const [key,value] of Object.entries(k.cost))c.resources[key]-=value;
  const n=c.buildings.length;const col=Math.floor(n/4),row=n%4;
- c.buildings.push({kind,x:c.side*(14+col*4.1),z:-8+row*5.1,progress:.15});
+ c.buildings.push({kind,x:c.side*(14+col*4.1),z:-8+row*5.1,progress:.15,startedDay:s.day,startedHour:Number(s.hour||0)});
  record(s,c.id,`Inició la construcción de ${k.label.toLowerCase()}.`,'build');return true;
 }
 function workDay(s,c,fraction=1,finishDay=true){

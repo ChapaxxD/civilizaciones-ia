@@ -1,5 +1,6 @@
 import {createWorld,advanceDay,advanceShift,summaryForAI,FACTIONS,housing} from './engine.js';
 import {initWorld} from './world.js';
+import {captureTurn,completeTurn,projectPortfolio,reportCaption} from './reports.js';
 import {environmentSummary} from './ecology.js';
 import {societySummary} from './society.js';
 import {ACTION_EXAMPLES,validateActions} from './actions.js';
@@ -17,7 +18,41 @@ const describeStance={isolation:'Aislamiento',cooperate:'Cooperar',trade:'Comerc
 function toast(message){const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),5500)}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch{toast('Almacenamiento lleno: exportá la partida para conservarla.')}}
 function escapeHTML(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function renderProjects(c){
+ const id=c.id, portfolio=projectPortfolio(c), list=$(id+'-projects');
+ $(id+'-project-count').textContent=portfolio.active.length+' en obra · '+portfolio.completedTotal+' completadas';
+ const active=portfolio.active.map(p=>`<div class="project-item">
+  <div class="project-top"><span class="project-name">${escapeHTML(p.name)} #${p.id}</span><span class="project-state">${p.progress}% · En construcción</span></div>
+  <div class="project-bar"><div style="width:${p.progress}%"></div></div>
+  <div class="project-note">Progreso real registrado por el motor${p.startedDay!==null?' · Iniciada día '+p.startedDay:''}</div>
+ </div>`).join('');
+ const finished=portfolio.complete.map(p=>`<div class="project-item complete"><div class="project-top"><span class="project-name">${escapeHTML(p.name)} #${p.id}</span><span class="project-state">✓ 100% · Terminada</span></div></div>`).join('');
+ list.innerHTML=active+(active.length?'':'<p class="project-empty">No hay obras en ejecución.</p>')+
+  '<div class="project-complete-summary">EDIFICIOS TERMINADOS: '+portfolio.completedTotal+'</div>'+
+  finished;
+}
+function renderOutcomes(c){
+ const id=c.id, r=c.lastTurnReport;
+ $(id+'-outcome-time').textContent=r?reportCaption(r):'—';
+ if(!r){$(id+'-outcome').innerHTML='<p class="outcome-empty">La partida continúa normalmente. Los resultados detallados aparecerán después del próximo turno; los edificios antiguos mantienen su progreso.</p>';return;}
+ const net=r.net||{},orderCount=(r.orders||[]).length;
+ const numbers=[['🌾','food'],['💧','water'],['🪵','wood'],['🪨','stone']];
+ const delta=key=>{let n=Number(net[key])||0;return (n>0?'+':'')+n.toLocaleString('es-PY',{maximumFractionDigits:1})};
+ const deltas=numbers.map(([ico,key])=>`<div class="outcome-delta"><span>${ico} Saldo</span><strong class="${net[key]>0?'positive':net[key]<0?'negative':''}">${escapeHTML(delta(key))}</strong></div>`).join('');
+ const bullets=[...(r.newBuildings||[]).map(p=>'Se inició '+p+'.'),
+  ...(r.finished||[]).map(p=>'Se completó '+p+'.'),
+  ...(r.events||[]).map(e=>({text:e.text,type:e.type}))].slice(0,8);
+ const entries=bullets.length?'<ul class="outcome-list">'+bullets.map(v=>{
+   const event=typeof v==='string'?{text:v,type:'good'}:v;
+   return '<li class="'+(event.type==='danger'?'danger':'')+'">'+escapeHTML(event.text)+'</li>';
+ }).join('')+'</ul>':'<p class="outcome-empty">No se registraron obras, incidentes ni recolecciones especiales durante este turno.</p>';
+ $(id+'-outcome').innerHTML='<div class="outcome-intro">Órdenes físicas recibidas: <b>'+orderCount+
+ '</b> · Población: <b>'+(r.populationDelta>0?'+':'')+r.populationDelta+'</b> · Resultado de la simulación</div>'+
+ '<div class="outcome-deltas">'+deltas+'</div>'+entries+
+ '<div class="outcome-warning">Los saldos muestran cambios netos (producción menos consumo y gastos). Una intención escrita por la IA no cuenta como obra realizada.</div>';
+}
 function card(c){
+ renderProjects(c);renderOutcomes(c);
  const id=c.id,avg=c.people.length?Math.round(c.people.reduce((a,p)=>a+p.happiness,0)/c.people.length):0;
  $(id+'-pop').textContent=c.people.length;$(id+'-well').textContent=avg+'%';$(id+'-buildings').textContent=c.buildings.filter(b=>b.progress===1).length;
  const rs=[['🌾','Alimento','food'],['💧','Agua','water'],['🪵','Madera','wood'],['🪨','Piedra','stone']];
@@ -62,7 +97,9 @@ async function step(){if(busy)return;busy=true;$('step-btn').disabled=true;
     const results=await Promise.all(living.map(c=>apiDecision(c.id)));
     living.forEach((c,i)=>decisions[c.id]=results[i]);
   }
-  advanceDay(state,decisions,state.mode==='api'?'api':'reglas');render();
+  const before=captureTurn(state);
+  advanceDay(state,decisions,state.mode==='api'?'api':'reglas');
+  completeTurn(state,before,state.mode);render();
  }catch(e){pause();toast('Simulación pausada: '+e.message);console.error(e)}finally{busy=false;$('step-btn').disabled=false}}
 function pause(){playing=false;if(timer)clearTimeout(timer);timer=null;$('play-btn').innerHTML='▶ <span>Iniciar</span>'}
 async function loop(){if(!playing)return;await step();if(playing)timer=setTimeout(loop,state.mode==='api'?Math.max(6500,Number($('speed').value)):Number($('speed').value))}
@@ -198,7 +235,9 @@ $('manual-execute').addEventListener('click',()=>{
  busy=true;
  try{
   // Ambas órdenes se aplican simultáneamente desde la misma situación, sin revelar acciones privadas del otro.
+  const before=captureTurn(state);
   advanceShift(state,{...pending.decisions},'manual');
+  completeTurn(state,before,'manual');
   state.manual={day:state.day+1,hour:Number(state.hour||0),decisions:{}};
   for(const id of manualIDs){$('manual-raw-'+id).value='';$('manual-reason-'+id).value='';$('manual-message-'+id).value='';$('manual-objective-'+id).value='';$('manual-actions-'+id).value='';
    for(const [key] of fieldOpts)$('manual-'+id+'-'+key).value='';
