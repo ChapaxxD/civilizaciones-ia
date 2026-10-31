@@ -106,7 +106,7 @@ test('la exportación Markdown no afirma producción bruta a partir de saldos',(
  const s=createWorld(93);s.day=1;s.hour=6;s.mode='manual';
  const r=buildWeeklyReport(s,'gemini',1),md=weeklyMarkdown(r);
  assert.match(md,/saldos netos/i);
- assert.match(md,/NO producción bruta/);
+ assert.match(md,/NO son producción bruta/);
  assert.match(md,/información propia/);
  assert.doesNotMatch(md,/ChatGPT entregó/);
 });
