@@ -1,5 +1,6 @@
 import {createWorld,advanceDay,summaryForAI,FACTIONS,housing} from './engine.js';
 import {initWorld} from './world.js';
+import {environmentSummary} from './ecology.js';
 const $=id=>document.getElementById(id);
 const KEY='civitas-save-v2';
 let state;try{state=JSON.parse(localStorage.getItem(KEY));if(!state||state.version!==2||!Array.isArray(state.civilizations))throw Error('incompatible');}catch{state=createWorld()}
@@ -15,6 +16,8 @@ function card(c){
  $(id+'-pop').textContent=c.people.length;$(id+'-well').textContent=avg+'%';$(id+'-buildings').textContent=c.buildings.filter(b=>b.progress===1).length;
  const rs=[['🌾','Alimento','food'],['💧','Agua','water'],['🪵','Madera','wood'],['🪨','Piedra','stone']];
  $(id+'-resources').innerHTML=rs.map(([icon,label,key])=>`<div class="resource"><span>${icon} ${label}</span><strong>${Math.round(c.resources[key]||0)}</strong></div>`).join('');
+ const eco=environmentSummary(c);
+ $(id+'-land').innerHTML='<span>🧭 Territorio '+eco.zonesDiscovered+'/'+eco.zonesTotal+' zonas descubiertas</span><span>🌲 Bosques '+Math.round(eco.knownStocks.wood)+' · ⛏ Piedra '+Math.round(eco.knownStocks.stone)+' · 💧 Fuentes '+Math.round(eco.knownStocks.water)+'</span>';
  $(id+'-decision').textContent=c.lastDecision?(c.lastDecision.reason+(c.lastDecision.message?' · Mensaje: '+c.lastDecision.message:'')):'La comunidad todavía no ha recibido decisiones.';
  $(id+'-source').textContent=c.lastDecision?.source==='api'?'MODELO REAL':c.lastDecision?'REGLAS':'—';
  $(id+'-tags').innerHTML=c.lastDecision?`<span>${escapeHTML(describePriority[c.lastDecision.priority]||c.lastDecision.priority)}</span><span>${escapeHTML(describeStance[c.lastDecision.stance]||c.lastDecision.stance)}</span><span>Construir: ${escapeHTML(c.lastDecision.build)}</span>`:'';
