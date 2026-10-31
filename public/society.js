@@ -3,15 +3,16 @@
    Ningún evento social está programado para suceder en un día concreto. */
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const round=n=>Math.round(n*10)/10;
+const traitPrecision=n=>Math.round(n*1000)/1000;
 const trait=(id,n)=>{let h=2166136261;for(const ch of String(id)+n)h=Math.imul(h^ch.charCodeAt(0),16777619);return ((h>>>0)%1000)/1000};
 function initializePerson(p){
  if(!p.personality){
   const individual=(p.id||'').replace(/^.*?-/,'');
   p.personality={
-   independence:round(.20+trait(individual,3)*.78),
-   sociability:round(.20+trait(individual,7)*.78),
-   empathy:round(.20+trait(individual,11)*.78),
-   risk:round(.18+trait(individual,17)*.75)
+   independence:traitPrecision(.20+trait(individual,3)*.78),
+   sociability:traitPrecision(.20+trait(individual,7)*.78),
+   empathy:traitPrecision(.20+trait(individual,11)*.78),
+   risk:traitPrecision(.18+trait(individual,17)*.75)
   };
  }
  if(!Number.isFinite(p.trust))p.trust=Math.round(62+trait((p.id||'').replace(/^.*?-/,''),21)*24);
