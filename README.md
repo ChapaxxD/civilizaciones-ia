@@ -52,3 +52,16 @@ Archivos principales: `public/engine.js` (mundo y reglas), `public/world.js` (es
 - Reproducción determinista, mapas variables, simulación de estaciones, agua sobre terreno real, sistema de necesidades y transporte más profundo.
 - Motor composicional de acciones, memoria intersocietaria, diálogo/diplomacia y políticas emergentes; terreno editable, caminos, canales, tecnología e instituciones.
 - Persistencia multiusuario en servidor y reproducción de decisiones por token para comparar ejecuciones de modelos.
+
+## Flujo de cambios sin gastar despliegues de producción
+
+**Importante:** los despliegues de producción de esta cuenta tienen un costo indicado por el propietario de **15 créditos**. No enviar commits de desarrollo a `main` ni fusionar un pull request sin autorización expresa.
+
+1. Partir de `main` creando una rama `preview/<nombre-de-la-mejora>`.
+2. Implementar y probar allí todos los cambios necesarios.
+3. Abrir un **pull request en borrador** de esa rama hacia `main`. Netlify debería generar un **Deploy Preview** del PR (si esta función está habilitada en el sitio).
+4. Abrir la URL `https://deploy-preview-<numero-pr>--civilizaciones-ia.netlify.app` una vez que Netlify indique que está publicada; la URL es solo un patrón y hay que confirmar el enlace real del PR.
+5. Repetir pruebas y correcciones en la **misma rama y mismo PR**. Nunca fusionar automáticamente.
+6. Fusionar en `main` **solo después de que el propietario haya aprobado** los cambios y el gasto del despliegue de producción.
+
+La página distingue un Deploy Preview con una franja amarilla `VISTA PREVIA`. No se muestra en producción. Si Netlify no genera un Deploy Preview, comprobar que GitHub está conectado y los Deploy Previews están habilitados. **La facturación efectiva depende del plan y configuración de Netlify**; verificarla en el panel y no asumir que todos los tipos de preview son gratuitos.

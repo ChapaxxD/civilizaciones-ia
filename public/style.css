@@ -3,3 +3,7 @@
 /* Exploración y reservas naturales */
 .land-status{display:flex;flex-wrap:wrap;gap:8px 17px;background:#132c32;border:1px solid #2a4750;border-radius:9px;padding:9px 11px;color:#a7c9c5;font-size:11px;margin:-7px 0 15px;line-height:1.5}
 .land-status span:first-child{color:#d8eae5;font-weight:700}
+
+/* Etiqueta de seguridad para distinguir las URLs de las pruebas */
+.preview-alert{margin:0 auto;padding:10px 20px;text-align:center;color:#ffeac4;background:#583a19;border-bottom:1px solid #996028;font-size:12px;font-weight:800;letter-spacing:.35px}
+.preview-alert[hidden]{display:none}

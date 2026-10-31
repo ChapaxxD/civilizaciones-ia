@@ -2,6 +2,9 @@ import {createWorld,advanceDay,summaryForAI,FACTIONS,housing} from './engine.js'
 import {initWorld} from './world.js';
 import {environmentSummary} from './ecology.js';
 const $=id=>document.getElementById(id);
+// Visible only on Netlify's PR preview aliases; never in production.
+const previewDeploy=/^deploy-preview-\d+--/.test(window.location.hostname);
+if(previewDeploy)$('preview-alert').hidden=false;
 const KEY='civitas-save-v2';
 let state;try{state=JSON.parse(localStorage.getItem(KEY));if(!state||state.version!==2||!Array.isArray(state.civilizations))throw Error('incompatible');}catch{state=createWorld()}
 let playing=false,busy=false,timer=null;let accessPin=sessionStorage.getItem('civitas-access-pin')||'';
