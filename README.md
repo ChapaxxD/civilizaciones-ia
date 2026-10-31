@@ -117,3 +117,6 @@ Por cada turno de seis horas, las IA pueden proponer hasta cuatro acciones físi
 Una acción puede fallar por falta de materiales, trabajadores, recursos o conocimiento del territorio, y queda registrada en la crónica. Las acciones puntuales no se repiten automáticamente al mantener estrategia. `objective` conserva metas abiertas, pero el motor nunca afirma haber construido infraestructuras no implementadas.
 
 **Límite actual:** este conjunto no modela todavía tecnología, ganadería, medicina, transporte, cultivos por parcela o leyes complejas. Es una base para ir agregando primitivas verificables sin guionizar acontecimientos.
+
+### Editor de órdenes compuestas del panel de turnos
+El panel de ChatGPT y el de Gemini incluyen un editor de acciones con botones **+ Construir**, **+ Explorar**, **+ Recolectar** y **+ Racionar**. Cada botón añade un objeto JSON modificable. También se puede pegar directamente una respuesta completa del modelo; el campo `actions` se traslada al editor. Antes de guardar se validan tipo, materiales, zona y cifras (máximo cuatro acciones por turno).

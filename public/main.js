@@ -2,6 +2,7 @@ import {createWorld,advanceDay,advanceShift,summaryForAI,FACTIONS,housing} from 
 import {initWorld} from './world.js';
 import {environmentSummary} from './ecology.js';
 import {societySummary} from './society.js';
+import {ACTION_EXAMPLES,validateActions} from './actions.js';
 import {OPTIONS,LABELS,parseManualJSON,validateManualDecision,pendingManual,manualNeeded,buildManualPrompt,continuation} from './manual.js';
 const $=id=>document.getElementById(id);
 // Visible only on Netlify's PR preview aliases; never in production.
@@ -102,6 +103,19 @@ function createManualFields(){
    try{await navigator.clipboard.writeText(buildManualPrompt(state,id));toast('Situación de '+(id==='openai'?'ChatGPT':'Gemini')+' copiada.');}
    catch(err){toast('No se pudo copiar automáticamente. Comprobá permisos del portapapeles.');}
   });
+  const shortcuts={construct:ACTION_EXAMPLES[0],survey:ACTION_EXAMPLES[1],harvest:ACTION_EXAMPLES[2],ration:ACTION_EXAMPLES[3]};
+  for(const [type,sample] of Object.entries(shortcuts)){
+   $('action-'+type+'-'+id).addEventListener('click',()=>{
+    try{
+     const current=$('manual-actions-'+id).value.trim();
+     const actions=current?JSON.parse(current):[];
+     if(!Array.isArray(actions))throw Error('Las acciones deben ser una lista.');
+     const updated=validateActions([...actions,sample]);
+     $('manual-actions-'+id).value=JSON.stringify(updated,null,2);
+     toast('Orden '+type+' agregada. Podés editar sus datos antes de guardarla.');
+    }catch(e){toast(e.message)}
+   });
+  }
   $('manual-import-'+id).addEventListener('click',()=>{
    try{const d=parseManualJSON($('manual-raw-'+id).value);fillManualFields(id,d);toast('Respuesta interpretada. Revisá los campos y guardá la decisión.');}
    catch(e){toast(e.message);}
@@ -127,12 +141,19 @@ function fillManualFields(id,d){
  for(const [key] of fieldOpts)$('manual-'+id+'-'+key).value=d[key]||'none';
  for(const [key] of numOpts)$('manual-'+id+'-'+key).value=d[key]??0;
  $('manual-'+id+'-acceptAid').checked=d.acceptAid!==false;
+ $('manual-actions-'+id).value=d.actions?.length?JSON.stringify(d.actions,null,2):'';
  $('manual-reason-'+id).value=d.reason||'';
  $('manual-message-'+id).value=d.message||'';
  $('manual-objective-'+id).value=d.objective||'';
 }
 function readManualFields(id){
- const obj={reason:$('manual-reason-'+id).value.trim(),message:$('manual-message-'+id).value.trim(),objective:$('manual-objective-'+id).value.trim(),
+ let actions=[];
+ const actionText=$('manual-actions-'+id).value.trim();
+ if(actionText){
+  try{actions=JSON.parse(actionText)}catch{throw Error('Las órdenes físicas deben ser una lista JSON válida.')}
+ }
+ actions=validateActions(actions);
+ const obj={actions,reason:$('manual-reason-'+id).value.trim(),message:$('manual-message-'+id).value.trim(),objective:$('manual-objective-'+id).value.trim(),
  acceptAid:$('manual-'+id+'-acceptAid').checked};
  for(const [key] of fieldOpts)obj[key]=$('manual-'+id+'-'+key).value;
  for(const [key] of numOpts)obj[key]=Number($('manual-'+id+'-'+key).value);
@@ -179,7 +200,7 @@ $('manual-execute').addEventListener('click',()=>{
   // Ambas órdenes se aplican simultáneamente desde la misma situación, sin revelar acciones privadas del otro.
   advanceShift(state,{...pending.decisions},'manual');
   state.manual={day:state.day+1,hour:Number(state.hour||0),decisions:{}};
-  for(const id of manualIDs){$('manual-raw-'+id).value='';$('manual-reason-'+id).value='';$('manual-message-'+id).value='';$('manual-objective-'+id).value='';
+  for(const id of manualIDs){$('manual-raw-'+id).value='';$('manual-reason-'+id).value='';$('manual-message-'+id).value='';$('manual-objective-'+id).value='';$('manual-actions-'+id).value='';
    for(const [key] of fieldOpts)$('manual-'+id+'-'+key).value='';
    for(const [key] of numOpts)$('manual-'+id+'-'+key).value='0';
   }

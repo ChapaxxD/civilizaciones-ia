@@ -29,7 +29,18 @@
      <div class="manual-actions"><button type="button" id="manual-copy-openai">📋 Copiar situación</button><a target="_blank" rel="noopener noreferrer" href="https://chatgpt.com/">Abrir ChatGPT ↗</a></div>
      <label for="manual-raw-openai">Respuesta de la IA (JSON opcional)</label><textarea id="manual-raw-openai" rows="3" placeholder='Pegá aquí el JSON recibido, o elegí las opciones de abajo.'></textarea>
      <button type="button" id="manual-import-openai" class="manual-parse">Interpretar respuesta JSON</button>
-     <div class="manual-fields" id="manual-fields-openai"></div>
+     <div class="manual-actions-builder">
+      <label for="manual-actions-openai">Órdenes físicas combinables (máximo 4)</label>
+      <p class="manual-help">Podés introducir varias acciones en una misma decisión. Solo se ejecutarán si existen trabajadores, materiales y condiciones necesarias.</p>
+      <textarea id="manual-actions-openai" rows="3" placeholder='[{"type":"construct","kind":"farm"},{"type":"survey"}]'></textarea>
+      <div class="manual-action-shortcuts">
+        <button type="button" id="action-construct-openai">+ Construir</button>
+        <button type="button" id="action-survey-openai">+ Explorar</button>
+        <button type="button" id="action-harvest-openai">+ Recolectar</button>
+        <button type="button" id="action-ration-openai">+ Racionar</button>
+      </div>
+    </div>
+    <div class="manual-fields" id="manual-fields-openai"></div>
      <label for="manual-reason-openai">Motivo de la decisión</label><textarea id="manual-reason-openai" rows="2" maxlength="230" placeholder="Escribí aquí lo que decidió ChatGPT"></textarea>
      <label for="manual-objective-openai">Objetivo estratégico libre (no ejecuta acciones desconocidas)</label><textarea id="manual-objective-openai" maxlength="480" rows="2" placeholder="Ej.: establecer una red de transporte; queda registrado como plan, no se construye automáticamente."></textarea><label for="manual-message-openai">Mensaje público para el otro pueblo (opcional)</label><textarea id="manual-message-openai" rows="2" maxlength="230" placeholder="Antes del día 21 permanece aislado"></textarea>
      <div class="manual-actions"><button type="button" id="manual-save-openai" class="manual-save">Guardar decisión de ChatGPT</button><button type="button" id="manual-continue-openai">↺ Mantener estrategia anterior</button><button type="button" id="manual-clear-openai">Cambiar</button></div>
@@ -40,7 +51,18 @@
      <div class="manual-actions"><button type="button" id="manual-copy-gemini">📋 Copiar situación</button><a target="_blank" rel="noopener noreferrer" href="https://gemini.google.com/">Abrir Gemini ↗</a></div>
      <label for="manual-raw-gemini">Respuesta de la IA (JSON opcional)</label><textarea id="manual-raw-gemini" rows="3" placeholder='Pegá aquí el JSON recibido, o elegí las opciones de abajo.'></textarea>
      <button type="button" id="manual-import-gemini" class="manual-parse">Interpretar respuesta JSON</button>
-     <div class="manual-fields" id="manual-fields-gemini"></div>
+     <div class="manual-actions-builder">
+      <label for="manual-actions-gemini">Órdenes físicas combinables (máximo 4)</label>
+      <p class="manual-help">Podés introducir varias acciones en una misma decisión. Solo se ejecutarán si existen trabajadores, materiales y condiciones necesarias.</p>
+      <textarea id="manual-actions-gemini" rows="3" placeholder='[{"type":"construct","kind":"farm"},{"type":"survey"}]'></textarea>
+      <div class="manual-action-shortcuts">
+        <button type="button" id="action-construct-gemini">+ Construir</button>
+        <button type="button" id="action-survey-gemini">+ Explorar</button>
+        <button type="button" id="action-harvest-gemini">+ Recolectar</button>
+        <button type="button" id="action-ration-gemini">+ Racionar</button>
+      </div>
+    </div>
+    <div class="manual-fields" id="manual-fields-gemini"></div>
      <label for="manual-reason-gemini">Motivo de la decisión</label><textarea id="manual-reason-gemini" rows="2" maxlength="230" placeholder="Escribí aquí lo que decidió Gemini"></textarea>
      <label for="manual-objective-gemini">Objetivo estratégico libre (no ejecuta acciones desconocidas)</label><textarea id="manual-objective-gemini" maxlength="480" rows="2" placeholder="Ej.: desarrollar ganadería; el plan queda registrado sin inventar mecánicas."></textarea><label for="manual-message-gemini">Mensaje público para el otro pueblo (opcional)</label><textarea id="manual-message-gemini" rows="2" maxlength="230" placeholder="Antes del día 21 permanece aislado"></textarea>
      <div class="manual-actions"><button type="button" id="manual-save-gemini" class="manual-save">Guardar decisión de Gemini</button><button type="button" id="manual-continue-gemini">↺ Mantener estrategia anterior</button><button type="button" id="manual-clear-gemini">Cambiar</button></div>

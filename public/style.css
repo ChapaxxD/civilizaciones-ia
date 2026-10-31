@@ -50,3 +50,11 @@
 .world-hour{font-size:13px!important;color:#d5eee5!important;letter-spacing:0;font-weight:700;vertical-align:middle}
 .manual-head-right strong{font-variant-numeric:tabular-nums}
 .manual-civ .manual-actions button#manual-continue-openai,.manual-civ .manual-actions button#manual-continue-gemini{background:#203d44;color:#c5e6e0}
+
+/* Editor de órdenes físicas compuestas */
+.manual-actions-builder{margin:13px 0 5px;padding:12px;border-radius:9px;background:#17333c;border:1px solid #315c62}
+.manual-actions-builder>label{margin-top:0!important;color:#c2f2df!important}
+.manual-actions-builder .manual-help{margin:4px 0 10px;min-height:0}
+.manual-action-shortcuts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.manual-action-shortcuts button{background:#294a4e;border-color:#44736d}
+.manual-actions-builder textarea{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;line-height:1.4}
