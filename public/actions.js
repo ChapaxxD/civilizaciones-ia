@@ -61,7 +61,7 @@ export function prepareActions(s,c,buildings,log){
    if(Object.entries(cost).some(([k,value])=>r[k]<value)){log(c.id,'No hay suficientes materiales para construir '+info.label.toLowerCase()+'.','danger');continue;}
    for(const [k,value] of Object.entries(cost))r[k]=round(Math.max(0,r[k]-value));
    const number=c.buildings.length;
-   c.buildings.push({kind:action.kind,x:c.side*(14+Math.floor(number/4)*4.1),z:-8+(number%4)*5.1,progress:.15});
+   c.buildings.push({kind:action.kind,x:c.side*(14+Math.floor(number/4)*4.1),z:-8+(number%4)*5.1,progress:.15,startedDay:s.day,startedHour:Number(s.hour||0)});
    log(c.id,'Orden de construcción iniciada: '+info.label+'. Se reservaron los materiales reales.','build');
   }
  }
