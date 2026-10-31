@@ -76,7 +76,11 @@ test('una partida previa diaria puede continuar en fracciones de 6 horas',()=>{
 test('tras 365 días de cuatro turnos cada habitante envejece un año, no cuatro',()=>{
  const s=createWorld(59),c=s.civilizations[0],original=c.people[0],start=original.age;
  for(let i=0;i<365*4;i++){
-  // No se necesita una llamada LLM para ejecutar los mecanismos del mundo en un test.
+  // Entorno controlado para ensayar el reloj, independientemente de una estrategia fatal.
+  for(const civ of s.civilizations){
+   civ.resources.food=300;civ.resources.water=300;
+   for(const p of civ.people){p.health=100;p.hunger=0;p.thirst=0;}
+  }
   advanceShift(s,{openai:order(),gemini:order()},'manual');
  }
  assert.equal(s.day,365);assert.equal(s.hour,0);
