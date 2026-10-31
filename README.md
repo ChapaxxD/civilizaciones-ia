@@ -74,3 +74,12 @@ La página distingue un Deploy Preview con una franja amarilla `VISTA PREVIA`. N
 - Las IA pueden seleccionar enfoques cívicos (diálogo, apoyo material, coerción o neutralidad); tienen consecuencias y no garantizan el apoyo.
 - La administración ciudadana usa agentes **basados en reglas y estado**, no una llamada a un LLM por habitante. El cambio de autoridad es una posibilidad mecánica, no un evento programado.
 - El experimento puede dejar de ser gobernado por la IA si pierde el mandato ciudadano: en ese caso el consejo toma decisiones mediante reglas y ya no se factura una llamada para esa sociedad.
+
+## Asistencia mutua (Deploy Preview, pendiente de aprobación)
+
+- Tras habilitarse el puente, cualquiera de las comunidades puede pedir alimentos y agua; el otro gobierno conoce la petición al siguiente turno, no antes.
+- Se permiten donaciones unilaterales, sin intercambio de mercancías. El donante decide voluntariamente y sólo puede ceder existencias reales; el destinatario puede aceptar o rechazar.
+- Las acciones humanitarias y su resultado quedan en la crónica, sin crear recursos mágicamente ni impedir extinciones.
+- Ajuste de realismo demográfico: los recién nacidos no trabajan y envejecen correctamente, las viviendas incompletas no cuentan como alojamiento y la natalidad diaria es mucho más moderada.
+- Mayor recarga fluvial para permitir crecimiento sostenible bajo buenas decisiones, con agotamiento y sequías todavía posibles.
+- La distribución de bienes requiere que ambas sociedades mantengan habitantes vivos. Una población extinta no revive por recibir ayuda.

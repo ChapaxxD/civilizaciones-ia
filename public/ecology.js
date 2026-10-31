@@ -1,10 +1,10 @@
 /* CIVITAS — common ecological laws, identical for both territories. */
 export const BIOMES=[
  {id:'valley',name:'Praderas del asentamiento',unlock:0,x:19,z:5,threat:0,stock:{wood:42,stone:22,water:72,food:45},renew:{wood:.22,stone:0,water:2.8,food:.8}},
- {id:'river',name:'Ribera y manantiales',unlock:0,x:10,z:-12,threat:0,stock:{wood:23,stone:12,water:195,food:40},renew:{wood:.15,stone:0,water:9.2,food:.8}},
+ {id:'river',name:'Ribera y manantiales',unlock:0,x:10,z:-12,threat:0,stock:{wood:23,stone:12,water:195,food:40},renew:{wood:.15,stone:0,water:21,food:.8}},
  {id:'forest',name:'Bosque profundo',unlock:7,x:42,z:-19,threat:.06,stock:{wood:205,stone:9,water:18,food:52},renew:{wood:1.2,stone:0,water:.7,food:1.6}},
  {id:'hills',name:'Cordillera rocosa',unlock:17,x:53,z:20,threat:.025,stock:{wood:29,stone:225,water:22,food:18},renew:{wood:.12,stone:0,water:.6,food:.3}},
- {id:'lagoon',name:'Laguna escondida',unlock:29,x:32,z:23,threat:.025,stock:{wood:44,stone:18,water:320,food:95},renew:{wood:.27,stone:0,water:12,food:2}},
+ {id:'lagoon',name:'Laguna escondida',unlock:29,x:32,z:23,threat:.025,stock:{wood:44,stone:18,water:320,food:95},renew:{wood:.27,stone:0,water:17,food:2}},
  {id:'frontier',name:'Tierras salvajes',unlock:44,x:58,z:-14,threat:.10,stock:{wood:155,stone:114,water:44,food:87},renew:{wood:.65,stone:0,water:1,food:1.2}}
 ];
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));

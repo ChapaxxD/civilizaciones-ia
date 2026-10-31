@@ -93,6 +93,7 @@ export function initWorld(container,onPerson){
  function destination(c,p){
   if(p.civicAction==='protest')return {x:21,z:-12};
   if(p.civicAction==='refuse')return {x:17,z:6};
+  if(p.role==='child')return {x:18,z:2};
   if(p.role==='explorer'){
    const z=ensureEcology(c).zones.find(x=>!x.discovered)||ensureEcology(c).zones.at(-1);
    return {x:z.x,z:z.z};
