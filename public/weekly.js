@@ -208,7 +208,7 @@ export function weeklyMarkdown(r){
  }
  lines.push('','## 4. Acciones y resultados del motor disponibles',
   '- Turnos detallados guardados: '+r.coverage.turnsStored+' de aproximadamente '+r.coverage.expectedTurns+'.',
-  '- Los saldos de recursos por turno son cambios netos, NO producción bruta.',
+  '- Los saldos netos de recursos por turno NO son producción bruta ni representan la totalidad de ingresos o gastos.',
   bulleted(r.recentTurnResults.slice(-14).map(x=>
    'Día '+x.day+' '+iso(x.startHour)+'–'+iso(x.endHour)+
    ': prioridad '+(x.priority||'—')+'; saldos '+TIME_KEYS.map(k=>k+' '+(x.net[k]>0?'+':'')+fmt(x.net[k])).join(', ')+

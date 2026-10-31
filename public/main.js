@@ -151,6 +151,8 @@ for(const button of document.querySelectorAll('[data-weekly]')){
  });
 }
 function render(){
+ // Si se carga una partida antigua justo al cerrar un múltiplo de 7 días, archivarla antes del siguiente turno.
+ if(state.day>=7&&state.day%7===0&&Number(state.hour||0)===0)archiveCompletedWeek(state);
  $('day-number').textContent=state.mode==='manual'?state.day+1:state.day;
  $('day-hour').textContent=state.mode==='manual'?(String(state.hour||0).padStart(2,'0')+':00'):(state.hour?String(state.hour).padStart(2,'0')+':00':'');
  $('contact-day-text').textContent=state.contactDay;
