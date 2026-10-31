@@ -22,6 +22,24 @@ export function initWorld(container,onPerson){
  const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxPolarAngle=Math.PI/2.28;controls.minPolarAngle=.38;controls.enablePan=true;controls.minZoom=.64;controls.maxZoom=3.3;controls.target.set(0,0,0);controls.update();
  const sea=box(192,.5,120,mat(0x446d78),0,-1.35,0);sea.receiveShadow=false;scene.add(sea);
  const river=box(14,.07,74,waterMat,0,-.05,0);scene.add(river);
+ const cloudGroup=new THREE.Group();scene.add(cloudGroup);
+ for(let i=0;i<8;i++){
+  const cloud=new THREE.Group();cloud.position.set(-74+i*19,19+(i%3)*2,-34+(i%4)*20);
+  for(let j=0;j<5;j++){
+   const piece=mesh(new THREE.IcosahedronGeometry(1.9+(j%2)*.45,1),mat(0xe1ebe7),(j-2)*1.3,Math.sin(j*2.1)*.25,Math.cos(j)*.65,false);
+   piece.scale.set(1.35,.52,.89);cloud.add(piece);
+  }
+  cloudGroup.add(cloud);
+ }
+ const rainPositions=new Float32Array(220*3);
+ for(let i=0;i<220;i++){rainPositions[i*3]=-63+i*37%126;rainPositions[i*3+1]=3+i*13%13;rainPositions[i*3+2]=-34+i*19%68;}
+ const rainGeo=new THREE.BufferGeometry();rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPositions,3));
+ const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0xc2e0e6,size:.17,transparent:true,opacity:.62,depthWrite:false}));
+ scene.add(rain);rain.visible=false;
+ for(let i=0;i<27;i++){
+  const flow=box(.2,.009,1.0,mat(i%2?0x95c3cd:0xabcbd0),Math.sin(i*3)*4.8,.05,-34+i*2.55);
+  flow.rotation.y=i*.15;flow.castShadow=false;scene.add(flow);
+ }
  const bases=[];for(let side of [-1,1]){
   const x=side*36;const base=box(58,2.2,71,ground,x,-.8,0);scene.add(base);scene.add(box(57.9,.13,70.9,grass,x,.37,0));
   for(let i=0;i<26;i++){const bx=x+side*Math.sin(i*2.47)*18,bz=-27+(i*7.3%54);if(Math.abs(bx)>9)scene.add(makeBush(bx,bz,i+side));}
@@ -73,6 +91,7 @@ export function initWorld(container,onPerson){
    sun.intensity=night?.75:storm?.9:overcast?1.3:2.2;
    sun.color.setHex(night?0xa7c3d9:phase==='afternoon'?0xffd39d:0xffefd0);
    skyLight.intensity=night?1.3:overcast?1.6:2.0;
+   rain.visible=wet;cloudGroup.visible=overcast;
    for(const c of state.civilizations){
     const eco=ensureEcology(c);
     for(const z of eco.zones){
@@ -113,6 +132,18 @@ export function initWorld(container,onPerson){
  function destination(c,p){return citizenActivity(c,p);}
  function tick(dt){
   t+=dt;
+  for(const [i,cloud] of cloudGroup.children.entries()){
+   cloud.position.x+=dt*(.22+i*.014);
+   if(cloud.position.x>85)cloud.position.x=-85;
+  }
+  if(rain.visible){
+   const points=rainGeo.attributes.position;
+   for(let i=0;i<220;i++){
+    const y=points.getY(i)-dt*(weather==='Tormenta'?16:9);
+    points.setY(i,y<.7?14+i%5:y);
+   }
+   points.needsUpdate=true;
+  }
   for(const a of wildlife){
    if(!ecologyVisuals.get(a.zone)?.visible)continue;
    const phase=t*a.speed+a.phase;
@@ -148,5 +179,5 @@ export function initWorld(container,onPerson){
  const ro=new ResizeObserver(resize);ro.observe(container);resize();
  const raycaster=new THREE.Raycaster(),mouse=new THREE.Vector2();renderer.domElement.addEventListener('click',e=>{const bounds=renderer.domElement.getBoundingClientRect();mouse.set(((e.clientX-bounds.left)/bounds.width)*2-1,-((e.clientY-bounds.top)/bounds.height)*2+1);raycaster.setFromCamera(mouse,camera);const hits=raycaster.intersectObjects(villagers.children,true);if(hits.length){let obj=hits[0].object;while(obj&&!obj.userData.personId)obj=obj.parent;const id=obj?.userData.personId;if(id&&personInfo.has(id))onPerson(personInfo.get(id));}});
  let prev=performance.now();function animate(now){if(disposed)return;requestAnimationFrame(animate);const dt=Math.min(.05,(now-prev)/1000);prev=now;tick(dt);controls.update();river.material.opacity=.82+Math.sin(t*.8)*.04;renderer.render(scene,camera)}requestAnimationFrame(animate);
- return {sync,dispose(){disposed=true;ro.disconnect();controls.dispose();renderer.dispose();container.removeChild(renderer.domElement)}};
+ return {sync,dispose(){disposed=true;ro.disconnect();controls.dispose();rainGeo.dispose();renderer.dispose();container.removeChild(renderer.domElement)}};
 }
