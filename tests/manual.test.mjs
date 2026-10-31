@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createWorld,advanceDay,summaryForAI} from '../public/engine.js';
+import {buildManualPrompt,parseManualJSON,validateManualDecision,manualNeeded,pendingManual} from '../public/manual.js';
+
+const sample={priority:'water',build:'well',stance:'isolation',reason:'Necesitamos asegurar el abastecimiento de agua.',requestWater:9};
+test('el texto consultado incluye solo los datos autorizados de su civilización',()=>{
+ const s=createWorld(7),promptA=buildManualPrompt(s,'openai'),promptB=buildManualPrompt(s,'gemini');
+ assert.ok(promptA.includes('CHATGPT'));assert.ok(promptB.includes('GEMINI'));
+ assert.ok(promptA.includes('"other": null'));assert.ok(promptB.includes('"other": null'));
+ assert.ok(promptA.includes('"day": 1'));
+ assert.ok(!promptA.includes('"gemini-pop"'));
+});
+test('las decisiones JSON se validan y pueden venir en bloque de código',()=>{
+ const d=parseManualJSON('```json\n'+JSON.stringify(sample)+'\n```');
+ assert.equal(d.priority,'water');assert.equal(d.requestWater,9);assert.equal(d.offerFood,0);
+ assert.equal(d.acceptAid,true);assert.equal(d.civicPolicy,'none');
+});
+test('no aceptar respuestas incompletas o recursos negativos',()=>{
+ assert.throws(()=>parseManualJSON('Atender el agua'),'objeto JSON');
+ assert.throws(()=>validateManualDecision({priority:'water',build:'well',stance:'isolation'}),'reason');
+ assert.throws(()=>validateManualDecision({...sample,donateFood:-7}),'entero');
+ assert.throws(()=>validateManualDecision({...sample,stance:'annex'}),'stance');
+});
+test('el turno manual mantiene pendientes independientes hasta reunir todas las decisiones',()=>{
+ const s=createWorld(22);s.mode='manual';
+ assert.equal(manualNeeded(s).length,2);
+ const pending=pendingManual(s);
+ pending.decisions.openai=validateManualDecision(sample);
+ assert.equal(Object.keys(pendingManual(s).decisions).length,1);
+ pending.decisions.gemini=validateManualDecision({...sample,priority:'farmer'});
+ advanceDay(s,pending.decisions,'manual');
+ assert.equal(s.day,1);assert.equal(s.civilizations[0].lastDecision.source,'manual');
+ assert.equal(s.civilizations[1].lastDecision.source,'manual');
+ assert.equal(pendingManual(s).day,2);
+ assert.deepEqual(pendingManual(s).decisions,{});
+});
+test('no se requiere respuesta de gobiernos caídos ni pueblos extintos',()=>{
+ const s=createWorld();
+ s.civilizations[0].government.system='council';
+ assert.deepEqual(manualNeeded(s),['gemini']);
+ s.civilizations[1].people.length=0;
+ assert.deepEqual(manualNeeded(s),[]);
+});
+test('después del contacto solo se conoce el mensaje y solicitudes públicas del vecino',()=>{
+ const s=createWorld();for(let i=0;i<21;i++)advanceDay(s);
+ const prompt=buildManualPrompt(s,'openai');
+ const obj=summaryForAI(s,'openai');
+ assert.ok(obj.other!==null);assert.equal(obj.other.resources,undefined);
+ assert.ok(prompt.includes('"lastPublicAidRequest"'));
+});

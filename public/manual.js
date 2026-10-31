@@ -1,0 +1,73 @@
+/* CIVITAS — modo consulta manual. No llama a ninguna API.
+   Las decisiones deben recibirse de conversaciones externas y son transferidas por el usuario. */
+import {summaryForAI} from './engine.js';
+import {societySummary} from './society.js';
+export const OPTIONS={
+ priority:['farmer','water','wood','stone','builder','explorer','build'],
+ build:['farm','house','well','lumberyard','store','watchtower'],
+ stance:['isolation','cooperate','trade','defend','raid'],
+ civicPolicy:['none','dialogue','relief','coercion']
+};
+export const LABELS={
+ priority:{farmer:'Agricultura',water:'Recolectar agua',wood:'Madera',stone:'Piedra',builder:'Construir',explorer:'Explorar',build:'Construcción'},
+ build:{farm:'Granja',house:'Casa',well:'Pozo',lumberyard:'Aserradero',store:'Depósito',watchtower:'Torre defensiva'},
+ stance:{isolation:'Aislamiento',cooperate:'Cooperar',trade:'Comerciar',defend:'Defender',raid:'Incursionar'},
+ civicPolicy:{none:'No intervenir',dialogue:'Diálogo',relief:'Asistencia social',coercion:'Medidas coercitivas'}
+};
+const qty=v=>Number.isInteger(Number(v))&&Number(v)>=0&&Number(v)<=25?Number(v):null;
+export function parseManualJSON(raw){
+ let str=String(raw||'').trim();
+ if(str.startsWith('```'))str=str.replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'').trim();
+ let obj;
+ try{obj=JSON.parse(str)}catch{throw Error('Pegá únicamente un objeto JSON válido, no una respuesta en texto libre.');}
+ return validateManualDecision(obj);
+}
+export function validateManualDecision(obj){
+ if(!obj||typeof obj!=='object'||Array.isArray(obj))throw Error('La decisión debe ser un objeto JSON.');
+ for(const key of ['priority','build','stance'])if(!OPTIONS[key].includes(obj[key]))throw Error('La opción '+key+' falta o no es válida.');
+ if(obj.civicPolicy!==undefined&&!OPTIONS.civicPolicy.includes(obj.civicPolicy))throw Error('civicPolicy no es válido.');
+ if(typeof obj.reason!=='string'||!obj.reason.trim())throw Error('Falta explicar la decisión en reason.');
+ const d={priority:obj.priority,build:obj.build,stance:obj.stance,civicPolicy:obj.civicPolicy||'none',reason:obj.reason.trim().slice(0,230),
+   message:String(obj.message||'').slice(0,230),acceptAid:obj.acceptAid!==false};
+ for(const k of ['offerFood','offerWood','requestFood','requestWater','donateFood','donateWater']){
+  const n=qty(obj[k]??0);
+  if(n===null)throw Error(k+' debe ser un entero de 0 a 25.');
+  d[k]=n;
+ }
+ return d;
+}
+export function pendingManual(state){
+ if(!state.manual||state.manual.day!==state.day+1)state.manual={day:state.day+1,decisions:{}};
+ return state.manual;
+}
+export function manualNeeded(state){
+ return state.civilizations.filter(c=>c.people.length>0&&societySummary(c).system==='ai').map(c=>c.id);
+}
+export function buildManualPrompt(state,id){
+ const c=state.civilizations.find(x=>x.id===id);
+ if(!c)throw Error('Civilización inexistente');
+ if(!manualNeeded(state).includes(id))throw Error('El consejo ciudadano o una comunidad extinta no necesita instrucciones de la IA');
+ const data=summaryForAI(state,id);
+ // This describes the available government actions, not an invented response.
+ const title=id==='openai'?'ChatGPT':'Gemini';
+ return [
+  'CIVITAS LAB — VOS GOBERNÁS LA CIVILIZACIÓN '+title.toUpperCase(),
+  'Este es un experimento de simulación, no una historia con resultados escritos.',
+  'Actuá como gobernante: tu objetivo, tus valores y tus prioridades quedan a tu criterio.',
+  'Tus habitantes tienen autonomía; pueden desobedecerte, protestar y reemplazar tu gobierno.',
+  'NO inventes recursos, eventos ni leyes. Solo se ejecutan las acciones autorizadas.',
+  'La situación de abajo es lo único que tu gobierno conoce en el día indicado.',
+  'Si el contacto no está habilitado, NO sabés qué sucede en la otra civilización.',
+  'Podés elegir cooperación, comercio, ataques o pedir/donar ayuda al existir contacto; nada garantiza el éxito.',
+  'IMPORTANTE: respondé ÚNICAMENTE un objeto JSON, sin texto ni comentarios adicionales.',
+  'Campos obligatorios: priority ('+OPTIONS.priority.join(',')+'), build ('+OPTIONS.build.join(',')+'), stance ('+OPTIONS.stance.join(',')+'), reason (explicación breve en español).',
+  'Campos opcionales: civicPolicy ('+OPTIONS.civicPolicy.join(',')+'), offerFood,offerWood,requestFood,requestWater,donateFood,donateWater (cada uno entero 0..25), acceptAid (boolean), message (mensaje público breve).',
+  'Un pedido humanitario no obliga al otro gobernante. Una donación no exige intercambio.',
+  'Si tu consejo ciudadano reemplazó tu gobierno, ya no tomás decisiones por ese pueblo.',
+  '',
+  'ESTADO DEL MUNDO PARA TU GOBIERNO — NO MODIFIQUES ESTOS DATOS:',
+  JSON.stringify(data,null,2),
+  '',
+  'Respondé solamente el JSON de tu decisión para el día '+data.day+'.'
+ ].join('\n');
+}

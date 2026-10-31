@@ -2,6 +2,7 @@ import {createWorld,advanceDay,summaryForAI,FACTIONS,housing} from './engine.js'
 import {initWorld} from './world.js';
 import {environmentSummary} from './ecology.js';
 import {societySummary} from './society.js';
+import {OPTIONS,LABELS,parseManualJSON,validateManualDecision,pendingManual,manualNeeded,buildManualPrompt} from './manual.js';
 const $=id=>document.getElementById(id);
 // Visible only on Netlify's PR preview aliases; never in production.
 const previewDeploy=/^deploy-preview-\d+--/.test(window.location.hostname);
@@ -24,7 +25,7 @@ function card(c){
  $(id+'-land').innerHTML='<span>🧭 Territorio '+eco.zonesDiscovered+'/'+eco.zonesTotal+' zonas descubiertas</span><span>🌲 Bosques '+Math.round(eco.knownStocks.wood)+' · ⛏ Piedra '+Math.round(eco.knownStocks.stone)+' · 💧 Fuentes '+Math.round(eco.knownStocks.water)+'</span>';
  $(id+'-society').innerHTML='<span>🏛 '+(soc.system==='council'?'Consejo ciudadano':'Gobierno IA')+'</span><span>Confianza '+soc.averageTrust+'% · Inconformidad '+soc.unrest+'% · Protestando '+soc.protesters+'</span>';
  $(id+'-decision').textContent=c.lastDecision?(c.lastDecision.reason+(c.lastDecision.message?' · Mensaje: '+c.lastDecision.message:'')):'La comunidad todavía no ha recibido decisiones.';
- $(id+'-source').textContent=c.lastDecision?.source==='api'?'MODELO REAL':c.lastDecision?.source==='consejo'?'CONSEJO CIUDADANO':c.lastDecision?'REGLAS':'—';
+ $(id+'-source').textContent=c.lastDecision?.source==='api'?'MODELO REAL':c.lastDecision?.source==='manual'?'CONSULTA MANUAL':c.lastDecision?.source==='consejo'?'CONSEJO CIUDADANO':c.lastDecision?'REGLAS':'—';
  $(id+'-tags').innerHTML=c.lastDecision?`<span>${escapeHTML(describePriority[c.lastDecision.priority]||c.lastDecision.priority)}</span><span>${escapeHTML(describeStance[c.lastDecision.stance]||c.lastDecision.stance)}</span><span>Construir: ${escapeHTML(c.lastDecision.build)}</span>${c.lastDecision.requestFood||c.lastDecision.requestWater?'<span>🆘 Solicita '+(c.lastDecision.requestFood||0)+' comida · '+(c.lastDecision.requestWater||0)+' agua</span>':''}${c.lastDecision.donateFood||c.lastDecision.donateWater?'<span>🤝 Dona '+(c.lastDecision.donateFood||0)+' comida · '+(c.lastDecision.donateWater||0)+' agua</span>':''}`:'';
 }
 function drawChart(){const cv=$('population-chart'),ctx=cv.getContext('2d'),w=cv.width,h=cv.height;ctx.clearRect(0,0,w,h);ctx.strokeStyle='#2d4750';ctx.lineWidth=1;for(let i=1;i<5;i++){let y=15+i*29;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
@@ -36,7 +37,11 @@ function render(){
  $('contact-badge').textContent=hasContact?'CONTACTO HABILITADO':'SIN CONTACTO';
  $('world-phase').textContent=hasContact?'FASE 2 · ENCUENTRO ENTRE CIVILIZACIONES':'FASE 1 · DESARROLLO AISLADO';
  $('weather').textContent='☀ Clima: '+state.weather;
- $('mode-badge').textContent=state.mode==='api'?'MODELOS REALES · API':'DEMOSTRACIÓN · REGLAS';
+ $('mode-badge').textContent=state.mode==='api'?'MODELOS REALES · API':state.mode==='manual'?'CONSULTA MANUAL · SIN API':'DEMOSTRACIÓN · REGLAS';
+ $('manual-panel').hidden=state.mode!=='manual';
+ $('manual-mode-btn').textContent=state.mode==='manual'?'⌨ Turnos manuales activos':'⌨ Modo por turnos';
+ $('step-btn').textContent=state.mode==='manual'?'Decidir día siguiente':'+1 día';
+ if(state.mode==='manual')renderManualProgress();
  $('play-btn').innerHTML=playing?'Ⅱ <span>Pausar</span>':'▶ <span>Iniciar</span>';
  for(const c of state.civilizations)card(c);
  $('event-count').textContent=state.events.length+' eventos recientes';
@@ -47,6 +52,7 @@ function render(){
 async function apiDecision(id){const response=await fetch('/.netlify/functions/decide',{method:'POST',headers:{'Content-Type':'application/json','X-Sim-Pin':accessPin},body:JSON.stringify({civilization:id,state:summaryForAI(state,id)})});const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||'La API no respondió correctamente');if(!data.decision)throw Error('La IA devolvió una respuesta incompleta');return data.decision;}
 async function step(){if(busy)return;busy=true;$('step-btn').disabled=true;
  try{if(state.civilizations.every(c=>c.people.length===0)){pause();toast('Ambas comunidades desaparecieron. Exportá la partida o reiniciala.');return}
+  if(state.mode==='manual'){pause();openManualPanel();return;}
   let decisions={};if(state.mode==='api'){
     const living=state.civilizations.filter(c=>c.people.length>0&&societySummary(c).system==='ai');
     // Fairness: both governments see the same pre-turn world snapshot, no mid-turn information leaks.
@@ -57,7 +63,7 @@ async function step(){if(busy)return;busy=true;$('step-btn').disabled=true;
  }catch(e){pause();toast('Simulación pausada: '+e.message);console.error(e)}finally{busy=false;$('step-btn').disabled=false}}
 function pause(){playing=false;if(timer)clearTimeout(timer);timer=null;$('play-btn').innerHTML='▶ <span>Iniciar</span>'}
 async function loop(){if(!playing)return;await step();if(playing)timer=setTimeout(loop,state.mode==='api'?Math.max(6500,Number($('speed').value)):Number($('speed').value))}
-function play(){if(playing){pause();return}playing=true;$('play-btn').innerHTML='Ⅱ <span>Pausar</span>';loop()}
+function play(){if(state.mode==='manual'){pause();openManualPanel();return;}if(playing){pause();return}playing=true;$('play-btn').innerHTML='Ⅱ <span>Pausar</span>';loop()}
 $('play-btn').addEventListener('click',play);$('step-btn').addEventListener('click',step);
 $('speed').addEventListener('change',()=>{if(playing){pause();play()}});
 $('reset-btn').addEventListener('click',()=>{if(!confirm('¿Reiniciar el experimento? La partida anterior se perderá si no la exportás.'))return;pause();state=createWorld();render();toast('Nuevo mundo creado con las mismas reglas iniciales.');});
@@ -66,6 +72,115 @@ $('import-input').addEventListener('change',async e=>{const file=e.target.files?
 $('mode-btn').addEventListener('click',()=>{$('access-pin').value=accessPin;$('ai-dialog').showModal()});
 $('demo-mode').addEventListener('click',()=>{pause();state.mode='demo';render();$('ai-dialog').close();toast('Modo demostración activado: decisiones por reglas, no IA.');});
 $('real-mode').addEventListener('click',()=>{const pin=$('access-pin').value.trim();if(!pin){toast('El PIN de acceso es necesario para conectar las API.');return}accessPin=pin;sessionStorage.setItem('civitas-access-pin',pin);pause();state.mode='api';render();$('ai-dialog').close();toast('Modo API preparado. Se verificará la conexión al avanzar un día.');});
+
+/* La consulta manual NO llama al backend. No se adelanta ningún día hasta recibir todas las decisiones. */
+const manualIDs=['openai','gemini'];
+const fieldOpts=[['priority','Prioridad'],['build','Construcción'],['stance','Relación exterior'],['civicPolicy','Política social']];
+const numOpts=[['requestFood','Pedir alimentos'],['requestWater','Pedir agua'],['donateFood','Donar alimentos'],['donateWater','Donar agua'],['offerFood','Ofrecer alimentos'],['offerWood','Ofrecer madera']];
+function createManualFields(){
+ for(const id of manualIDs){
+  const parent=$('manual-fields-'+id);
+  for(const [key,label] of fieldOpts){
+   const root=document.createElement('div'),lab=document.createElement('label'),sel=document.createElement('select');
+   lab.textContent=label;lab.htmlFor='manual-'+id+'-'+key;sel.id=lab.htmlFor;
+   const blank=document.createElement('option');blank.value='';blank.textContent='Elegí...';sel.appendChild(blank);
+   for(const item of OPTIONS[key]){const option=document.createElement('option');option.value=item;option.textContent=LABELS[key]?.[item]||item;sel.appendChild(option);}
+   root.append(lab,sel);parent.appendChild(root);
+  }
+  for(const [key,label] of numOpts){
+   const root=document.createElement('div'),lab=document.createElement('label'),num=document.createElement('input');
+   lab.textContent=label;lab.htmlFor='manual-'+id+'-'+key;
+   num.id=lab.htmlFor;num.type='number';num.min='0';num.max='25';num.step='1';num.value='0';
+   root.append(lab,num);parent.appendChild(root);
+  }
+  const check=document.createElement('div'),input=document.createElement('input'),lab=document.createElement('label');
+  check.className='manual-checkbox';input.type='checkbox';input.checked=true;input.id='manual-'+id+'-acceptAid';
+  lab.textContent='Aceptar ayuda';lab.htmlFor=input.id;check.append(input,lab);parent.appendChild(check);
+  $('manual-copy-'+id).addEventListener('click',async()=>{
+   try{await navigator.clipboard.writeText(buildManualPrompt(state,id));toast('Situación de '+(id==='openai'?'ChatGPT':'Gemini')+' copiada.');}
+   catch(err){toast('No se pudo copiar automáticamente. Comprobá permisos del portapapeles.');}
+  });
+  $('manual-import-'+id).addEventListener('click',()=>{
+   try{const d=parseManualJSON($('manual-raw-'+id).value);fillManualFields(id,d);toast('Respuesta interpretada. Revisá los campos y guardá la decisión.');}
+   catch(e){toast(e.message);}
+  });
+  $('manual-save-'+id).addEventListener('click',()=>{
+   try{
+    if(!manualNeeded(state).includes(id))throw Error('Ese gobierno no necesita decisión en este turno.');
+    const d=readManualFields(id);
+    const pending=pendingManual(state);pending.decisions[id]=d;
+    render();toast('Decisión de '+(id==='openai'?'ChatGPT':'Gemini')+' registrada para el día '+pending.day+'.');
+   }catch(e){toast(e.message);}
+  });
+  $('manual-clear-'+id).addEventListener('click',()=>{
+   delete pendingManual(state).decisions[id];render();
+  });
+ }
+}
+function fillManualFields(id,d){
+ for(const [key] of fieldOpts)$('manual-'+id+'-'+key).value=d[key]||'none';
+ for(const [key] of numOpts)$('manual-'+id+'-'+key).value=d[key]??0;
+ $('manual-'+id+'-acceptAid').checked=d.acceptAid!==false;
+ $('manual-reason-'+id).value=d.reason||'';
+ $('manual-message-'+id).value=d.message||'';
+}
+function readManualFields(id){
+ const obj={reason:$('manual-reason-'+id).value.trim(),message:$('manual-message-'+id).value.trim(),
+ acceptAid:$('manual-'+id+'-acceptAid').checked};
+ for(const [key] of fieldOpts)obj[key]=$('manual-'+id+'-'+key).value;
+ for(const [key] of numOpts)obj[key]=Number($('manual-'+id+'-'+key).value);
+ return validateManualDecision(obj);
+}
+function renderManualProgress(){
+ const pending=pendingManual(state),needed=manualNeeded(state);
+ $('manual-day').textContent='DÍA '+pending.day;
+ let ready=0;
+ for(const id of manualIDs){
+  const c=state.civilizations.find(v=>v.id===id);
+  const requires=needed.includes(id),done=!!pending.decisions[id];
+  if(requires&&done)ready++;
+  const label=$('manual-status-'+id),panel=$('manual-card-'+id);
+  label.textContent=requires?(done?'Lista ✓':'Pendiente'):c.people.length?'Consejo ciudadano':'Sin habitantes';
+  label.classList.toggle('ready',done||!requires);panel.classList.toggle('council',!requires);
+  $('manual-copy-'+id).disabled=!requires;
+  $('manual-save-'+id).disabled=!requires;
+  $('manual-import-'+id).disabled=!requires;
+  $('manual-clear-'+id).disabled=!done;
+ }
+ const complete=ready===needed.length;
+ $('manual-progress').textContent=ready+'/'+needed.length+' decisiones listas';
+ $('manual-ready-label').textContent=complete?'Todo listo para avanzar':('Esperando '+(needed.length-ready)+' decisión(es)');
+ $('manual-execute').disabled=!complete||busy||state.civilizations.every(c=>!c.people.length);
+}
+function openManualPanel(){
+ if(state.mode!=='manual')return;
+ renderManualProgress();
+ $('manual-panel').scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('manual-mode-btn').addEventListener('click',()=>{
+ pause();$('ai-dialog').close?.();state.mode='manual';pendingManual(state);render();openManualPanel();
+ toast('Modo por turnos activado: no se realizarán llamadas a API.');
+});
+$('manual-execute').addEventListener('click',()=>{
+ if(busy||state.mode!=='manual')return;
+ const pending=pendingManual(state),needed=manualNeeded(state);
+ if(!needed.every(id=>pending.decisions[id])){toast('Faltan decisiones.');return;}
+ if(state.civilizations.every(c=>!c.people.length)){toast('No quedan habitantes. Reiniciá para continuar.');return;}
+ busy=true;
+ try{
+  // Ambas órdenes se aplican simultáneamente desde la misma situación, sin revelar acciones privadas del otro.
+  advanceDay(state,{...pending.decisions},'manual');
+  state.manual={day:state.day+1,decisions:{}};
+  for(const id of manualIDs){$('manual-raw-'+id).value='';$('manual-reason-'+id).value='';$('manual-message-'+id).value='';
+   for(const [key] of fieldOpts)$('manual-'+id+'-'+key).value='';
+   for(const [key] of numOpts)$('manual-'+id+'-'+key).value='0';
+  }
+  render();toast('Día '+state.day+' completado con las decisiones consultadas.');
+ }catch(e){toast('No se pudo ejecutar el turno: '+e.message);console.error(e)}
+ finally{busy=false;renderManualProgress();}
+});
+createManualFields();
+
 function inspectPerson({p,c}){$('person-name').textContent=p.name+' · '+c.name;const fields=[['Trabajo',{farmer:'Agricultura',water:'Recolecta agua',wood:'Tala de madera',stone:'Cantera',builder:'Construcción',explorer:'Exploración',child:'Menor de edad'}[p.role]||p.role],['Edad',Math.round(p.age)+' años'],['Salud',Math.round(p.health)+'%'],['Hambre',Math.round(p.hunger)+' / 100'],['Sed',Math.round(p.thirst)+' / 100'],['Felicidad',Math.round(p.happiness)+'%'],['Confianza en gobierno',Math.round(p.trust??75)+'%'],['Acción ciudadana',p.civicAction==='protest'?'Protestando':p.civicAction==='refuse'?'Se niega a trabajar':'Trabajando'],['Último recuerdo',p.memories?.at(-1)||'Sin eventos destacados']];$('person-info').innerHTML=fields.map(([k,v])=>`<div><span>${escapeHTML(k)}</span>${escapeHTML(v)}</div>`).join('');$('person-dialog').showModal()}
 try{view=initWorld($('scene'),inspectPerson);document.querySelector('.scene-loading')?.remove();}catch(err){console.error(err);toast('No fue posible cargar el escenario 3D: '+err.message)}
 render();

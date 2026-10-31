@@ -83,3 +83,14 @@ La página distingue un Deploy Preview con una franja amarilla `VISTA PREVIA`. N
 - Ajuste de realismo demográfico: los recién nacidos no trabajan y envejecen correctamente, las viviendas incompletas no cuentan como alojamiento y la natalidad diaria es mucho más moderada.
 - Mayor recarga fluvial para permitir crecimiento sostenible bajo buenas decisiones, con agotamiento y sequías todavía posibles.
 - La distribución de bienes requiere que ambas sociedades mantengan habitantes vivos. Una población extinta no revive por recibir ayuda.
+
+## Modo por turnos, sin API (Deploy Preview)
+
+- En el simulador seleccioná `⌨ Modo por turnos`; el tiempo se detiene y se muestra un panel con ChatGPT y Gemini.
+- Para cada sociedad pulsá `Copiar situación`, pegá el texto en **una conversación separada** con ChatGPT o Gemini y pedile una única decisión en JSON.
+- Pegá el JSON en el panel y pulsá `Interpretar respuesta JSON`; también podés seleccionar las decisiones con controles clickeables, sin copiar JSON.
+- Pulsá `Guardar decisión` en cada civilización y `Ejecutar 1 día` cuando estén completas. La misma situación preturno se usa para las dos consultas.
+- Los gobiernos reemplazados por un consejo ciudadano no requieren respuesta externa. Si una comunidad desaparece tampoco requiere decisión.
+- No hay claves, PIN ni consumo de API. Los chats de cada proveedor pueden estar sujetos a sus propios límites de uso.
+- **Transparencia:** el simulador no verifica la identidad ni la procedencia de los textos pegados; las decisiones figuran como `CONSULTA MANUAL`, no como llamada API verificada.
+- Cada turno avanza **un día**, no automáticamente. Las decisiones y la partida se guardan en este navegador y se pueden exportar.
