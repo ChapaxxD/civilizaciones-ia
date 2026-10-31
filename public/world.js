@@ -35,34 +35,44 @@ export function initWorld(container,onPerson){
   const flagpole=cylinder(.10,.10,5,wood,side*22,.7+2.5,-12);scene.add(flagpole);
   const flag=box(2,.9,.12,mat(side===-1?colors.openai:colors.gemini),side*22+1,5.05,-12);scene.add(flag);bases.push(base);
  }
- const ecologyVisuals=new Map(),wildlife=[];
+ const ecologyVisuals=new Map(),wildlife=[],speciesByBiome=animalWorldTypes();
  for(const id of ['openai','gemini']){
   const side=id==='openai'?-1:1;
   for(const zone of BIOMES){
    const group=new THREE.Group(),bx=side*zone.x,bz=zone.z;
-   const n=zone.id==='forest'?20:zone.id==='frontier'?12:zone.id==='hills'?2:zone.id==='lagoon'?4:0;
+   const n=zone.id==='forest'?20:zone.id==='frontier'?13:zone.id==='hills'?2:zone.id==='lagoon'?4:0;
    for(let i=0;i<n;i++){
-    const px=bx+side*(Math.sin(i*7.7)*6),pz=bz+Math.cos(i*4.2)*7;
+    const px=bx+side*Math.sin(i*7.7)*6,pz=bz+Math.cos(i*4.2)*7;
     if(zone.id==='hills')group.add(rock(px,pz,1.8+i*.3));
-    else {const vegetation=tree(px,pz,.63+(i%4)*.13);vegetation.userData.woodland=true;group.add(vegetation);}
+    else {const v=tree(px,pz,.63+(i%4)*.13,i+100);v.userData.woodland=true;group.add(v);}
    }
-   if(zone.id==='hills')for(let i=0;i<14;i++)group.add(rock(bx+side*(Math.sin(i*2.9)*8),bz+Math.cos(i*3.3)*8,1+(i%3)*.38));
-   if(zone.id==='lagoon')group.add(box(12,.07,11,mat(0x50a4ad),bx,.51,bz));
-   if(zone.id==='forest'||zone.id==='frontier'){
-    const predators=zone.id==='forest'?2:3;
-    for(let i=0;i<predators;i++){
-     const p=wolf(bx+side*(i*2.6-2),bz+5+i*2);group.add(p);wildlife.push({model:p,baseX:p.position.x,baseZ:p.position.z,index:i,zone:id+':'+zone.id});
-    }
+   if(zone.id==='hills')for(let i=0;i<14;i++)group.add(rock(bx+side*Math.sin(i*2.9)*8,bz+Math.cos(i*3.3)*8,1+(i%3)*.38));
+   if(zone.id==='lagoon'){
+    group.add(box(12,.07,11,mat(0x50a4ad),bx,.51,bz));
+    for(let i=0;i<7;i++)group.add(makeBush(bx-5+i*1.7,bz-4+(i%3),i));
    }
-   group.visible=zone.unlock===0;
-   ecologyVisuals.set(id+':'+zone.id,group);scene.add(group);
+   const species=speciesByBiome[zone.id]||[];
+   for(let i=0;i<species.length;i++){
+    const p=makeAnimal(species[i],id+zone.id+i),px=bx+side*(i*2.6-2),pz=bz+4+i*2;
+    p.position.set(px,.54,pz);group.add(p);
+    wildlife.push({model:p,baseX:px,baseZ:pz,index:i,zone:id+':'+zone.id,phase:i*2.3,speed:species[i]==='rabbit'?.9:.40});
+   }
+   group.visible=zone.unlock===0;ecologyVisuals.set(id+':'+zone.id,group);scene.add(group);
   }
  }
  const bridge=new THREE.Group();for(let i=0;i<11;i++)bridge.add(box(1.3,.4,4.5,wood,-6.5+i*1.3,.62,0));for(const z of [-2.25,2.25]){for(let i=0;i<5;i++){bridge.add(box(.16,1.65,.18,wood,-6.2+i*3.1,1.65,z));}bridge.add(box(14.2,.16,.2,wood,0,2.40,z));}scene.add(bridge);bridge.visible=false;
  const structures=new THREE.Group(),villagers=new THREE.Group();scene.add(structures,villagers);const structureCache=new Map();
- let entities=new Map(),personInfo=new Map(),t=0,disposed=false;
+ let entities=new Map(),personInfo=new Map(),t=0,disposed=false,weather='Templado';
  function sync(state){
    bridge.visible=(state.mode==='manual'?state.day+1:state.day)>=state.contactDay;
+   weather=state.weather||'Templado';
+   const phase=timeOfDay(state),night=phase==='night',storm=weather==='Tormenta',wet=weather==='Lluvioso'||storm;
+   const overcast=wet||weather==='Nublado';
+   const tone=night?0x48616c:storm?0x6b8593:overcast?0x8da9b4:phase==='afternoon'?0xe2c19e:0xa5c9cb;
+   scene.background.setHex(tone);scene.fog.color.setHex(tone);
+   sun.intensity=night?.75:storm?.9:overcast?1.3:2.2;
+   sun.color.setHex(night?0xa7c3d9:phase==='afternoon'?0xffd39d:0xffefd0);
+   skyLight.intensity=night?1.3:overcast?1.6:2.0;
    for(const c of state.civilizations){
     const eco=ensureEcology(c);
     for(const z of eco.zones){
@@ -75,10 +85,28 @@ export function initWorld(container,onPerson){
      }
     }
    }
-   while(structures.children.length)structures.remove(structures.children[0]);
-   for(const c of state.civilizations){for(const b of c.buildings){let o=building(b.kind,colors[c.id],b.progress);o.position.set(b.x,.51,b.z);structures.add(o)}}
+   const knownStructures=new Set();
+   for(const c of state.civilizations)c.buildings.forEach((b,index)=>{
+    const key=c.id+':'+index,signature=b.kind+':'+Math.round((b.progress||0)*100);
+    knownStructures.add(key);
+    const prior=structureCache.get(key);
+    if(!prior||prior.signature!==signature){
+     if(prior)structures.remove(prior.model);
+     const model=makeBuilding(b.kind,c.id,b.progress);
+     model.position.set(b.x,.53,b.z);structures.add(model);
+     structureCache.set(key,{signature,model});
+    }
+   });
+   for(const [key,entry] of structureCache)if(!knownStructures.has(key)){structures.remove(entry.model);structureCache.delete(key);}
    const present=new Set();
-   for(const c of state.civilizations)for(const p of c.people){present.add(p.id);personInfo.set(p.id,{c,p});if(!entities.has(p.id)){const model=personMesh(colors[c.id]);model.position.set(p.x,.53,p.z);model.userData.personId=p.id;villagers.add(model);entities.set(p.id,{model,tx:p.x,tz:p.z,next:0});}}
+   for(const c of state.civilizations)for(const p of c.people){present.add(p.id);personInfo.set(p.id,{c,p});const old=entities.get(p.id),role=p.age<16?'child':p.role;
+    if(!old||old.role!==role||old.faction!==c.id){
+     if(old)villagers.remove(old.model);
+     const model=makeCitizen(c.id,p);
+     model.position.set(old?.model.position.x??p.x,.53,old?.model.position.z??p.z);
+     model.userData.personId=p.id;villagers.add(model);
+     entities.set(p.id,{model,tx:p.x,tz:p.z,next:0,role,faction:c.id,activity:null});
+    }}
    for(const [id,v] of entities){if(!present.has(id)){villagers.remove(v.model);entities.delete(id);personInfo.delete(id);}}
  }
  const targets={farmer:{x:22,z:10},water:{x:9,z:-12},wood:{x:43,z:-19},stone:{x:53,z:20},builder:{x:19,z:0},explorer:{x:42,z:-19}};
