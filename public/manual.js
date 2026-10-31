@@ -1,6 +1,6 @@
 /* CIVITAS — modo consulta manual. No llama a ninguna API.
    Las decisiones deben recibirse de conversaciones externas y son transferidas por el usuario. */
-import {summaryForAI} from './engine.js';
+import {summaryForAI,continuePolicy} from './engine.js';
 import {societySummary} from './society.js';
 export const OPTIONS={
  priority:['farmer','water','wood','stone','builder','explorer','build'],
@@ -37,8 +37,13 @@ export function validateManualDecision(obj){
  return d;
 }
 export function pendingManual(state){
- if(!state.manual||state.manual.day!==state.day+1)state.manual={day:state.day+1,decisions:{}};
+ if(!state.manual||state.manual.day!==state.day+1||state.manual.hour!==Number(state.hour||0))state.manual={day:state.day+1,hour:Number(state.hour||0),decisions:{}};
  return state.manual;
+}
+export function continuation(state,id){
+ const c=state.civilizations.find(x=>x.id===id);
+ if(!c||!manualNeeded(state).includes(id))throw Error('No hay gobierno activo para continuar.');
+ return validateManualDecision(continuePolicy(c));
 }
 export function manualNeeded(state){
  return state.civilizations.filter(c=>c.people.length>0&&societySummary(c).system==='ai').map(c=>c.id);
@@ -59,6 +64,7 @@ export function buildManualPrompt(state,id){
   'La situación de abajo es lo único que tu gobierno conoce en el día indicado.',
   'Si el contacto no está habilitado, NO sabés qué sucede en la otra civilización.',
   'Podés elegir cooperación, comercio, ataques o pedir/donar ayuda al existir contacto; nada garantiza el éxito.',
+  'Este turno representa las próximas 6 horas, no un día completo. Podés mantener tu plan o cambiarlo.',
   'IMPORTANTE: respondé ÚNICAMENTE un objeto JSON, sin texto ni comentarios adicionales.',
   'Campos obligatorios: priority ('+OPTIONS.priority.join(',')+'), build ('+OPTIONS.build.join(',')+'), stance ('+OPTIONS.stance.join(',')+'), reason (explicación breve en español).',
   'Campos opcionales: civicPolicy ('+OPTIONS.civicPolicy.join(',')+'), offerFood,offerWood,requestFood,requestWater,donateFood,donateWater (cada uno entero 0..25), acceptAid (boolean), message (mensaje público breve).',
@@ -68,6 +74,6 @@ export function buildManualPrompt(state,id){
   'ESTADO DEL MUNDO PARA TU GOBIERNO — NO MODIFIQUES ESTOS DATOS:',
   JSON.stringify(data,null,2),
   '',
-  'Respondé solamente el JSON de tu decisión para el día '+data.day+'.'
+  'Respondé solamente el JSON de tu decisión para el día '+data.day+', desde las '+String(data.hour).padStart(2,'0')+':00 hasta las '+String(data.hour+6).padStart(2,'0')+':00.'
  ].join('\n');
 }

@@ -27,16 +27,16 @@ export function takeNatural(c,key,amount){
  }
  return rnd(Math.max(0,amount-left));
 }
-export function environmentDay(s,c,workers,productive,infra,random,log){
+export function environmentDay(s,c,workers,productive,infra,random,log,fraction=1){
  const eco=ensureEcology(c),rain=s.weather==='Lluvioso',drought=s.weather==='Sequía',storm=s.weather==='Tormenta';
  for(const z of eco.zones){
   for(const key of ['wood','water','food']){
    let regen=z.renew[key]*(key==='water'?(drought?.12:rain?1.75:storm?1.5:1):(drought?.45:rain?1.25:1));
-   z.stock[key]=rnd(Math.min(z.max[key],z.stock[key]+regen));
+   z.stock[key]=rnd(Math.min(z.max[key],z.stock[key]+regen*fraction));
   }
  }
  const scouting=workers.explorer*(c.policy.priority==='explorer'?1.5:.72)*productive*(storm?.45:1);
- eco.search=rnd(eco.search+scouting);
+ eco.search=rnd(eco.search+scouting*fraction);
  for(const z of eco.zones){
   if(!z.discovered&&eco.search>=z.unlock){
    z.discovered=true;
@@ -44,21 +44,21 @@ export function environmentDay(s,c,workers,productive,infra,random,log){
   }
  }
  // Cultivated soil is renewable but overuse and weather reduce yields.
- eco.soil=clamp(eco.soil+(rain?2.1:drought?-1.9:1.0)-workers.farmer*.22,8,100);
+ eco.soil=clamp(eco.soil+((rain?2.1:drought?-1.9:1.0)-workers.farmer*.22)*fraction,8,100);
  const season=Math.max(.56,1+Math.sin(s.day/8)*.16);
- const foodYield=workers.farmer*(3.7+infra.farms*.95)*productive*season*(eco.soil/100)*(drought?.38:storm?.65:1);
- const waterYield=takeNatural(c,'water',workers.water*(6.1+infra.wells*1.4)*productive);
- const woodYield=takeNatural(c,'wood',workers.wood*(3.1+infra.yards*1.1)*productive);
- const stoneYield=takeNatural(c,'stone',workers.stone*2.5*productive);
+ const foodYield=workers.farmer*(3.7+infra.farms*.95)*productive*season*(eco.soil/100)*(drought?.38:storm?.65:1)*fraction;
+ const waterYield=takeNatural(c,'water',workers.water*(6.1+infra.wells*1.4)*productive*fraction);
+ const woodYield=takeNatural(c,'wood',workers.wood*(3.1+infra.yards*1.1)*productive*fraction);
+ const stoneYield=takeNatural(c,'stone',workers.stone*2.5*productive*fraction);
  // Explorers can forage in discovered natural areas rather than spawning free resources.
- const forage=takeNatural(c,'food',workers.explorer*1.1*productive);
+ const forage=takeNatural(c,'food',workers.explorer*1.1*productive*fraction);
  const exposed=c.people.filter(p=>p.role==='explorer'||p.role==='wood');
  const dangerous=eco.zones.filter(z=>z.discovered&&z.threat>0);
  if(exposed.length&&dangerous.length){
   const risk=Math.max(...dangerous.map(z=>z.threat));
   const protection=c.buildings.filter(b=>b.kind==='watchtower'&&b.progress===1).length;
   const exposure=Math.min(.30,risk*exposed.length*.34*(storm?1.5:1)/(1+protection*.65));
-  if(random()<exposure){
+  if(random()<exposure*fraction){
    const victim=exposed[Math.floor(random()*exposed.length)];
    const injury=Math.round(11+random()*25);
    victim.health=clamp(victim.health-injury,0,100);victim.happiness=clamp(victim.happiness-9,0,100);
@@ -66,7 +66,7 @@ export function environmentDay(s,c,workers,productive,infra,random,log){
    log(c.id,'Un animal salvaje hirió a '+victim.name+' durante una expedición ('+injury+' de daño).','danger');
   }
  }
- if(storm&&random()<.14){
+ if(storm&&random()<.14*fraction){
   const crops=Math.min(c.resources.food,2+Math.floor(random()*6));
   c.resources.food=rnd(Math.max(0,c.resources.food-crops));
   log(c.id,'La tormenta dañó las cosechas y destruyó '+crops+' unidades de alimentos.','danger');

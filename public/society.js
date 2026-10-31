@@ -41,14 +41,14 @@ export function citizenCouncilDecision(c,state,base){
   reason:'El consejo ciudadano priorizó '+(priority==='water'?'el acceso al agua':priority==='farmer'?'la alimentación':'las necesidades colectivas')+
   ' mediante una decisión participativa ('+society.averageTrust+'% de confianza media).'};
 }
-export function socialDay(s,c,random,log){
+export function socialDay(s,c,random,log,fraction=1){
  const g=ensureSociety(c),n=c.people.length;
  if(n===0){g.legitimacy=0;g.participants=0;return}
  const publicPolicy=c.policy?.civicPolicy||'none';
  const hungry=c.people.filter(p=>p.hunger>45||p.thirst>40).length;
  let foodCost=0,waterCost=0;
  if(publicPolicy==='relief'&&c.resources.food>=n*.2&&c.resources.water>=n*.25){
-  foodCost=round(n*.2);waterCost=round(n*.25);
+  foodCost=round(n*.2*fraction);waterCost=round(n*.25*fraction);
   c.resources.food=round(c.resources.food-foodCost);c.resources.water=round(c.resources.water-waterCost);
  }
  const distress=hungry/n;
@@ -62,22 +62,22 @@ export function socialDay(s,c,random,log){
   const compassionate=publicPolicy==='dialogue'?1.2:foodCost>0?2.2:0;
   const basic=(needs<.25&&p.health>65)?1.4:-Math.min(12,needs*9+strain+neglect);
   const peer=c.people.length?Math.max(0,45-g.legitimacy)*p.personality.sociability*.06:0;
-  p.trust=clamp(round(p.trust+basic+compassionate-repressive-peer),0,100);
+  p.trust=clamp(round(p.trust+(basic+compassionate-repressive-peer)*fraction),0,100);
   p.refusesWork=false;p.civicAction='work';
   if(p.age>=15&&g.system==='ai'&&p.trust<40){
    const resistance=clamp((40-p.trust)/80*p.personality.independence*(.5+needs),0,.55);
-   if(random()<resistance){p.refusesWork=true;p.civicAction='refuse';refusals++;}
-   if(p.trust<28&&p.personality.sociability>.36&&random()<resistance*.75){
+   if(random()<resistance*fraction){p.refusesWork=true;p.civicAction='refuse';refusals++;}
+   if(p.trust<28&&p.personality.sociability>.36&&random()<resistance*.75*fraction){
     p.civicAction='protest';p.refusesWork=true;protesters++;
    }
   }
-  if(p.civicAction!=='work'&&random()<.12)remember(p,'Cuestioné las decisiones del gobierno ante las dificultades de nuestra comunidad.');
+  if(p.civicAction!=='work'&&random()<.12*fraction)remember(p,'Cuestioné las decisiones del gobierno ante las dificultades de nuestra comunidad.');
  }
  const avg=c.people.reduce((sum,p)=>sum+p.trust,0)/n;
  g.legitimacy=round(avg);
  g.discontent=round(c.people.filter(p=>p.trust<35).length/n*100);
  g.participants=protesters;
- if(refusals>0){g.workRefusals+=refusals;if(random()<.26)log(c.id,refusals+' habitantes se negaron a trabajar por descontento con el gobierno.','danger');}
+ if(refusals>0){g.workRefusals+=refusals;if(random()<.26*fraction)log(c.id,refusals+' habitantes se negaron a trabajar por descontento con el gobierno.','danger');}
  if(protesters>=Math.max(2,Math.ceil(n*.25))){
   g.protests++;g.protestDays++;
   log(c.id,protesters+' ciudadanos organizaron una protesta; reclaman cambios en el gobierno.','danger');
@@ -85,7 +85,7 @@ export function socialDay(s,c,random,log){
  if(g.system==='ai'&&g.protestDays>=2&&g.discontent>=48){
   const organizers=c.people.filter(p=>p.trust<30&&p.personality.independence>.45);
   const support=organizers.length/n;
-  if(support>=.25&&random()<clamp((g.discontent/100)*support*.33,0,.4)){
+  if(support>=.25&&random()<clamp((g.discontent/100)*support*.33*fraction,0,.4*fraction)){
    g.system='council';g.councils++;g.protestDays=0;
    for(const p of c.people)if(p.trust<40)remember(p,'Participé en el cambio hacia un consejo ciudadano.');
    log(c.id,'Tras organizarse y reunir apoyo, los habitantes sustituyeron la administración de la IA por un consejo ciudadano.','danger');
