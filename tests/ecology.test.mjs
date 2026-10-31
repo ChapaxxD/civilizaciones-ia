@@ -35,6 +35,7 @@ test('las sequías afectan rendimiento de cultivo y recarga de agua',()=>{
  const start=createWorld(19).civilizations[0];
  const clone=()=>structuredClone(start);
  const normal=clone(),dry=clone();
+ takeNatural(normal,'water',220);takeNatural(dry,'water',220); // Regrowth must start below capacity.
  const workers={farmer:3,water:2,wood:0,stone:0,builder:0,explorer:0};
  const a=environmentDay({day:8,weather:'Lluvioso'},normal,workers,1,{farms:2,wells:0,yards:0},()=>.99,()=>{});
  const b=environmentDay({day:8,weather:'Sequía'},dry,workers,1,{farms:2,wells:0,yards:0},()=>.99,()=>{});
