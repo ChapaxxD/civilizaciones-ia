@@ -1,7 +1,7 @@
 /* CIVITAS — informes gubernamentales exclusivos de cada aldea.
    Una semana = días simulados 1..7, 8..14, etc.
    Nunca rellenar datos históricos faltantes con el estado presente. */
-import {summaryForAI,BUILDINGS} from './engine.js';
+import {BUILDINGS} from './engine.js';
 import {animalSummary} from './fauna.js';
 import {societySummary} from './society.js';
 import {environmentSummary} from './ecology.js';
@@ -23,6 +23,12 @@ function factsNow(state,c){
  const humans=c.people||[];
  const mean=k=>humans.length?round(humans.reduce((sum,p)=>sum+(Number(p[k])||0),0)/humans.length):0;
  const complete=(c.buildings||[]).filter(x=>x.progress>=1);
+ const discoveredZones=(c.ecology?.zones||[]).filter(z=>z.discovered).map(z=>({
+  id:z.id,name:z.name,food:round(z.stock?.food),wood:round(z.stock?.wood),
+  water:round(z.stock?.water),stone:round(z.stock?.stone),
+  recovery:{food:round(z.renew?.food),water:round(z.renew?.water),wood:round(z.renew?.wood)},
+  threat:z.threat
+ }));
  const builds=(c.buildings||[]).map((b,i)=>({
   index:i+1,type:b.kind,name:BUILDINGS[b.kind]?.label||b.kind,
   progress:clamp(round((b.progress||0)*100),0,100),
@@ -39,7 +45,7 @@ function factsNow(state,c){
   avgHealth:mean('health'),avgHappiness:mean('happiness'),avgHunger:mean('hunger'),avgThirst:mean('thirst'),
   protestors:humans.filter(x=>x.civicAction==='protest').length,workRefusals:humans.filter(x=>x.refusesWork||x.civicAction==='refuse').length,
   resources:Object.fromEntries(TIME_KEYS.map(k=>[k,round(c.resources?.[k]||0)])),
-  autonomy:{government:soc.system,trust:soc.avgTrust,discontent:soc.discontent}, // only current own society
+  autonomy:{government:soc.system,trust:soc.averageTrust,discontent:soc.unrest},knownZones:discoveredZones, // only current own society
   workers:{...c.allocation},citizens,buildings:builds,finishedBuildings:complete.length,
   knownEnvironment:eco,knownFauna:fauna,
   lastGovernmentDecision:c.lastDecision?{
@@ -88,9 +94,8 @@ export function buildWeeklyReport(state,id,week=weekOfDay(state.day+1),options={
  const {start,end}=weekBounds(week);
  const lastCompleted=Math.min(end,state.day||0);
  const partial=state.day+1>=start&&state.day+1<=end&&Number(state.hour||0)>0;
- const current=state.day<end; // week not yet fully closed
  const activePeriod=week===weekOfDay(state.day+(state.hour>0?1:0)||1);
- const fullyRecorded=!!options.forceRebuild&&state.day===end||activePeriod;
+ const fullyRecorded=(!!options.forceRebuild&&state.day===end)||activePeriod;
  const daily=safeHistory(c,start,end);
  const turns=reportsFor(state,id,start,end);
  const events=eventsFor(state,id,start,end);
@@ -170,7 +175,7 @@ export function weeklyMarkdown(r){
    '',
    '### Entorno conocido',
    '- Exploración '+fmt(s.knownEnvironment.exploration)+'. Suelo '+fmt(s.knownEnvironment.soil)+'%. Zonas descubiertas '+s.knownEnvironment.zonesDiscovered+'/'+s.knownEnvironment.zonesTotal+'.',
-   bulleted(s.knownEnvironment.areas.map(a=>a.name+' ('+a.id+'): madera '+fmt(a.wood)+', piedra '+fmt(a.stone)+', agua '+fmt(a.water)+', riesgo '+fmt(a.faunaRisk))),
+   bulleted(s.knownZones.map(a=>a.name+' ('+a.id+'): alimento '+fmt(a.food)+', agua '+fmt(a.water)+', madera '+fmt(a.wood)+', piedra '+fmt(a.stone)+', riesgo '+fmt(a.threat)+'; regeneración diaria teórica: alimento '+fmt(a.recovery.food)+', agua '+fmt(a.recovery.water)+', madera '+fmt(a.recovery.wood))),
    '',
    '### Fauna que conoce el gobierno',
    '- Conocidos '+s.knownFauna.known+'; salvajes '+s.knownFauna.wild+'; cautivos '+s.knownFauna.captive+'; habituados '+s.knownFauna.accustomed+'; heridos '+s.knownFauna.injured+'.',
@@ -186,7 +191,22 @@ export function weeklyMarkdown(r){
    'No se sustituyen recursos, ciudadanos, proyectos ni animales históricos con los valores actuales.',
    'Para informes completos de semanas futuras, CIVITAS archiva automáticamente una fotografía al terminar cada séptimo día.');
  }
- lines.push('','## 3. Acciones y resultados del motor disponibles',
+ if(s){
+  const foodDays=s.population?s.resources.food/(s.population*.87):0;
+  const waterDays=s.population?s.resources.water/(s.population*1.18):0;
+  const alerts=[];
+  if(s.population&&foodDays<3)alerts.push('Reservas de alimentos para '+fmt(foodDays)+' días al consumo nominal actual, sin nueva producción.');
+  if(s.population&&waterDays<3)alerts.push('Reservas de agua para '+fmt(waterDays)+' días al consumo nominal actual, sin nueva recolección.');
+  if(s.avgHealth<65)alerts.push('Salud media baja ('+fmt(s.avgHealth)+'%).');
+  if(s.protestors||s.workRefusals)alerts.push('Conflicto social: '+s.protestors+' manifestantes y '+s.workRefusals+' rechazos de trabajo.');
+  if(s.knownFauna.injured)alerts.push('Se conocen '+s.knownFauna.injured+' animales heridos o debilitados.');
+  if(s.buildings.some(b=>b.progress<100))alerts.push('Existen '+s.buildings.filter(b=>b.progress<100).length+' construcciones pendientes de finalizar.');
+  lines.push('','## 3. Observaciones estratégicas basadas en datos',
+   '- Autonomía alimentaria estimada sin producción adicional: '+fmt(foodDays)+' días.',
+   '- Autonomía hídrica estimada sin recolección adicional: '+fmt(waterDays)+' días.',
+   bulleted(alerts.length?alerts:['Sin alertas automáticas de los umbrales básicos. No significa ausencia de riesgos.']));
+ }
+ lines.push('','## 4. Acciones y resultados del motor disponibles',
   '- Turnos detallados guardados: '+r.coverage.turnsStored+' de aproximadamente '+r.coverage.expectedTurns+'.',
   '- Los saldos de recursos por turno son cambios netos, NO producción bruta.',
   bulleted(r.recentTurnResults.slice(-14).map(x=>
@@ -195,17 +215,17 @@ export function weeklyMarkdown(r){
    '; obras iniciadas '+(x.newBuildings.join(', ')||'ninguna')+
    '; terminadas '+(x.finished.join(', ')||'ninguna'))),
   '',
-  '## 4. Acontecimientos conocidos',
+  '## 5. Acontecimientos conocidos',
   bulleted(events.slice(0,18).map(e=>'Día '+e.day+' '+iso(e.hour)+' — '+e.text)),
   '',
-  '## 5. Límites y calidad de datos',
+  '## 6. Límites y calidad de datos',
   '- '+r.coverage.note,
   '- Algunos eventos y turnos antiguos pueden no estar disponibles por límites de retención del navegador.',
   '- Las tendencias se basan en fotografías diarias conservadas, no representan ingresos ni gastos brutos.',
   '- La descripción libre de la IA no se considera un hecho ejecutado por el motor.',
   '- No incluye las reservas privadas del otro pueblo ni animales de territorios desconocidos.',
   '',
-  '## 6. Indicaciones para la próxima consulta de gobierno',
+  '## 7. Indicaciones para la próxima consulta de gobierno',
   'Utilizá este informe como contexto estratégico histórico. Para emitir órdenes de las próximas seis horas, pedí también la situación JSON actual del turno. No inventes información ausente. Proponé decisiones dentro de las acciones físicas que CIVITAS LAB permite.',
   '');
  return lines.join('\n');
