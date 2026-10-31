@@ -2,6 +2,7 @@
    Las decisiones deben recibirse de conversaciones externas y son transferidas por el usuario. */
 import {summaryForAI,continuePolicy} from './engine.js';
 import {societySummary} from './society.js';
+import {validateActions} from './actions.js';
 export const OPTIONS={
  priority:['farmer','water','wood','stone','builder','explorer','build'],
  build:['farm','house','well','lumberyard','store','watchtower'],
@@ -27,7 +28,7 @@ export function validateManualDecision(obj){
  for(const key of ['priority','build','stance'])if(!OPTIONS[key].includes(obj[key]))throw Error('La opción '+key+' falta o no es válida.');
  if(obj.civicPolicy!==undefined&&!OPTIONS.civicPolicy.includes(obj.civicPolicy))throw Error('civicPolicy no es válido.');
  if(typeof obj.reason!=='string'||!obj.reason.trim())throw Error('Falta explicar la decisión en reason.');
- const d={priority:obj.priority,build:obj.build,stance:obj.stance,civicPolicy:obj.civicPolicy||'none',reason:obj.reason.trim().slice(0,230),objective:String(obj.objective||'').slice(0,480),
+ const d={actions:validateActions(obj.actions),priority:obj.priority,build:obj.build,stance:obj.stance,civicPolicy:obj.civicPolicy||'none',reason:obj.reason.trim().slice(0,230),objective:String(obj.objective||'').slice(0,480),
    message:String(obj.message||'').slice(0,230),acceptAid:obj.acceptAid!==false};
  for(const k of ['offerFood','offerWood','requestFood','requestWater','donateFood','donateWater']){
   const n=qty(obj[k]??0);
@@ -66,9 +67,12 @@ export function buildManualPrompt(state,id){
   'Si el contacto no está habilitado, NO sabés qué sucede en la otra civilización.',
   'Podés elegir cooperación, comercio, ataques o pedir/donar ayuda al existir contacto; nada garantiza el éxito.',
   'Este turno representa las próximas 6 horas, no un día completo. Podés mantener tu plan o cambiarlo.',
+  'Podés agregar hasta CUATRO acciones combinables en actions: [{type:"construct",kind:"farm"},{type:"survey"},{type:"harvest",resource:"water",zone:"river"},{type:"ration",food:0.8,water:0.9}].',
+  'Cada tipo tiene reglas reales: construct usa madera/piedra y necesita obreros para completarse; survey destina exploradores; harvest necesita trabajadores y stock en una zona conocida; ration reduce consumo pero aumenta necesidades humanas.',
+  'Solo usá una zona listada como conocida en own.actionOptions.knownZones. Los planes complejos pueden requerir varios turnos y las acciones pueden fracasar.',
   'IMPORTANTE: respondé ÚNICAMENTE un objeto JSON, sin texto ni comentarios adicionales.',
   'Campos obligatorios: priority ('+OPTIONS.priority.join(',')+'), build ('+OPTIONS.build.join(',')+'), stance ('+OPTIONS.stance.join(',')+'), reason (explicación breve en español).',
-  'Campos opcionales: objective (plan de largo plazo en texto libre, máximo 480 caracteres; no crea mecánicas nuevas), civicPolicy ('+OPTIONS.civicPolicy.join(',')+'), offerFood,offerWood,requestFood,requestWater,donateFood,donateWater (cada uno entero 0..25), acceptAid (boolean), message (mensaje público breve).',
+  'Campos opcionales: actions (lista de hasta 4 órdenes físicas válidas), objective (plan de largo plazo en texto libre, máximo 480 caracteres; no crea mecánicas nuevas), civicPolicy ('+OPTIONS.civicPolicy.join(',')+'), offerFood,offerWood,requestFood,requestWater,donateFood,donateWater (cada uno entero 0..25), acceptAid (boolean), message (mensaje público breve).',
   'Un pedido humanitario no obliga al otro gobernante. Una donación no exige intercambio.',
   'Si tu consejo ciudadano reemplazó tu gobierno, ya no tomás decisiones por ese pueblo.',
   '',

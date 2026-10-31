@@ -104,3 +104,16 @@ La página distingue un Deploy Preview con una franja amarilla `VISTA PREVIA`. N
 - El campo `Objetivo estratégico libre` registra las ideas complejas del gobernante y las transmite en el contexto del siguiente turno. **No ejecuta ideas sin acciones físicas implementadas**.
 - Hasta habilitar el puente, el resumen de una IA no revela información privada del otro pueblo. Las órdenes de ambas se deciden sobre el mismo estado previo a cada turno.
 - Se conservan los modos demostración (día completo) y API (día completo) como implementaciones anteriores. En futuras iteraciones las API podrán utilizar también `advanceShift` para igualar condiciones.
+
+## Motor composicional de acciones (primer bloque experimental, Deploy Preview)
+
+Por cada turno de seis horas, las IA pueden proponer hasta cuatro acciones físicas en el campo `actions`:
+
+- `{ "type":"construct", "kind":"farm" }`: inicia una edificación si existe madera/piedra suficiente; la construcción se completa con trabajo real y lleva varios turnos.
+- `{ "type":"survey" }`: prioriza la exploración y consume tiempo de los exploradores reales.
+- `{ "type":"harvest", "resource":"water", "zone":"river" }`: redirige un trabajador existente para recolectar de una zona descubierta con existencias finitas; no inventa recursos.
+- `{ "type":"ration", "food":0.8, "water":0.9 }`: reduce las raciones, con consecuencias físicas de hambre y sed.
+
+Una acción puede fallar por falta de materiales, trabajadores, recursos o conocimiento del territorio, y queda registrada en la crónica. Las acciones puntuales no se repiten automáticamente al mantener estrategia. `objective` conserva metas abiertas, pero el motor nunca afirma haber construido infraestructuras no implementadas.
+
+**Límite actual:** este conjunto no modela todavía tecnología, ganadería, medicina, transporte, cultivos por parcela o leyes complejas. Es una base para ir agregando primitivas verificables sin guionizar acontecimientos.
