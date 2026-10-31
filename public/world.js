@@ -109,29 +109,41 @@ export function initWorld(container,onPerson){
     }}
    for(const [id,v] of entities){if(!present.has(id)){villagers.remove(v.model);entities.delete(id);personInfo.delete(id);}}
  }
- const targets={farmer:{x:22,z:10},water:{x:9,z:-12},wood:{x:43,z:-19},stone:{x:53,z:20},builder:{x:19,z:0},explorer:{x:42,z:-19}};
- function destination(c,p){
-  if(p.civicAction==='protest')return {x:21,z:-12};
-  if(p.civicAction==='refuse')return {x:17,z:6};
-  if(p.role==='child')return {x:18,z:2};
-  if(p.role==='explorer'){
-   const z=ensureEcology(c).zones.find(x=>!x.discovered)||ensureEcology(c).zones.at(-1);
-   return {x:z.x,z:z.z};
+ // Roles and destinations use the real worker allocation and completed buildings.
+ function destination(c,p){return citizenActivity(c,p);}
+ function tick(dt){
+  t+=dt;
+  for(const a of wildlife){
+   if(!ecologyVisuals.get(a.zone)?.visible)continue;
+   const phase=t*a.speed+a.phase;
+   a.model.position.x=a.baseX+Math.sin(phase)*1.3;
+   a.model.position.z=a.baseZ+Math.cos(phase)*.9;
+   a.model.rotation.y=Math.sin(phase)*.55;
+   animateAnimal(a.model,t,a.index+a.phase);
   }
-  if(p.role==='wood'&&!ensureEcology(c).zones.find(z=>z.id==='forest')?.discovered)return {x:30,z:-20};
-  if(p.role==='stone'&&!ensureEcology(c).zones.find(z=>z.id==='hills')?.discovered)return {x:25,z:17};
-  return targets[p.role]||targets.explorer;
+  for(const [id,v] of entities){
+   const data=personInfo.get(id);if(!data)continue;
+   const {c,p}=data,assignment=destination(c,p),side=c.id==='openai'?-1:1;
+   const targetX=clamp(side*Math.abs(assignment.x),side===-1?-63:8,side===-1?-8:63);
+   const targetZ=clamp(assignment.z,-32,32);
+   v.next-=dt;
+   if(v.next<0||v.activity!==assignment.name){
+    const wobble=()=>Math.random()*2.5-1.25;
+    v.tx=clamp(targetX+wobble(),side===-1?-63:8,side===-1?-8:63);
+    v.tz=clamp(targetZ+wobble(),-32,32);
+    v.next=3+Math.random()*4;v.activity=assignment.name;
+   }
+   const pos=v.model.position,dx=v.tx-pos.x,dz=v.tz-pos.z,length=Math.hypot(dx,dz);
+   const moving=length>.29,atSite=Math.hypot(targetX-pos.x,targetZ-pos.z)<4.8;
+   if(moving){
+    const step=Math.min(length,dt*(1.25+(assignment.name==='explorer'?.65:0)));
+    pos.x+=dx/length*step;pos.z+=dz/length*step;
+    v.model.rotation.y=Math.atan2(dx,dz);
+   }
+   pos.y=.53+(moving?Math.abs(Math.sin(t*6+pos.x))*.06:0);
+   animateCitizen(v.model,t,moving,!moving&&atSite&&workMood(p,assignment));
+  }
  }
- function tick(dt){t+=dt;
-  for(const a of wildlife){if(!ecologyVisuals.get(a.zone)?.visible)continue;a.model.position.x=a.baseX+Math.sin(t*.45+a.index)*1.1;a.model.position.z=a.baseZ+Math.cos(t*.47+a.index)*.8;a.model.rotation.y=Math.sin(t*.45+a.index)*.65;}
-for(const [id,v] of entities){const data=personInfo.get(id);if(!data)continue;const {c,p}=data;v.next-=dt;
-  if(v.next<0){const dest=destination(c,p);const oscillation=()=>Math.random()*4-2;v.tx=clamp(c.side*Math.abs(dest.x)+oscillation(),c.side===-1?-63:8,c.side===-1?-8:63);v.tz=clamp(dest.z+oscillation()*2,-32,32);v.next=2+Math.random()*5;}
-  const pos=v.model.position;const dx=v.tx-pos.x,dz=v.tz-pos.z,length=Math.hypot(dx,dz);const moving=length>.25;
-  if(moving){const step=Math.min(length,dt*(1.1+(p.role==='explorer'?.45:0)));pos.x+=dx/length*step;pos.z+=dz/length*step;v.model.rotation.y=Math.atan2(dx,dz);}
-  pos.y=.53+(moving?Math.abs(Math.sin(t*6+pos.x))*0.07:0);
-  const parts=v.model.userData.parts;const phase=Math.sin(t*7+pos.x);
-  parts.leg1.rotation.x=moving?phase*.55:0;parts.leg2.rotation.x=moving?-phase*.55:0;parts.arm1.rotation.x=moving?-phase*.45:0;parts.arm2.rotation.x=moving?phase*.45:0;
- }}
  function resize(){const {width,height}=container.getBoundingClientRect();if(!width||!height)return;renderer.setSize(width,height,false);const aspect=width/height,span=39;camera.left=-span*aspect;camera.right=span*aspect;camera.top=span;camera.bottom=-span;camera.updateProjectionMatrix();}
  const ro=new ResizeObserver(resize);ro.observe(container);resize();
  const raycaster=new THREE.Raycaster(),mouse=new THREE.Vector2();renderer.domElement.addEventListener('click',e=>{const bounds=renderer.domElement.getBoundingClientRect();mouse.set(((e.clientX-bounds.left)/bounds.width)*2-1,-((e.clientY-bounds.top)/bounds.height)*2+1);raycaster.setFromCamera(mouse,camera);const hits=raycaster.intersectObjects(villagers.children,true);if(hits.length){let obj=hits[0].object;while(obj&&!obj.userData.personId)obj=obj.parent;const id=obj?.userData.personId;if(id&&personInfo.has(id))onPerson(personInfo.get(id));}});
