@@ -110,3 +110,15 @@ test('la exportación Markdown no afirma producción bruta a partir de saldos',(
  assert.match(md,/información propia/);
  assert.doesNotMatch(md,/ChatGPT entregó/);
 });
+
+test('al cerrar el día 7 se habilita la semana 2 sin perder el archivo de la semana 1',()=>{
+ const s=createWorld(195);s.mode='manual';
+ for(let i=0;i<28;i++)advanceShift(s);
+ archiveCompletedWeek(s);
+ assert.equal(s.day,7);assert.equal(s.hour,0);
+ assert.deepEqual(availableWeeks(s),[2,1]);
+ const newWeek=buildWeeklyReport(s,'openai',2);
+ assert.equal(newWeek.period.snapshotDay,8);
+ const archived=buildWeeklyReport(s,'openai',1);
+ assert.equal(archived.period.snapshotDay,7);
+});

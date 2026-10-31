@@ -87,10 +87,11 @@ function card(c){
 }
 function drawChart(){const cv=$('population-chart'),ctx=cv.getContext('2d'),w=cv.width,h=cv.height;ctx.clearRect(0,0,w,h);ctx.strokeStyle='#2d4750';ctx.lineWidth=1;for(let i=1;i<5;i++){let y=15+i*29;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
  const max=Math.max(12,...state.civilizations.flatMap(c=>c.history.map(x=>x.population)));for(const [i,c] of state.civilizations.entries()){const seq=[{day:0,population:10},...c.history];ctx.strokeStyle=i===0?'#42d4b4':'#afa0ff';ctx.lineWidth=2.8;ctx.beginPath();seq.forEach((a,j)=>{let x=6+((a.day)/(Math.max(10,state.day)))*(w-13),y=(h-12)-(a.population/max)*(h-23);if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.stroke();}}
-let selectedWeekly=null;
+let selectedWeekly=null,lastAvailableWeek=null;
 function currentWeekChoice(){
  const weeks=availableWeeks(state);
- if(!weeks.includes(selectedWeekly))selectedWeekly=weeks[0];
+ if(selectedWeekly===null||selectedWeekly===lastAvailableWeek||!weeks.includes(selectedWeekly))selectedWeekly=weeks[0];
+ lastAvailableWeek=weeks[0];
  return selectedWeekly;
 }
 function renderWeekly(){

@@ -15,7 +15,7 @@ const iso=h=>String(h).padStart(2,'0')+':00';
 export const weekOfDay=day=>Math.max(1,Math.ceil(Math.max(1,Number(day)||1)/7));
 export const weekBounds=week=>({start:(week-1)*7+1,end:week*7});
 export function availableWeeks(state){
- const last=weekOfDay(Math.max(1,Number(state.day||0)+(Number(state.hour||0)>0?1:0)));
+ const last=weekOfDay(Math.max(1,Number(state.day||0)+1));
  return Array.from({length:last},(_,i)=>last-i);
 }
 function oldArchive(state,id,week){return state.weeklyArchives?.[id]?.[week]||null;}
@@ -88,13 +88,13 @@ function eventsFor(state,id,start,end){
 export function buildWeeklyReport(state,id,week=weekOfDay(state.day+1),options={}){
  const c=state.civilizations?.find(x=>x.id===id);
  if(!c)throw Error('Civilización desconocida.');
- if(!Number.isInteger(week)||week<1||week>weekOfDay(state.day+(state.hour>0?1:0)||1))throw Error('Semana fuera del período simulado.');
+ if(!Number.isInteger(week)||week<1||week>weekOfDay((state.day||0)+1))throw Error('Semana fuera del período simulado.');
  const previous=!options.forceRebuild?oldArchive(state,id,week):null;
  if(previous)return previous;
  const {start,end}=weekBounds(week);
  const lastCompleted=Math.min(end,state.day||0);
  const partial=state.day+1>=start&&state.day+1<=end&&Number(state.hour||0)>0;
- const activePeriod=week===weekOfDay(state.day+(state.hour>0?1:0)||1);
+ const activePeriod=week===weekOfDay((state.day||0)+1);
  const fullyRecorded=(!!options.forceRebuild&&state.day===end)||activePeriod;
  const daily=safeHistory(c,start,end);
  const turns=reportsFor(state,id,start,end);
@@ -114,7 +114,7 @@ export function buildWeeklyReport(state,id,week=weekOfDay(state.day+1),options={
  };
  const report={schema:'civitas-weekly-report-v1',civilization:id,name:c.name,week,
   period:{startDay:start,endDay:end,lastCompletedDay:lastCompleted,
-   snapshotDay:fullyRecorded?state.day:null,snapshotHour:fullyRecorded?state.hour:null,
+   snapshotDay:fullyRecorded?(state.day+(state.hour>0?1:state.day===end?0:1)):null,snapshotHour:fullyRecorded?state.hour:null,
    complete:state.day>=end},
   scope:'Sólo la información propia y hechos públicos accesibles a esta civilización.',
   coverage,daily,trends:trends(daily),recentTurnResults:turns.slice(-28),
