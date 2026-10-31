@@ -70,7 +70,7 @@ export function initWorld(container,onPerson){
  const structures=new THREE.Group(),villagers=new THREE.Group();scene.add(structures,villagers);
  let entities=new Map(),personInfo=new Map(),t=0,disposed=false;
  function sync(state){
-   bridge.visible=state.day>=state.contactDay;
+   bridge.visible=(state.mode==='manual'?state.day+1:state.day)>=state.contactDay;
    for(const c of state.civilizations){
     const eco=ensureEcology(c);
     for(const z of eco.zones){

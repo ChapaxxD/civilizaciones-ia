@@ -34,7 +34,7 @@ function render(){
  $('day-number').textContent=state.mode==='manual'?state.day+1:state.day;
  $('day-hour').textContent=state.mode==='manual'?(String(state.hour||0).padStart(2,'0')+':00'):(state.hour?String(state.hour).padStart(2,'0')+':00':'');
  $('contact-day-text').textContent=state.contactDay;
- const remaining=state.contactDay-state.day;const hasContact=remaining<=0;
+ const remaining=state.contactDay-state.day;const hasContact=state.mode==='manual'?state.day+1>=state.contactDay:remaining<=0;
  $('bridge-counter').textContent=hasContact?'Puente habilitado · contacto posible':`Puente disponible en ${remaining} día${remaining!==1?'s':''}`;
  $('contact-badge').textContent=hasContact?'CONTACTO HABILITADO':'SIN CONTACTO';
  $('world-phase').textContent=hasContact?'FASE 2 · ENCUENTRO ENTRE CIVILIZACIONES':'FASE 1 · DESARROLLO AISLADO';

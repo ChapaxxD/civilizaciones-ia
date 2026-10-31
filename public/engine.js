@@ -118,7 +118,7 @@ function workDay(s,c,fraction=1,finishDay=true){
    const deprivation=Math.max(0,h.hunger-63)*.24+Math.max(0,h.thirst-63)*.38;
    h.health=clamp(h.health-deprivation*fraction+(deprivation===0?1.3*fraction:0),0,100);
    h.happiness=clamp(h.happiness+((foodCoverage===1&&waterCoverage===1?1.1:-3.7)-(h.health<50?2:0))*fraction,0,100);
-   h.age=Math.round((h.age+fraction/365)*10000)/10000;
+   h.age=Math.round((h.age+fraction/365)*1000000)/1000000;
    if(h.health<=0){c.people.splice(c.people.indexOf(h),1);c.deaths++;record(s,c.id,`${h.name} murió tras sufrir privaciones prolongadas.`,'danger');}
  }
  const canBirth=c.people.filter(h=>h.age>=18).length>=2&&c.people.length<housing(c)&&r.food>n*3&&r.water>n*3;
