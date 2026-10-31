@@ -1,6 +1,8 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js';
 const colors={openai:0x28b897,gemini:0x9286eb};
+// Keep autonomous characters inside the walkable terrain during every animation frame.
+const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 const mat=(c,roughness=1)=>new THREE.MeshStandardMaterial({color:c,roughness});
 const grass=mat(0x709d69),ground=mat(0x5b7154),wood=mat(0xa98157),roof=mat(0xdbb989),stone=mat(0x87918a),dark=mat(0x2e3e3d),leaf=mat(0x477f59),crop=mat(0xc9a452),waterMat=new THREE.MeshPhongMaterial({color:0x4596ab,transparent:true,opacity:.87,shininess:80});
 function mesh(g,m,x=0,y=0,z=0,cast=true){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;return o;}
@@ -52,7 +54,7 @@ export function initWorld(container,onPerson){
  }
  const targets={farmer:{x:22.5,z:10},water:{x:7.8,z:-4},wood:{x:31,z:-10},stone:{x:32,z:9},builder:{x:19,z:0},explorer:{x:23,z:-9}};
  function tick(dt){t+=dt;for(const [id,v] of entities){const data=personInfo.get(id);if(!data)continue;const {c,p}=data;v.next-=dt;
-  if(v.next<0){const dest=targets[p.role]||targets.explorer;const oscillation=()=>Math.random()*4-2;v.tx=clamp(c.side*Math.abs(dest.x)+oscillation(),c.side<0?-37:-37,c.side<0?37:37);if(c.side===-1)v.tx=-Math.abs(dest.x)+oscillation();else v.tx=Math.abs(dest.x)+oscillation();v.tx=clamp(v.tx,c.side===-1?-35:7,c.side===-1?-7:35);v.tz=clamp(dest.z+oscillation()*2,-13,13);v.next=2+Math.random()*5;}
+  if(v.next<0){const dest=targets[p.role]||targets.explorer;const oscillation=()=>Math.random()*4-2;v.tx=clamp(c.side*Math.abs(dest.x)+oscillation(),c.side===-1?-35:7,c.side===-1?-7:35);v.tz=clamp(dest.z+oscillation()*2,-13,13);v.next=2+Math.random()*5;}
   const pos=v.model.position;const dx=v.tx-pos.x,dz=v.tz-pos.z,length=Math.hypot(dx,dz);const moving=length>.25;
   if(moving){const step=Math.min(length,dt*(1.1+(p.role==='explorer'?.45:0)));pos.x+=dx/length*step;pos.z+=dz/length*step;v.model.rotation.y=Math.atan2(dx,dz);}
   pos.y=.53+(moving?Math.abs(Math.sin(t*6+pos.x))*0.07:0);
