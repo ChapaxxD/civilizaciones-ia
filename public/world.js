@@ -179,5 +179,10 @@ export function initWorld(container,onPerson){
  const ro=new ResizeObserver(resize);ro.observe(container);resize();
  const raycaster=new THREE.Raycaster(),mouse=new THREE.Vector2();renderer.domElement.addEventListener('click',e=>{const bounds=renderer.domElement.getBoundingClientRect();mouse.set(((e.clientX-bounds.left)/bounds.width)*2-1,-((e.clientY-bounds.top)/bounds.height)*2+1);raycaster.setFromCamera(mouse,camera);const hits=raycaster.intersectObjects(villagers.children,true);if(hits.length){let obj=hits[0].object;while(obj&&!obj.userData.personId)obj=obj.parent;const id=obj?.userData.personId;if(id&&personInfo.has(id))onPerson(personInfo.get(id));}});
  let prev=performance.now();function animate(now){if(disposed)return;requestAnimationFrame(animate);const dt=Math.min(.05,(now-prev)/1000);prev=now;tick(dt);controls.update();river.material.opacity=.82+Math.sin(t*.8)*.04;renderer.render(scene,camera)}requestAnimationFrame(animate);
- return {sync,dispose(){disposed=true;ro.disconnect();controls.dispose();rainGeo.dispose();renderer.dispose();container.removeChild(renderer.domElement)}};
+ function focusCivilization(id){
+  const target=id==='openai'?-37:id==='gemini'?37:0;
+  controls.target.set(target,0,0);
+  camera.position.set(target+62,85,98);controls.update();
+ }
+ return {sync,focusCivilization,dispose(){disposed=true;ro.disconnect();controls.dispose();rainGeo.dispose();renderer.dispose();container.removeChild(renderer.domElement)}};
 }

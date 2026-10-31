@@ -75,6 +75,14 @@ function render(){
  $('contact-badge').textContent=hasContact?'CONTACTO HABILITADO':'SIN CONTACTO';
  $('world-phase').textContent=hasContact?'FASE 2 · ENCUENTRO ENTRE CIVILIZACIONES':'FASE 1 · DESARROLLO AISLADO';
  $('weather').textContent='☀ Clima: '+state.weather;
+ const activeJobs=state.civilizations.map(c=>{
+  const roles=c.people.reduce((map,p)=>(map[p.role]=(map[p.role]||0)+1,map),{});
+  const active=c.buildings.filter(b=>b.progress<1).length;
+  return '<div class="hud-people"><strong class="'+(c.id==='openai'?'hud-openai':'hud-gemini')+'">'+
+   escapeHTML(c.name)+'</strong><span>🌾 '+(roles.farmer||0)+' · 💧 '+(roles.water||0)+' · ⛏ '+(roles.stone||0)+
+   ' · 🪓 '+(roles.wood||0)+' · 🛠 '+(roles.builder||0)+' · 🧭 '+(roles.explorer||0)+'</span><span>Obras activas: '+active+'</span></div>';
+ }).join('');
+ $('scene-observer').innerHTML=activeJobs;
  $('mode-badge').textContent=state.mode==='api'?'MODELOS REALES · API':state.mode==='manual'?'CONSULTA MANUAL · SIN API':'DEMOSTRACIÓN · REGLAS';
  $('manual-panel').hidden=state.mode!=='manual';
  $('manual-mode-btn').textContent=state.mode==='manual'?'⌨ Turnos manuales activos':'⌨ Modo por turnos';
@@ -250,5 +258,9 @@ $('manual-execute').addEventListener('click',()=>{
 createManualFields();
 
 function inspectPerson({p,c}){$('person-name').textContent=p.name+' · '+c.name;const fields=[['Trabajo',{farmer:'Agricultura',water:'Recolecta agua',wood:'Tala de madera',stone:'Cantera',builder:'Construcción',explorer:'Exploración',child:'Menor de edad'}[p.role]||p.role],['Edad',Math.round(p.age)+' años'],['Salud',Math.round(p.health)+'%'],['Hambre',Math.round(p.hunger)+' / 100'],['Sed',Math.round(p.thirst)+' / 100'],['Felicidad',Math.round(p.happiness)+'%'],['Confianza en gobierno',Math.round(p.trust??75)+'%'],['Acción ciudadana',p.civicAction==='protest'?'Protestando':p.civicAction==='refuse'?'Se niega a trabajar':'Trabajando'],['Último recuerdo',p.memories?.at(-1)||'Sin eventos destacados']];$('person-info').innerHTML=fields.map(([k,v])=>`<div><span>${escapeHTML(k)}</span>${escapeHTML(v)}</div>`).join('');$('person-dialog').showModal()}
-try{view=initWorld($('scene'),inspectPerson);document.querySelector('.scene-loading')?.remove();}catch(err){console.error(err);toast('No fue posible cargar el escenario 3D: '+err.message)}
+try{view=initWorld($('scene'),inspectPerson);document.querySelector('.scene-loading')?.remove();
+ for(const [id,side] of [['camera-west','openai'],['camera-east','gemini'],['camera-all','all']]){
+  $(id).addEventListener('click',()=>view?.focusCivilization(side));
+ }
+}catch(err){console.error(err);toast('No fue posible cargar el escenario 3D: '+err.message)}
 render();

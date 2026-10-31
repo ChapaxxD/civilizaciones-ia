@@ -131,3 +131,12 @@ El motor físico no depende del medio que entregue una decisión. En modo manual
 - **Resultados reales del último turno** distingue operaciones ejecutadas, terminaciones y hechos del motor, además del saldo neto de comida, agua, madera y piedra. Los saldos incluyen producción, consumo y materiales gastados: no deben interpretarse como producción bruta.
 - Los reportes nuevos se incorporan a `lastTurnReport` y se guardan hasta 32 turnos en `turnReports` para el futuro historial. Una partida guardada antes de esta mejora simplemente tendrá el panel de resultados vacío hasta avanzar un turno.
 - **No se cambia el formato versión 2 ni la clave `civitas-save-v2`.** No hay reinicio ni pérdida de progreso al actualizar el Deploy Preview dentro del mismo navegador y origen. Exportar JSON antes de actualizar sigue siendo recomendable.
+
+## Nueva visualización 3D (Preview visual)
+
+- Módulos de arte `public/visuals.js` y `public/visual-state.js`. Humanos con variaciones visuales, herramientas por oficio y animaciones de trabajo; árboles, rocas, arbustos y fauna ambiental modelados con volúmenes suaves.
+- La escena lleva los constructores a edificios **realmente incompletos**, mineros hacia la cantera, agricultores a granjas completadas y exploradores a biomas descubiertos o pendientes. Los que protestan no aparecen realizando trabajo. Se muestran obras por fases: cimientos, estructura, muros y terminaciones. El marcador de obra usa `buildings[].progress` real.
+- La escena refleja clima (nubes y lluvia), horas (iluminación matutina, vespertina y nocturna), regeneración/agotamiento de arbolado y contacto mediante el puente.
+- Botones de enfoque en ChatGPT, Gemini o ambos, además de un panel de actividad por rol. El estado original de la partida no se modifica al renderizar.
+- **Limitación explícita:** los animales son ambientación gráfica en zonas donde existe fauna. Todavía no son entidades individuales persistentes, domesticables, con crianza ni salud propia. Las agresiones físicas existentes se calculan mediante el motor ecológico, no por la animación de un lobo concreto.
+- No se reemplaza el esquema del guardado: `version:2` y `civitas-save-v2` siguen iguales. Se puede continuar con la misma partida y navegador.
