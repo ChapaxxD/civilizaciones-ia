@@ -27,7 +27,7 @@ export function validateManualDecision(obj){
  for(const key of ['priority','build','stance'])if(!OPTIONS[key].includes(obj[key]))throw Error('La opción '+key+' falta o no es válida.');
  if(obj.civicPolicy!==undefined&&!OPTIONS.civicPolicy.includes(obj.civicPolicy))throw Error('civicPolicy no es válido.');
  if(typeof obj.reason!=='string'||!obj.reason.trim())throw Error('Falta explicar la decisión en reason.');
- const d={priority:obj.priority,build:obj.build,stance:obj.stance,civicPolicy:obj.civicPolicy||'none',reason:obj.reason.trim().slice(0,230),
+ const d={priority:obj.priority,build:obj.build,stance:obj.stance,civicPolicy:obj.civicPolicy||'none',reason:obj.reason.trim().slice(0,230),objective:String(obj.objective||'').slice(0,480),
    message:String(obj.message||'').slice(0,230),acceptAid:obj.acceptAid!==false};
  for(const k of ['offerFood','offerWood','requestFood','requestWater','donateFood','donateWater']){
   const n=qty(obj[k]??0);
@@ -60,6 +60,7 @@ export function buildManualPrompt(state,id){
   'Este es un experimento de simulación, no una historia con resultados escritos.',
   'Actuá como gobernante: tu objetivo, tus valores y tus prioridades quedan a tu criterio.',
   'Tus habitantes tienen autonomía; pueden desobedecerte, protestar y reemplazar tu gobierno.',
+  'Podés diseñar estrategias complejas y proponer nuevas instituciones, tecnologías o proyectos en objective. Sin embargo, el motor actual SOLO ejecuta las acciones que puede validar físicamente. Una idea nueva es una propuesta, NO una acción ya realizada.',
   'NO inventes recursos, eventos ni leyes. Solo se ejecutan las acciones autorizadas.',
   'La situación de abajo es lo único que tu gobierno conoce en el día indicado.',
   'Si el contacto no está habilitado, NO sabés qué sucede en la otra civilización.',
@@ -67,7 +68,7 @@ export function buildManualPrompt(state,id){
   'Este turno representa las próximas 6 horas, no un día completo. Podés mantener tu plan o cambiarlo.',
   'IMPORTANTE: respondé ÚNICAMENTE un objeto JSON, sin texto ni comentarios adicionales.',
   'Campos obligatorios: priority ('+OPTIONS.priority.join(',')+'), build ('+OPTIONS.build.join(',')+'), stance ('+OPTIONS.stance.join(',')+'), reason (explicación breve en español).',
-  'Campos opcionales: civicPolicy ('+OPTIONS.civicPolicy.join(',')+'), offerFood,offerWood,requestFood,requestWater,donateFood,donateWater (cada uno entero 0..25), acceptAid (boolean), message (mensaje público breve).',
+  'Campos opcionales: objective (plan de largo plazo en texto libre, máximo 480 caracteres; no crea mecánicas nuevas), civicPolicy ('+OPTIONS.civicPolicy.join(',')+'), offerFood,offerWood,requestFood,requestWater,donateFood,donateWater (cada uno entero 0..25), acceptAid (boolean), message (mensaje público breve).',
   'Un pedido humanitario no obliga al otro gobernante. Una donación no exige intercambio.',
   'Si tu consejo ciudadano reemplazó tu gobierno, ya no tomás decisiones por ese pueblo.',
   '',

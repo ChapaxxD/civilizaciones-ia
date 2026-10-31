@@ -94,3 +94,13 @@ La página distingue un Deploy Preview con una franja amarilla `VISTA PREVIA`. N
 - No hay claves, PIN ni consumo de API. Los chats de cada proveedor pueden estar sujetos a sus propios límites de uso.
 - **Transparencia:** el simulador no verifica la identidad ni la procedencia de los textos pegados; las decisiones figuran como `CONSULTA MANUAL`, no como llamada API verificada.
 - Cada turno avanza **un día**, no automáticamente. Las decisiones y la partida se guardan en este navegador y se pueden exportar.
+
+## Turnos de seis horas (Deploy Preview experimental)
+
+- El modo `⌨ Modo por turnos` avanza 00:00→06:00→12:00→18:00→00:00. Cuatro decisiones por gobernante y día cuando ambas IA gobiernan.
+- La producción, el consumo, los riesgos, el progreso de obras y la evolución individual se calculan proporcionalmente: cuatro turnos NO equivalen a cuatro días.
+- El clima se decide al comenzar cada día y dura las cuatro fases. Natalidad e historial demográfico se consolidan una vez por día.
+- Cada turno puede cambiar prioridades, política social, construcción y postura exterior; o usar `↺ Mantener estrategia anterior`, que no repite automáticamente donaciones ni mensajes antiguos.
+- El campo `Objetivo estratégico libre` registra las ideas complejas del gobernante y las transmite en el contexto del siguiente turno. **No ejecuta ideas sin acciones físicas implementadas**.
+- Hasta habilitar el puente, el resumen de una IA no revela información privada del otro pueblo. Las órdenes de ambas se deciden sobre el mismo estado previo a cada turno.
+- Se conservan los modos demostración (día completo) y API (día completo) como implementaciones anteriores. En futuras iteraciones las API podrán utilizar también `advanceShift` para igualar condiciones.

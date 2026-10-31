@@ -46,3 +46,7 @@
 .manual-footer .primary{padding:13px 19px;font-size:13px}
 @media(max-width:820px){.manual-grid{grid-template-columns:1fr}.manual-head{flex-direction:column}.manual-head-right{text-align:left}}
 @media(max-width:460px){.manual-panel{padding:12px}.manual-civ{padding:12px}.manual-footer{align-items:stretch;flex-direction:column}}
+
+.world-hour{font-size:13px!important;color:#d5eee5!important;letter-spacing:0;font-weight:700;vertical-align:middle}
+.manual-head-right strong{font-variant-numeric:tabular-nums}
+.manual-civ .manual-actions button#manual-continue-openai,.manual-civ .manual-actions button#manual-continue-gemini{background:#203d44;color:#c5e6e0}

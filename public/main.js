@@ -1,8 +1,8 @@
-import {createWorld,advanceDay,summaryForAI,FACTIONS,housing} from './engine.js';
+import {createWorld,advanceDay,advanceShift,summaryForAI,FACTIONS,housing} from './engine.js';
 import {initWorld} from './world.js';
 import {environmentSummary} from './ecology.js';
 import {societySummary} from './society.js';
-import {OPTIONS,LABELS,parseManualJSON,validateManualDecision,pendingManual,manualNeeded,buildManualPrompt} from './manual.js';
+import {OPTIONS,LABELS,parseManualJSON,validateManualDecision,pendingManual,manualNeeded,buildManualPrompt,continuation} from './manual.js';
 const $=id=>document.getElementById(id);
 // Visible only on Netlify's PR preview aliases; never in production.
 const previewDeploy=/^deploy-preview-\d+--/.test(window.location.hostname);
@@ -24,14 +24,16 @@ function card(c){
  const eco=environmentSummary(c),soc=societySummary(c);
  $(id+'-land').innerHTML='<span>🧭 Territorio '+eco.zonesDiscovered+'/'+eco.zonesTotal+' zonas descubiertas</span><span>🌲 Bosques '+Math.round(eco.knownStocks.wood)+' · ⛏ Piedra '+Math.round(eco.knownStocks.stone)+' · 💧 Fuentes '+Math.round(eco.knownStocks.water)+'</span>';
  $(id+'-society').innerHTML='<span>🏛 '+(soc.system==='council'?'Consejo ciudadano':'Gobierno IA')+'</span><span>Confianza '+soc.averageTrust+'% · Inconformidad '+soc.unrest+'% · Protestando '+soc.protesters+'</span>';
- $(id+'-decision').textContent=c.lastDecision?(c.lastDecision.reason+(c.lastDecision.message?' · Mensaje: '+c.lastDecision.message:'')):'La comunidad todavía no ha recibido decisiones.';
+ $(id+'-decision').textContent=c.lastDecision?(c.lastDecision.reason+(c.lastDecision.objective?' · Objetivo: '+c.lastDecision.objective:'')+(c.lastDecision.message?' · Mensaje: '+c.lastDecision.message:'')):'La comunidad todavía no ha recibido decisiones.';
  $(id+'-source').textContent=c.lastDecision?.source==='api'?'MODELO REAL':c.lastDecision?.source==='manual'?'CONSULTA MANUAL':c.lastDecision?.source==='consejo'?'CONSEJO CIUDADANO':c.lastDecision?'REGLAS':'—';
  $(id+'-tags').innerHTML=c.lastDecision?`<span>${escapeHTML(describePriority[c.lastDecision.priority]||c.lastDecision.priority)}</span><span>${escapeHTML(describeStance[c.lastDecision.stance]||c.lastDecision.stance)}</span><span>Construir: ${escapeHTML(c.lastDecision.build)}</span>${c.lastDecision.requestFood||c.lastDecision.requestWater?'<span>🆘 Solicita '+(c.lastDecision.requestFood||0)+' comida · '+(c.lastDecision.requestWater||0)+' agua</span>':''}${c.lastDecision.donateFood||c.lastDecision.donateWater?'<span>🤝 Dona '+(c.lastDecision.donateFood||0)+' comida · '+(c.lastDecision.donateWater||0)+' agua</span>':''}`:'';
 }
 function drawChart(){const cv=$('population-chart'),ctx=cv.getContext('2d'),w=cv.width,h=cv.height;ctx.clearRect(0,0,w,h);ctx.strokeStyle='#2d4750';ctx.lineWidth=1;for(let i=1;i<5;i++){let y=15+i*29;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
  const max=Math.max(12,...state.civilizations.flatMap(c=>c.history.map(x=>x.population)));for(const [i,c] of state.civilizations.entries()){const seq=[{day:0,population:10},...c.history];ctx.strokeStyle=i===0?'#42d4b4':'#afa0ff';ctx.lineWidth=2.8;ctx.beginPath();seq.forEach((a,j)=>{let x=6+((a.day)/(Math.max(10,state.day)))*(w-13),y=(h-12)-(a.population/max)*(h-23);if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.stroke();}}
 function render(){
- $('day-number').textContent=state.day;$('contact-day-text').textContent=state.contactDay;
+ $('day-number').textContent=state.mode==='manual'?state.day+1:state.day;
+ $('day-hour').textContent=state.mode==='manual'?(String(state.hour||0).padStart(2,'0')+':00'):(state.hour?String(state.hour).padStart(2,'0')+':00':'');
+ $('contact-day-text').textContent=state.contactDay;
  const remaining=state.contactDay-state.day;const hasContact=remaining<=0;
  $('bridge-counter').textContent=hasContact?'Puente habilitado · contacto posible':`Puente disponible en ${remaining} día${remaining!==1?'s':''}`;
  $('contact-badge').textContent=hasContact?'CONTACTO HABILITADO':'SIN CONTACTO';
@@ -46,7 +48,7 @@ function render(){
  for(const c of state.civilizations)card(c);
  $('event-count').textContent=state.events.length+' eventos recientes';
  const nameOf={openai:'ChatGPT',gemini:'Gemini',world:'Mundo'};
- $('events').innerHTML=state.events.slice(0,90).map(e=>`<div class="event ${e.who==='openai'?'green':e.who==='gemini'?'violet':e.type==='danger'?'danger':''}"><span class="eventday">DÍA ${e.day}</span><div><strong>${escapeHTML(nameOf[e.who]||e.who)}</strong><p>${escapeHTML(e.text)}</p></div></div>`).join('');
+ $('events').innerHTML=state.events.slice(0,90).map(e=>`<div class="event ${e.who==='openai'?'green':e.who==='gemini'?'violet':e.type==='danger'?'danger':''}"><span class="eventday">DÍA ${e.day}${e.hour!==undefined?' · '+String(e.hour).padStart(2,'0')+'H':''}</span><div><strong>${escapeHTML(nameOf[e.who]||e.who)}</strong><p>${escapeHTML(e.text)}</p></div></div>`).join('');
  drawChart();view?.sync(state);save();
 }
 async function apiDecision(id){const response=await fetch('/.netlify/functions/decide',{method:'POST',headers:{'Content-Type':'application/json','X-Sim-Pin':accessPin},body:JSON.stringify({civilization:id,state:summaryForAI(state,id)})});const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||'La API no respondió correctamente');if(!data.decision)throw Error('La IA devolvió una respuesta incompleta');return data.decision;}
@@ -112,6 +114,10 @@ function createManualFields(){
     render();toast('Decisión de '+(id==='openai'?'ChatGPT':'Gemini')+' registrada para el día '+pending.day+'.');
    }catch(e){toast(e.message);}
   });
+  $('manual-continue-'+id).addEventListener('click',()=>{
+   try{const d=continuation(state,id);pendingManual(state).decisions[id]=d;fillManualFields(id,d);render();toast('Se mantendrá la estrategia anterior durante seis horas más.');}
+   catch(e){toast(e.message)}
+  });
   $('manual-clear-'+id).addEventListener('click',()=>{
    delete pendingManual(state).decisions[id];render();
   });
@@ -123,9 +129,10 @@ function fillManualFields(id,d){
  $('manual-'+id+'-acceptAid').checked=d.acceptAid!==false;
  $('manual-reason-'+id).value=d.reason||'';
  $('manual-message-'+id).value=d.message||'';
+ $('manual-objective-'+id).value=d.objective||'';
 }
 function readManualFields(id){
- const obj={reason:$('manual-reason-'+id).value.trim(),message:$('manual-message-'+id).value.trim(),
+ const obj={reason:$('manual-reason-'+id).value.trim(),message:$('manual-message-'+id).value.trim(),objective:$('manual-objective-'+id).value.trim(),
  acceptAid:$('manual-'+id+'-acceptAid').checked};
  for(const [key] of fieldOpts)obj[key]=$('manual-'+id+'-'+key).value;
  for(const [key] of numOpts)obj[key]=Number($('manual-'+id+'-'+key).value);
@@ -133,7 +140,7 @@ function readManualFields(id){
 }
 function renderManualProgress(){
  const pending=pendingManual(state),needed=manualNeeded(state);
- $('manual-day').textContent='DÍA '+pending.day;
+ $('manual-day').textContent='DÍA '+pending.day+' · '+String(pending.hour).padStart(2,'0')+':00–'+String(pending.hour+6).padStart(2,'0')+':00';
  let ready=0;
  for(const id of manualIDs){
   const c=state.civilizations.find(v=>v.id===id);
@@ -143,6 +150,7 @@ function renderManualProgress(){
   label.textContent=requires?(done?'Lista ✓':'Pendiente'):c.people.length?'Consejo ciudadano':'Sin habitantes';
   label.classList.toggle('ready',done||!requires);panel.classList.toggle('council',!requires);
   $('manual-copy-'+id).disabled=!requires;
+  $('manual-continue-'+id).disabled=!requires||!c.lastDecision;
   $('manual-save-'+id).disabled=!requires;
   $('manual-import-'+id).disabled=!requires;
   $('manual-clear-'+id).disabled=!done;
@@ -169,13 +177,13 @@ $('manual-execute').addEventListener('click',()=>{
  busy=true;
  try{
   // Ambas órdenes se aplican simultáneamente desde la misma situación, sin revelar acciones privadas del otro.
-  advanceDay(state,{...pending.decisions},'manual');
-  state.manual={day:state.day+1,decisions:{}};
-  for(const id of manualIDs){$('manual-raw-'+id).value='';$('manual-reason-'+id).value='';$('manual-message-'+id).value='';
+  advanceShift(state,{...pending.decisions},'manual');
+  state.manual={day:state.day+1,hour:Number(state.hour||0),decisions:{}};
+  for(const id of manualIDs){$('manual-raw-'+id).value='';$('manual-reason-'+id).value='';$('manual-message-'+id).value='';$('manual-objective-'+id).value='';
    for(const [key] of fieldOpts)$('manual-'+id+'-'+key).value='';
    for(const [key] of numOpts)$('manual-'+id+'-'+key).value='0';
   }
-  render();toast('Día '+state.day+' completado con las decisiones consultadas.');
+  render();toast('Turno de seis horas completado. Próximo horario: '+String(state.hour).padStart(2,'0')+':00.');
  }catch(e){toast('No se pudo ejecutar el turno: '+e.message);console.error(e)}
  finally{busy=false;renderManualProgress();}
 });
