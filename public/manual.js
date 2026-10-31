@@ -68,6 +68,8 @@ export function buildManualPrompt(state,id){
   'Podés elegir cooperación, comercio, ataques o pedir/donar ayuda al existir contacto; nada garantiza el éxito.',
   'Este turno representa las próximas 6 horas, no un día completo. Podés mantener tu plan o cambiarlo.',
   'Podés agregar hasta CUATRO acciones combinables en actions: [{type:"construct",kind:"farm"},{type:"survey"},{type:"harvest",resource:"water",zone:"river"},{type:"ration",food:0.8,water:0.9}].',
+  'También podés elegir una acción con animales: {type:"animal",animalId:"ID_VISTO_EN_own.fauna.individuals",verb:"observe"}. Verbos: observe,feed,help,tend,hunt,capture,release,scare.',
+  'Los animales son individuos persistentes: ayuda y captura pueden fallar, el lobo puede herir, caza puede fallar, confianza y miedo importan. No hay domesticación automática. Solo podés intervenir sobre animales conocidos y necesitás exploradores libres.',
   'Cada tipo tiene reglas reales: construct usa madera/piedra y necesita obreros para completarse; survey destina exploradores; harvest necesita trabajadores y stock en una zona conocida; ration reduce consumo pero aumenta necesidades humanas.',
   'Solo usá una zona listada como conocida en own.actionOptions.knownZones. Los planes complejos pueden requerir varios turnos y las acciones pueden fracasar.',
   'IMPORTANTE: respondé ÚNICAMENTE un objeto JSON, sin texto ni comentarios adicionales.',

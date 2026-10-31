@@ -3,10 +3,11 @@
    La imaginación estratégica no crea automáticamente tecnologías ni recursos. */
 import {ensureEcology} from './ecology.js';
 
-const TYPES=['construct','survey','harvest','ration'];
+const TYPES=['construct','survey','harvest','ration','animal'];
 const RESOURCES=['food','water','wood','stone'];
 const KINDS=['farm','house','well','lumberyard','store','watchtower'];
 const BIOMES=['valley','river','forest','hills','lagoon','frontier'];
+export const ANIMAL_VERBS=['observe','feed','help','tend','hunt','capture','release','scare'];
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const round=n=>Math.round(n*10)/10;
 const validObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
@@ -25,6 +26,11 @@ export function validateActions(raw){
  return raw.map((item,i)=>{
   if(!validObj(item))throw Error('La acción '+(i+1)+' debe ser un objeto.');
   if(!TYPES.includes(item.type))throw Error('Acción no reconocida: '+String(item.type).slice(0,60));
+  if(item.type==='animal'){
+   if(typeof item.animalId!=='string'||!/^\w[\w-]{1,110}$/.test(item.animalId))throw Error('Se requiere un identificador de animal válido.');
+   if(!ANIMAL_VERBS.includes(item.verb))throw Error('Interacción animal no reconocida.');
+   return {type:'animal',animalId:item.animalId,verb:item.verb};
+  }
   if(item.type==='construct'){
    if(!KINDS.includes(item.kind))throw Error('Construcción no permitida: '+String(item.kind).slice(0,60));
    return {type:'construct',kind:item.kind};
@@ -43,7 +49,7 @@ export function validateActions(raw){
 export function prepareActions(s,c,buildings,log){
  const actions=validateActions(c.policy.actions||[]);
  c.ration={food:1,water:1};
- c.operations=[];
+ c.operations=[];c.animalOperations=[];
  c.hasExplicitConstruction=actions.some(a=>a.type==='construct');
  for(const action of actions){
   if(action.type==='survey'){
@@ -52,6 +58,8 @@ export function prepareActions(s,c,buildings,log){
   } else if(action.type==='ration'){
    c.ration={food:action.food,water:action.water};
    log(c.id,'Racionamiento: alimentos al '+Math.round(action.food*100)+'%, agua al '+Math.round(action.water*100)+'%.','decision');
+  } else if(action.type==='animal'){
+   c.animalOperations.push(action);
   } else if(action.type==='harvest'){
    c.operations.push(action);
   } else if(action.type==='construct'){
@@ -89,5 +97,5 @@ export function executeHarvest(c,workers,productive,fraction,log){
 export function actionSummary(c){
  return {allowedTypes:TYPES,maxPerTurn:4,knownZones:ensureEcology(c).zones.filter(z=>z.discovered).map(z=>z.id),
  examples:ACTION_EXAMPLES.filter(a=>a.type!=='harvest'||ensureEcology(c).zones.find(z=>z.id===a.zone)?.discovered),
- ration:{min:0.5,max:1},workRequiresAvailableCitizens:true,resourceCostsAreReal:true};
+ ration:{min:0.5,max:1},animalVerbs:ANIMAL_VERBS,animalActionRequiresExplorer:true,workRequiresAvailableCitizens:true,resourceCostsAreReal:true};
 }
