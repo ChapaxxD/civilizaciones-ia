@@ -2,6 +2,7 @@ import {createWorld,advanceDay,advanceShift,summaryForAI,FACTIONS,housing,BUILDI
 import {initWorld} from './world.js';
 import {captureTurn,completeTurn,projectPortfolio,reportCaption} from './reports.js';
 import {environmentSummary} from './ecology.js';
+import {ensureFauna,animalSummary,SPECIES} from './fauna.js';
 import {societySummary} from './society.js';
 import {ACTION_EXAMPLES,validateActions} from './actions.js';
 import {OPTIONS,LABELS,parseManualJSON,validateManualDecision,pendingManual,manualNeeded,buildManualPrompt,continuation} from './manual.js';
@@ -51,7 +52,26 @@ function renderOutcomes(c){
  '<div class="outcome-deltas">'+deltas+'</div>'+entries+
  '<div class="outcome-warning">Los saldos muestran cambios netos (producción menos consumo y gastos). Una intención escrita por la IA no cuenta como obra realizada.</div>';
 }
+function renderFauna(c){
+ const id=c.id,info=animalSummary(c,state.seed),items=info.individuals;
+ $(id+'-fauna-count').textContent=info.known+' conocidos · '+info.captive+' cautivos · '+info.accustomed+' habituados';
+ if(!items.length){$(id+'-fauna').innerHTML='<span class="fauna-none">Todavía no se han detectado animales.</span>';return;}
+ $(id+'-fauna').innerHTML=items.slice(0,8).map(a=>{
+   const labels={wild:'Salvaje',captive:'En cuidado',accustomed:'Habituado'};
+   return '<button class="fauna-chip" type="button" data-faction="'+escapeHTML(id)+'" data-animal="'+escapeHTML(a.id)+'">'+
+    '<span class="fauna-icon">'+({wolf:'🐺',goat:'🐐',deer:'🦌',rabbit:'🐇'}[a.species]||'🐾')+'</span>'+
+    '<span><strong>'+escapeHTML(SPECIES[a.species]?.label||a.species)+'</strong><small>'+escapeHTML(labels[a.status]||a.status)+' · Salud '+Math.round(a.health)+'%</small></span>'+
+    '</button>';
+ }).join('')+(items.length>8?'<span class="fauna-none">+'+(items.length-8)+' animales más en el contexto de la IA</span>':'');
+ for(const button of $(id+'-fauna').querySelectorAll('[data-animal]')){
+  button.addEventListener('click',()=>{
+   const animal=ensureFauna(c,state.seed).find(a=>a.id===button.dataset.animal);
+   if(animal)inspectAnimal({c,a:animal});
+  });
+ }
+}
 function card(c){
+ renderFauna(c);
  renderProjects(c);renderOutcomes(c);
  const id=c.id,avg=c.people.length?Math.round(c.people.reduce((a,p)=>a+p.happiness,0)/c.people.length):0;
  $(id+'-pop').textContent=c.people.length;$(id+'-well').textContent=avg+'%';$(id+'-buildings').textContent=c.buildings.filter(b=>b.progress===1).length;
@@ -161,6 +181,17 @@ function createManualFields(){
     }catch(e){toast(e.message)}
    });
   }
+  $('action-animal-'+id).addEventListener('click',()=>{
+   try{
+    const animalId=$('animal-target-'+id).value;
+    if(!animalId)throw Error('Primero seleccioná un animal descubierto.');
+    const verb=$('animal-verb-'+id).value;
+    const field=$('manual-actions-'+id),actions=field.value.trim()?JSON.parse(field.value):[];
+    const valid=validateActions([...actions,{type:'animal',animalId,verb}]);
+    field.value=JSON.stringify(valid,null,2);
+    toast('Se agregó la interacción con el animal. La IA puede aceptarla, cambiarla o descartarla.');
+   }catch(e){toast(e.message)}
+  });
   $('manual-import-'+id).addEventListener('click',()=>{
    try{const d=parseManualJSON($('manual-raw-'+id).value);fillManualFields(id,d);toast('Respuesta interpretada. Revisá los campos y guardá la decisión.');}
    catch(e){toast(e.message);}
@@ -206,6 +237,19 @@ function readManualFields(id){
 }
 function renderManualProgress(){
  const pending=pendingManual(state),needed=manualNeeded(state);
+ for(const id of manualIDs){
+  const c=state.civilizations.find(x=>x.id===id);
+  const select=$('animal-target-'+id),previous=select.value;
+  const animals=animalSummary(c,state.seed).individuals;
+  select.replaceChildren();
+  const blank=document.createElement('option');blank.value='';blank.textContent='Seleccionar animal';select.appendChild(blank);
+  for(const a of animals){
+   const opt=document.createElement('option');opt.value=a.id;
+   opt.textContent=(SPECIES[a.species]?.label||a.species)+' · '+a.zone+' · '+(a.status==='wild'?'salvaje':a.status);
+   select.appendChild(opt);
+  }
+  if(animals.some(a=>a.id===previous))select.value=previous;
+ }
  $('manual-day').textContent='DÍA '+pending.day+' · '+String(pending.hour).padStart(2,'0')+':00–'+String(pending.hour+6).padStart(2,'0')+':00';
  let ready=0;
  for(const id of manualIDs){
@@ -258,6 +302,17 @@ $('manual-execute').addEventListener('click',()=>{
 createManualFields();
 
 function inspectPerson({p,c}){$('person-name').textContent=p.name+' · '+c.name;const fields=[['Trabajo',{farmer:'Agricultura',water:'Recolecta agua',wood:'Tala de madera',stone:'Cantera',builder:'Construcción',explorer:'Exploración',child:'Menor de edad'}[p.role]||p.role],['Edad',Math.round(p.age)+' años'],['Salud',Math.round(p.health)+'%'],['Hambre',Math.round(p.hunger)+' / 100'],['Sed',Math.round(p.thirst)+' / 100'],['Felicidad',Math.round(p.happiness)+'%'],['Confianza en gobierno',Math.round(p.trust??75)+'%'],['Acción ciudadana',p.civicAction==='protest'?'Protestando':p.civicAction==='refuse'?'Se niega a trabajar':'Trabajando'],['Último recuerdo',p.memories?.at(-1)||'Sin eventos destacados']];$('person-info').innerHTML=fields.map(([k,v])=>`<div><span>${escapeHTML(k)}</span>${escapeHTML(v)}</div>`).join('');$('person-dialog').showModal()}
+function inspectAnimal({c,a}){
+ const species=SPECIES[a.species];
+ $('animal-name').textContent=(species?.label||a.species)+' · '+c.name;
+ const fields=[['Salud',Math.round(a.health)+'%'],['Hambre',Math.round(a.hunger)+'%'],
+  ['Sed',Math.round(a.thirst)+'%'],['Miedo',Math.round(a.fear)+'%'],['Confianza',Math.round(a.trust)+'%'],
+  ['Condición',a.injured?'Herido':'Sin lesiones graves'],['Estado',a.status==='wild'?'Salvaje':a.status==='captive'?'Bajo cuidado':'Habituado'],
+  ['Zona',a.zone],['Edad',Math.round(a.age)+' días'],['Conducta',a.state]];
+ $('animal-description').innerHTML='<div class="animal-detail">'+fields.map(([k,v])=>'<div><span>'+escapeHTML(k)+'</span><strong>'+escapeHTML(v)+'</strong></div>').join('')+'</div>';
+ $('animal-identity').textContent='ID para órdenes del gobierno: '+a.id;
+ $('animal-dialog').showModal();
+}
 function inspectBuilding({c,b,index}){
  const def=BUILDINGS[b.kind],percentage=Math.min(100,Math.max(0,Math.round((b.progress||0)*100)));
  $('building-name').textContent=(def?.label||b.kind)+' #'+(index+1)+' · '+c.name;
@@ -268,7 +323,7 @@ function inspectBuilding({c,b,index}){
  $('building-materials').textContent=def?.cost?'Costo inicial: '+Object.entries(def.cost).map(([k,v])=>v+' '+({wood:'madera',stone:'piedra'}[k]||k)).join(' · '):'Sin ficha de materiales';
  $('building-dialog').showModal();
 }
-try{view=initWorld($('scene'),inspectPerson,inspectBuilding);document.querySelector('.scene-loading')?.remove();
+try{view=initWorld($('scene'),inspectPerson,inspectBuilding,inspectAnimal);document.querySelector('.scene-loading')?.remove();
  for(const [id,side] of [['camera-west','openai'],['camera-east','gemini'],['camera-all','all']]){
   $(id).addEventListener('click',()=>view?.focusCivilization(side));
  }

@@ -119,3 +119,22 @@
 .scene-world-label.marker-activity{background:rgba(14,33,36,.72);padding:4px 6px}
 .scene-camera button#camera-zoom-in,.scene-camera button#camera-zoom-out{font-size:14px;padding:5px 9px}
 @media(max-width:650px){.scene-world-label.marker-activity{display:none!important}.scene-world-label strong{font-size:9px}.scene-world-label span{font-size:8px}}
+
+.fauna-section{border:1px solid #31505a;background:#112932;border-radius:10px;padding:11px 12px;margin:10px 0 12px}
+.fauna-head{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:10px;color:#b3d6cf;letter-spacing:.55px}
+.fauna-head span{font-size:10px;font-weight:500;color:#98b7b9;letter-spacing:0}
+.fauna-entries{display:flex;gap:7px;overflow-x:auto;padding:11px 0 4px;scrollbar-width:thin}
+.fauna-chip{display:flex;align-items:center;flex-shrink:0;gap:6px;background:#183641;color:#e9f6f0;border:1px solid #365862;border-radius:9px;padding:7px 9px;cursor:pointer;text-align:left}
+.fauna-chip:hover{border-color:#64cbb9;filter:brightness(1.13)}
+.fauna-chip .fauna-icon{font-size:18px}
+.fauna-chip strong,.fauna-chip small{display:block;white-space:nowrap}
+.fauna-chip strong{font-size:11px}.fauna-chip small{font-size:9px;color:#a1bdbb;margin-top:3px}
+.fauna-none{font-size:10px;color:#9ebac0;padding:8px}
+.fauna-hint{font-size:10px;color:#8bb1b2;margin:7px 0 0;line-height:1.5}
+.animal-shortcut{display:flex;gap:6px;align-items:stretch;margin-top:9px;flex-wrap:wrap}
+.animal-shortcut select{width:auto;min-width:0;flex:1 1 140px}
+.animal-shortcut button{flex:1 1 130px;background:#31554b;border-color:#4a8e7c}
+.animal-detail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 13px;margin:15px 0}
+.animal-detail>div{background:#17333a;border-radius:6px;padding:8px}
+.animal-detail span,.animal-detail strong{display:block;font-size:11px}
+.animal-detail span{color:#9db9bd}.animal-detail strong{color:#e1f1e9;margin-top:4px}

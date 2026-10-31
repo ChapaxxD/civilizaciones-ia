@@ -37,7 +37,13 @@
         <button type="button" id="action-construct-openai">+ Construir</button>
         <button type="button" id="action-survey-openai">+ Explorar</button>
         <button type="button" id="action-harvest-openai">+ Recolectar</button>
-        <button type="button" id="action-ration-openai">+ Racionar</button>
+        <button type="button" id="action-ration-openai">+ Racionar</button></div>
+    <div class="animal-shortcut"><select id="animal-target-openai" aria-label="Animal conocido">
+    <option value="">Seleccioná un animal conocido</option></select><select id="animal-verb-openai" aria-label="Acción con animal">
+    <option value="observe">Observar</option><option value="feed">Alimentar</option><option value="help">Ayudar</option>
+    <option value="tend">Cuidar</option><option value="hunt">Cazar</option><option value="capture">Capturar</option>
+    <option value="release">Liberar</option><option value="scare">Ahuyentar</option></select>
+    <button type="button" id="action-animal-openai">+ Interactuar con animal</button>
       </div>
     </div>
     <div class="manual-fields" id="manual-fields-openai"></div>
@@ -59,7 +65,13 @@
         <button type="button" id="action-construct-gemini">+ Construir</button>
         <button type="button" id="action-survey-gemini">+ Explorar</button>
         <button type="button" id="action-harvest-gemini">+ Recolectar</button>
-        <button type="button" id="action-ration-gemini">+ Racionar</button>
+        <button type="button" id="action-ration-gemini">+ Racionar</button></div>
+    <div class="animal-shortcut"><select id="animal-target-gemini" aria-label="Animal conocido">
+    <option value="">Seleccioná un animal conocido</option></select><select id="animal-verb-gemini" aria-label="Acción con animal">
+    <option value="observe">Observar</option><option value="feed">Alimentar</option><option value="help">Ayudar</option>
+    <option value="tend">Cuidar</option><option value="hunt">Cazar</option><option value="capture">Capturar</option>
+    <option value="release">Liberar</option><option value="scare">Ahuyentar</option></select>
+    <button type="button" id="action-animal-gemini">+ Interactuar con animal</button>
       </div>
     </div>
     <div class="manual-fields" id="manual-fields-gemini"></div>
@@ -77,7 +89,9 @@
  <div class="scene-loading">Preparando el mundo 3D...</div>
  <div class="scene-hud" aria-live="polite"><div class="hud-top"><span class="hud-pulse"></span><strong>ACTIVIDAD DEL MUNDO</strong></div><div id="scene-observer">Leyendo el estado de las comunidades...</div><div class="hud-note">Los animales ambientales son ilustrativos; las obras y actividades corresponden al motor.</div></div>
  </div><div class="scenefoot"><span id="weather">☀ Clima: templado</span><span id="world-phase">FASE 1 · AISLAMIENTO</span></div></section>
-  <div class="columns"><section class="civil card green-border" id="card-openai"><div class="cardtop"><div class="emblem greenbg">◉</div><div><span class="overline">CIVILIZACIÓN A</span><h2>ChatGPT</h2></div><span class="factiontag">TERRITORIO OESTE</span></div><div class="stats"><div><strong id="openai-pop">10</strong><span>HABITANTES</span></div><div><strong id="openai-well">75%</strong><span>BIENESTAR</span></div><div><strong id="openai-buildings">2</strong><span>EDIFICIOS</span></div></div><div class="resources" id="openai-resources"></div><div class="land-status" id="openai-land"></div><div class="land-status social-status" id="openai-society"></div><div class="decision"><div class="decision-header">ÚLTIMA DECISIÓN <small id="openai-source">—</small></div><p id="openai-decision">Aún no hay decisiones. La comunidad espera el inicio de la simulación.</p><div class="decision-tags" id="openai-tags"></div></div><section class="project-section" aria-labelledby="openai-project-title">
+  <div class="columns"><section class="civil card green-border" id="card-openai"><div class="cardtop"><div class="emblem greenbg">◉</div><div><span class="overline">CIVILIZACIÓN A</span><h2>ChatGPT</h2></div><span class="factiontag">TERRITORIO OESTE</span></div><div class="stats"><div><strong id="openai-pop">10</strong><span>HABITANTES</span></div><div><strong id="openai-well">75%</strong><span>BIENESTAR</span></div><div><strong id="openai-buildings">2</strong><span>EDIFICIOS</span></div></div><div class="resources" id="openai-resources"></div><div class="land-status" id="openai-land"></div><div class="land-status social-status" id="openai-society"></div>
+  <section class="fauna-section" aria-label="Fauna de openai"><div class="fauna-head"><strong>FAUNA DEL TERRITORIO</strong><span id="openai-fauna-count">—</span></div>
+  <div class="fauna-entries" id="openai-fauna"></div><p class="fauna-hint">Cada animal es un individuo del mundo. Su salud, confianza y ubicación cambian con los turnos.</p></section><div class="decision"><div class="decision-header">ÚLTIMA DECISIÓN <small id="openai-source">—</small></div><p id="openai-decision">Aún no hay decisiones. La comunidad espera el inicio de la simulación.</p><div class="decision-tags" id="openai-tags"></div></div><section class="project-section" aria-labelledby="openai-project-title">
     <div class="project-head"><h3 id="openai-project-title">OBRAS Y PROYECTOS</h3><span id="openai-project-count" class="project-count">—</span></div>
     <div id="openai-projects" class="project-list"></div>
    </section>
@@ -85,7 +99,9 @@
     <div class="project-head"><h3 id="openai-outcome-title">RESULTADOS REALES DEL ÚLTIMO TURNO</h3><span id="openai-outcome-time" class="project-time">—</span></div>
     <div id="openai-outcome" class="outcome-body"></div>
    </section></section>
-  <section class="civil card violet-border" id="card-gemini"><div class="cardtop"><div class="emblem violetbg">✦</div><div><span class="overline">CIVILIZACIÓN B</span><h2>Gemini</h2></div><span class="factiontag">TERRITORIO ESTE</span></div><div class="stats"><div><strong id="gemini-pop">10</strong><span>HABITANTES</span></div><div><strong id="gemini-well">75%</strong><span>BIENESTAR</span></div><div><strong id="gemini-buildings">2</strong><span>EDIFICIOS</span></div></div><div class="resources" id="gemini-resources"></div><div class="land-status" id="gemini-land"></div><div class="land-status social-status" id="gemini-society"></div><div class="decision"><div class="decision-header">ÚLTIMA DECISIÓN <small id="gemini-source">—</small></div><p id="gemini-decision">Aún no hay decisiones. La comunidad espera el inicio de la simulación.</p><div class="decision-tags" id="gemini-tags"></div></div><section class="project-section" aria-labelledby="gemini-project-title">
+  <section class="civil card violet-border" id="card-gemini"><div class="cardtop"><div class="emblem violetbg">✦</div><div><span class="overline">CIVILIZACIÓN B</span><h2>Gemini</h2></div><span class="factiontag">TERRITORIO ESTE</span></div><div class="stats"><div><strong id="gemini-pop">10</strong><span>HABITANTES</span></div><div><strong id="gemini-well">75%</strong><span>BIENESTAR</span></div><div><strong id="gemini-buildings">2</strong><span>EDIFICIOS</span></div></div><div class="resources" id="gemini-resources"></div><div class="land-status" id="gemini-land"></div><div class="land-status social-status" id="gemini-society"></div>
+  <section class="fauna-section" aria-label="Fauna de gemini"><div class="fauna-head"><strong>FAUNA DEL TERRITORIO</strong><span id="gemini-fauna-count">—</span></div>
+  <div class="fauna-entries" id="gemini-fauna"></div><p class="fauna-hint">Cada animal es un individuo del mundo. Su salud, confianza y ubicación cambian con los turnos.</p></section><div class="decision"><div class="decision-header">ÚLTIMA DECISIÓN <small id="gemini-source">—</small></div><p id="gemini-decision">Aún no hay decisiones. La comunidad espera el inicio de la simulación.</p><div class="decision-tags" id="gemini-tags"></div></div><section class="project-section" aria-labelledby="gemini-project-title">
     <div class="project-head"><h3 id="gemini-project-title">OBRAS Y PROYECTOS</h3><span id="gemini-project-count" class="project-count">—</span></div>
     <div id="gemini-projects" class="project-list"></div>
    </section>
@@ -98,6 +114,12 @@
  </main>
  <div id="toast" role="status"></div>
  <dialog id="ai-dialog"><form method="dialog"><div class="modal-top"><span class="overline">MODO EXPERIMENTO</span><button value="cancel" aria-label="Cerrar">✕</button></div><h2>Conectar modelos reales</h2><p>Una consulta a OpenAI y otra a Gemini por cada día simulado. Los dos reciben sus datos propios y el mismo conjunto de reglas. Es necesario configurar las claves API en Netlify.</p><label for="access-pin">PIN privado del simulador</label><input id="access-pin" type="password" placeholder="PIN definido en Netlify" autocomplete="off"/><p class="subtle">No introduzcas tus claves API aquí. El PIN se conserva solo durante esta sesión. La simulación no podrá avanzar en modo IA si falla una respuesta.</p><div class="modal-actions"><button id="demo-mode" value="cancel" type="button">Usar demostración</button><button id="real-mode" class="primary" value="cancel" type="button">Activar IA real</button></div></form></dialog>
+ <dialog id="animal-dialog"><form method="dialog">
+ <div class="modal-top"><span class="overline">ANIMAL DEL ECOSISTEMA</span><button value="cancel" aria-label="Cerrar">✕</button></div>
+ <h2 id="animal-name">—</h2><div id="animal-description"></div>
+ <p class="subtle" id="animal-identity">—</p>
+ <p class="subtle">Encontrar un animal herido no obliga a cuidarlo. La IA y los habitantes pueden tomar decisiones distintas; ninguna garantiza éxito.</p>
+ <div class="modal-actions"><button class="primary" value="cancel">Cerrar</button></div></form></dialog>
  <dialog id="building-dialog"><form method="dialog"><div class="modal-top"><span class="overline">CONSTRUCCIÓN DEL MUNDO</span><button value="cancel" aria-label="Cerrar">✕</button></div><h2 id="building-name">—</h2><p id="building-condition"></p><div class="inspection-progress"><div id="building-progress-bar"></div></div><p class="inspection-percentage" id="building-progress-text">0%</p><p class="subtle" id="building-materials">—</p><div class="modal-actions"><button class="primary" value="cancel">Cerrar</button></div></form></dialog>
  <dialog id="person-dialog"><form method="dialog"><div class="modal-top"><span class="overline">HABITANTE</span><button value="cancel">✕</button></div><h2 id="person-name">—</h2><div id="person-info"></div><div class="modal-actions"><button value="cancel" class="primary">Cerrar</button></div></form></dialog>
  <script type="module" src="./main.js"></script>

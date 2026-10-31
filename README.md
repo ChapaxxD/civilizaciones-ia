@@ -146,3 +146,12 @@ El motor físico no depende del medio que entregue una decisión. En modo manual
 - Cámara focalizada por sociedad con zoom real, controles `＋ / －` y botón para mostrar u ocultar **Obras y tareas**.
 - Las etiquetas en el mapa se generan a partir de construcciones reales en curso y trabajos activos, no a partir del texto de las IA. Se actualizan al avanzar turno y permiten inspeccionar obras.
 - Los controles gráficos no alteran ninguna variable de recursos, habitantes, decisiones o guardados.
+
+## Fauna individual persistente en el Deploy Preview
+- Animales con identificador, especie, edad, sexo, salud, hambre, sed, miedo, confianza, ubicación, estado (salvaje, cautivo, habituado) y recuerdos breves.
+- Los individuos se crean determinísticamente en cada territorio y se conservan en la misma partida, también para guardados antiguos sin campo `fauna`; la migración no modifica edificios ni recursos históricos.
+- Las órdenes `{type:"animal",animalId:"...",verb:"help"}` usan exploradores, tiempo y recursos reales. Verbos: `observe,feed,help,tend,hunt,capture,release,scare`. Las capturas, ayudas y cacerías no están garantizadas.
+- Cautiverio no significa domesticación: la confianza y el miedo deben evolucionar para que un individuo llegue a habituarse. No existe todavía cría selectiva ni domesticación genética.
+- Animales tienen ciclo de vida, mortalidad y reproducción probabilística condicionada; los lobos individuales representan el riesgo para exploradores, sin dobles ataques imaginarios del bioma.
+- La escena 3D muestra **únicamente** fauna viva y conocida, actualizada desde el estado persistente; se puede hacer clic en un animal y ver sus características y su ID para decisiones.
+- El panel muestra fauna de cada pueblo y el modo manual incluye controles para preparar interacciones. El resumen enviado a cada IA no revela especies ocultas ni información del vecino antes del puente.
