@@ -65,3 +65,12 @@ Archivos principales: `public/engine.js` (mundo y reglas), `public/world.js` (es
 6. Fusionar en `main` **solo después de que el propietario haya aprobado** los cambios y el gasto del despliegue de producción.
 
 La página distingue un Deploy Preview con una franja amarilla `VISTA PREVIA`. No se muestra en producción. Si Netlify no genera un Deploy Preview, comprobar que GitHub está conectado y los Deploy Previews están habilitados. **La facturación efectiva depende del plan y configuración de Netlify**; verificarla en el panel y no asumir que todos los tipos de preview son gratuitos.
+
+## Autonomía ciudadana (Deploy Preview, pendiente de aprobar)
+
+- Cada habitante tiene personalidad, confianza individual en el gobierno y memoria breve.
+- Puede negarse a trabajar, protestar y, si se habilita el puente, emigrar por mejores condiciones.
+- La pérdida sostenida de legitimidad puede causar una sustitución del gobierno IA por un consejo ciudadano.
+- Las IA pueden seleccionar enfoques cívicos (diálogo, apoyo material, coerción o neutralidad); tienen consecuencias y no garantizan el apoyo.
+- La administración ciudadana usa agentes **basados en reglas y estado**, no una llamada a un LLM por habitante. El cambio de autoridad es una posibilidad mecánica, no un evento programado.
+- El experimento puede dejar de ser gobernado por la IA si pierde el mandato ciudadano: en ese caso el consejo toma decisiones mediante reglas y ya no se factura una llamada para esa sociedad.

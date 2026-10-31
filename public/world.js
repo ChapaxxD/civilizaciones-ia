@@ -91,6 +91,8 @@ export function initWorld(container,onPerson){
  }
  const targets={farmer:{x:22,z:10},water:{x:9,z:-12},wood:{x:43,z:-19},stone:{x:53,z:20},builder:{x:19,z:0},explorer:{x:42,z:-19}};
  function destination(c,p){
+  if(p.civicAction==='protest')return {x:21,z:-12};
+  if(p.civicAction==='refuse')return {x:17,z:6};
   if(p.role==='explorer'){
    const z=ensureEcology(c).zones.find(x=>!x.discovered)||ensureEcology(c).zones.at(-1);
    return {x:z.x,z:z.z};

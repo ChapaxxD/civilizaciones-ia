@@ -1,6 +1,7 @@
 import {createWorld,advanceDay,summaryForAI,FACTIONS,housing} from './engine.js';
 import {initWorld} from './world.js';
 import {environmentSummary} from './ecology.js';
+import {societySummary} from './society.js';
 const $=id=>document.getElementById(id);
 // Visible only on Netlify's PR preview aliases; never in production.
 const previewDeploy=/^deploy-preview-\d+--/.test(window.location.hostname);
@@ -19,8 +20,9 @@ function card(c){
  $(id+'-pop').textContent=c.people.length;$(id+'-well').textContent=avg+'%';$(id+'-buildings').textContent=c.buildings.filter(b=>b.progress===1).length;
  const rs=[['🌾','Alimento','food'],['💧','Agua','water'],['🪵','Madera','wood'],['🪨','Piedra','stone']];
  $(id+'-resources').innerHTML=rs.map(([icon,label,key])=>`<div class="resource"><span>${icon} ${label}</span><strong>${Math.round(c.resources[key]||0)}</strong></div>`).join('');
- const eco=environmentSummary(c);
+ const eco=environmentSummary(c),soc=societySummary(c);
  $(id+'-land').innerHTML='<span>🧭 Territorio '+eco.zonesDiscovered+'/'+eco.zonesTotal+' zonas descubiertas</span><span>🌲 Bosques '+Math.round(eco.knownStocks.wood)+' · ⛏ Piedra '+Math.round(eco.knownStocks.stone)+' · 💧 Fuentes '+Math.round(eco.knownStocks.water)+'</span>';
+ $(id+'-society').innerHTML='<span>🏛 '+(soc.system==='council'?'Consejo ciudadano':'Gobierno IA')+'</span><span>Confianza '+soc.averageTrust+'% · Inconformidad '+soc.unrest+'% · Protestando '+soc.protesters+'</span>';
  $(id+'-decision').textContent=c.lastDecision?(c.lastDecision.reason+(c.lastDecision.message?' · Mensaje: '+c.lastDecision.message:'')):'La comunidad todavía no ha recibido decisiones.';
  $(id+'-source').textContent=c.lastDecision?.source==='api'?'MODELO REAL':c.lastDecision?'REGLAS':'—';
  $(id+'-tags').innerHTML=c.lastDecision?`<span>${escapeHTML(describePriority[c.lastDecision.priority]||c.lastDecision.priority)}</span><span>${escapeHTML(describeStance[c.lastDecision.stance]||c.lastDecision.stance)}</span><span>Construir: ${escapeHTML(c.lastDecision.build)}</span>`:'';
@@ -46,7 +48,7 @@ async function apiDecision(id){const response=await fetch('/.netlify/functions/d
 async function step(){if(busy)return;busy=true;$('step-btn').disabled=true;
  try{if(state.civilizations.every(c=>c.people.length===0)){pause();toast('Ambas comunidades desaparecieron. Exportá la partida o reiniciala.');return}
   let decisions={};if(state.mode==='api'){
-    const living=state.civilizations.filter(c=>c.people.length>0);
+    const living=state.civilizations.filter(c=>c.people.length>0&&societySummary(c).system==='ai');
     // Fairness: both governments see the same pre-turn world snapshot, no mid-turn information leaks.
     const results=await Promise.all(living.map(c=>apiDecision(c.id)));
     living.forEach((c,i)=>decisions[c.id]=results[i]);
@@ -64,6 +66,6 @@ $('import-input').addEventListener('change',async e=>{const file=e.target.files?
 $('mode-btn').addEventListener('click',()=>{$('access-pin').value=accessPin;$('ai-dialog').showModal()});
 $('demo-mode').addEventListener('click',()=>{pause();state.mode='demo';render();$('ai-dialog').close();toast('Modo demostración activado: decisiones por reglas, no IA.');});
 $('real-mode').addEventListener('click',()=>{const pin=$('access-pin').value.trim();if(!pin){toast('El PIN de acceso es necesario para conectar las API.');return}accessPin=pin;sessionStorage.setItem('civitas-access-pin',pin);pause();state.mode='api';render();$('ai-dialog').close();toast('Modo API preparado. Se verificará la conexión al avanzar un día.');});
-function inspectPerson({p,c}){$('person-name').textContent=p.name+' · '+c.name;const fields=[['Trabajo',{farmer:'Agricultura',water:'Recolecta agua',wood:'Tala de madera',stone:'Cantera',builder:'Construcción',explorer:'Exploración'}[p.role]||p.role],['Edad',Math.round(p.age)+' años'],['Salud',Math.round(p.health)+'%'],['Hambre',Math.round(p.hunger)+' / 100'],['Sed',Math.round(p.thirst)+' / 100'],['Felicidad',Math.round(p.happiness)+'%']];$('person-info').innerHTML=fields.map(([k,v])=>`<div><span>${escapeHTML(k)}</span>${escapeHTML(v)}</div>`).join('');$('person-dialog').showModal()}
+function inspectPerson({p,c}){$('person-name').textContent=p.name+' · '+c.name;const fields=[['Trabajo',{farmer:'Agricultura',water:'Recolecta agua',wood:'Tala de madera',stone:'Cantera',builder:'Construcción',explorer:'Exploración'}[p.role]||p.role],['Edad',Math.round(p.age)+' años'],['Salud',Math.round(p.health)+'%'],['Hambre',Math.round(p.hunger)+' / 100'],['Sed',Math.round(p.thirst)+' / 100'],['Felicidad',Math.round(p.happiness)+'%'],['Confianza en gobierno',Math.round(p.trust??75)+'%'],['Acción ciudadana',p.civicAction==='protest'?'Protestando':p.civicAction==='refuse'?'Se niega a trabajar':'Trabajando'],['Último recuerdo',p.memories?.at(-1)||'Sin eventos destacados']];$('person-info').innerHTML=fields.map(([k,v])=>`<div><span>${escapeHTML(k)}</span>${escapeHTML(v)}</div>`).join('');$('person-dialog').showModal()}
 try{view=initWorld($('scene'),inspectPerson);document.querySelector('.scene-loading')?.remove();}catch(err){console.error(err);toast('No fue posible cargar el escenario 3D: '+err.message)}
 render();
