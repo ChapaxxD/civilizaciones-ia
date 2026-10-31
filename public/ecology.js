@@ -52,20 +52,7 @@ export function environmentDay(s,c,workers,productive,infra,random,log,fraction=
  const stoneYield=takeNatural(c,'stone',workers.stone*2.5*productive*fraction);
  // Explorers can forage in discovered natural areas rather than spawning free resources.
  const forage=takeNatural(c,'food',workers.explorer*1.1*productive*fraction);
- const exposed=c.people.filter(p=>p.role==='explorer'||p.role==='wood');
- const dangerous=eco.zones.filter(z=>z.discovered&&z.threat>0);
- if(exposed.length&&dangerous.length){
-  const risk=Math.max(...dangerous.map(z=>z.threat));
-  const protection=c.buildings.filter(b=>b.kind==='watchtower'&&b.progress===1).length;
-  const exposure=Math.min(.30,risk*exposed.length*.34*(storm?1.5:1)/(1+protection*.65));
-  if(random()<exposure*fraction){
-   const victim=exposed[Math.floor(random()*exposed.length)];
-   const injury=Math.round(11+random()*25);
-   victim.health=clamp(victim.health-injury,0,100);victim.happiness=clamp(victim.happiness-9,0,100);
-   eco.attacks++;
-   log(c.id,'Un animal salvaje hirió a '+victim.name+' durante una expedición ('+injury+' de daño).','danger');
-  }
- }
+ // Los ataques ahora corresponden a lobos individuales en faunaStep, no a fauna invisible.
  if(storm&&random()<.14*fraction){
   const crops=Math.min(c.resources.food,2+Math.floor(random()*6));
   c.resources.food=rnd(Math.max(0,c.resources.food-crops));

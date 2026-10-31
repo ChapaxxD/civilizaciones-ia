@@ -1,6 +1,7 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js';
 import {BIOMES,ensureEcology} from './ecology.js';
+import {ensureFauna} from './fauna.js';
 import {makeCitizen,animateCitizen,makeAnimal,animateAnimal,makeTree,makeBush,makeRock,makeBuilding} from './visuals.js';
 import {citizenActivity,timeOfDay,animalWorldTypes,workMood,sceneWorkSites} from './visual-state.js';
 const colors={openai:0x28b897,gemini:0x9286eb};
@@ -14,7 +15,7 @@ function cylinder(rt,rb,h,m,x=0,y=0,z=0,segments=8){return mesh(new THREE.Cylind
 // Art models are created separately from simulation logic.
 const tree=(x,z,scale=1,seed=0)=>makeTree(x,z,scale,seed);
 const rock=(x,z,scale=1)=>makeRock(x,z,scale);
-export function initWorld(container,onPerson,onBuilding){
+export function initWorld(container,onPerson,onBuilding,onAnimal){
  const scene=new THREE.Scene();scene.background=new THREE.Color(0xa5c9cb);scene.fog=new THREE.Fog(0x91b5b9,165,325);
  const camera=new THREE.OrthographicCamera(-70,70,42,-42,.1,350);camera.position.set(62,85,98);camera.lookAt(0,0,0);
  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(1.6,window.devicePixelRatio||1));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;container.appendChild(renderer.domElement);
@@ -53,7 +54,7 @@ export function initWorld(container,onPerson,onBuilding){
   const flagpole=cylinder(.10,.10,5,wood,side*22,.7+2.5,-12);scene.add(flagpole);
   const flag=box(2,.9,.12,mat(side===-1?colors.openai:colors.gemini),side*22+1,5.05,-12);scene.add(flag);bases.push(base);
  }
- const ecologyVisuals=new Map(),wildlife=[],speciesByBiome=animalWorldTypes();
+ const ecologyVisuals=new Map();
  for(const id of ['openai','gemini']){
   const side=id==='openai'?-1:1;
   for(const zone of BIOMES){
@@ -69,17 +70,11 @@ export function initWorld(container,onPerson,onBuilding){
     group.add(box(12,.07,11,mat(0x50a4ad),bx,.51,bz));
     for(let i=0;i<7;i++)group.add(makeBush(bx-5+i*1.7,bz-4+(i%3),i));
    }
-   const species=speciesByBiome[zone.id]||[];
-   for(let i=0;i<species.length;i++){
-    const p=makeAnimal(species[i],id+zone.id+i),px=bx+side*(i*2.6-2),pz=bz+4+i*2;
-    p.position.set(px,.54,pz);group.add(p);
-    wildlife.push({model:p,baseX:px,baseZ:pz,index:i,zone:id+':'+zone.id,phase:i*2.3,speed:species[i]==='rabbit'?.9:.40});
-   }
    group.visible=zone.unlock===0;ecologyVisuals.set(id+':'+zone.id,group);scene.add(group);
   }
  }
  const bridge=new THREE.Group();for(let i=0;i<11;i++)bridge.add(box(1.3,.4,4.5,wood,-6.5+i*1.3,.62,0));for(const z of [-2.25,2.25]){for(let i=0;i<5;i++){bridge.add(box(.16,1.65,.18,wood,-6.2+i*3.1,1.65,z));}bridge.add(box(14.2,.16,.2,wood,0,2.40,z));}scene.add(bridge);bridge.visible=false;
- const structures=new THREE.Group(),villagers=new THREE.Group();scene.add(structures,villagers);const structureCache=new Map(),siteInfo=new Map();
+ const structures=new THREE.Group(),villagers=new THREE.Group(),animalLayer=new THREE.Group();scene.add(structures,villagers,animalLayer);const structureCache=new Map(),siteInfo=new Map(),animalCache=new Map(),animalInfo=new Map();
  const markerLayer=document.createElement('div');markerLayer.className='scene-label-layer';
  markerLayer.setAttribute('aria-label','Ubicaciones de obras y trabajos visibles');
  container.appendChild(markerLayer);
@@ -138,6 +133,21 @@ export function initWorld(container,onPerson,onBuilding){
      }
     }
    }
+   const alive=new Set();
+   for(const c of state.civilizations)for(const a of ensureFauna(c,state.seed)){
+    if(a.health<=0)continue;
+    const zone=c.ecology?.zones?.find(z=>z.id===a.zone);
+    if(a.status==='wild'&&!zone?.discovered)continue;
+    const key=a.id;alive.add(key);animalInfo.set(key,{c,a});
+    const before=animalCache.get(key);
+    if(!before||before.species!==a.species){
+     if(before)animalLayer.remove(before.model);
+     const model=makeAnimal(a.species,a.id);model.position.set(c.side*Math.abs(a.x),.54,a.z);
+     model.userData.animalId=key;animalLayer.add(model);
+     animalCache.set(key,{model,species:a.species,phase:(animalCache.size%9)*.61});
+    }
+   }
+   for(const [key,entry] of animalCache)if(!alive.has(key)){animalLayer.remove(entry.model);animalCache.delete(key);animalInfo.delete(key);}
    const knownStructures=new Set();
    for(const c of state.civilizations)c.buildings.forEach((b,index)=>{
     const key=c.id+':'+index,signature=b.kind+':'+Math.round((b.progress||0)*100);
@@ -179,13 +189,16 @@ export function initWorld(container,onPerson,onBuilding){
    }
    points.needsUpdate=true;
   }
-  for(const a of wildlife){
-   if(!ecologyVisuals.get(a.zone)?.visible)continue;
-   const phase=t*a.speed+a.phase;
-   a.model.position.x=a.baseX+Math.sin(phase)*1.3;
-   a.model.position.z=a.baseZ+Math.cos(phase)*.9;
-   a.model.rotation.y=Math.sin(phase)*.55;
-   animateAnimal(a.model,t,a.index+a.phase);
+  for(const [key,entry] of animalCache){
+   const entryInfo=animalInfo.get(key);if(!entryInfo)continue;
+   const {a,c}=entryInfo,p=entry.model.position;
+   const xx=c.side*Math.abs(a.x),zz=a.z,dx=xx-p.x,dz=zz-p.z,d=Math.hypot(dx,dz);
+   if(d>.03){const step=Math.min(d,dt*(a.state==='fleeing'?2.3:.8));p.x+=dx/d*step;p.z+=dz/d*step;entry.model.rotation.y=Math.atan2(dx,dz);}
+   else entry.model.rotation.y=Math.sin(t*.27+entry.phase)*.24;
+   const wounded=a.injured||a.health<55;
+   entry.model.scale.setScalar(wounded?.76:a.age<150?.72:1);
+   p.y=wounded?.42:.54;
+   animateAnimal(entry.model,t,entry.phase);
   }
   for(const [id,v] of entities){
    const data=personInfo.get(id);if(!data)continue;
@@ -213,6 +226,12 @@ export function initWorld(container,onPerson,onBuilding){
  function resize(){const {width,height}=container.getBoundingClientRect();if(!width||!height)return;renderer.setSize(width,height,false);const aspect=width/height,span=39;camera.left=-span*aspect;camera.right=span*aspect;camera.top=span;camera.bottom=-span;camera.updateProjectionMatrix();}
  const ro=new ResizeObserver(resize);ro.observe(container);resize();
  const raycaster=new THREE.Raycaster(),mouse=new THREE.Vector2();renderer.domElement.addEventListener('click',e=>{const bounds=renderer.domElement.getBoundingClientRect();mouse.set(((e.clientX-bounds.left)/bounds.width)*2-1,-((e.clientY-bounds.top)/bounds.height)*2+1);raycaster.setFromCamera(mouse,camera);const hits=raycaster.intersectObjects(villagers.children,true);if(hits.length){let obj=hits[0].object;while(obj&&!obj.userData.personId)obj=obj.parent;const id=obj?.userData.personId;if(id&&personInfo.has(id)){onPerson(personInfo.get(id));return;}}
+ const hitsFauna=raycaster.intersectObjects(animalLayer.children,true);
+ if(hitsFauna.length){
+  let obj=hitsFauna[0].object;while(obj&&!obj.userData.animalId)obj=obj.parent;
+  const animal=obj?.userData.animalId&&animalInfo.get(obj.userData.animalId);
+  if(animal&&typeof onAnimal==='function'){onAnimal(animal);return;}
+ }
  const sites=raycaster.intersectObjects(structures.children,true);
  if(sites.length){
   let obj=sites[0].object;
