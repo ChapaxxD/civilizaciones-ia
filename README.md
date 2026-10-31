@@ -120,3 +120,7 @@ Una acción puede fallar por falta de materiales, trabajadores, recursos o conoc
 
 ### Editor de órdenes compuestas del panel de turnos
 El panel de ChatGPT y el de Gemini incluyen un editor de acciones con botones **+ Construir**, **+ Explorar**, **+ Recolectar** y **+ Racionar**. Cada botón añade un objeto JSON modificable. También se puede pegar directamente una respuesta completa del modelo; el campo `actions` se traslada al editor. Antes de guardar se validan tipo, materiales, zona y cifras (máximo cuatro acciones por turno).
+
+### Automatización de decisiones — separación de transportes y modelos
+
+El motor físico no depende del medio que entregue una decisión. En modo manual el usuario traslada JSON desde ChatGPT/Gemini. En modo API la función Netlify consulta a los proveedores. Telegram puede actuar como coordinador (enviar la situación y recibir decisiones), pero no habilita por sí solo el uso automatizado de una cuenta personal de ChatGPT como si fuera una API. Para completar el circuito sin API comercial hay opciones de modelos locales u ofertas gratuitas de desarrolladores, sometidas a sus cuotas y condiciones. Ningún bot intentará extraer automáticamente respuestas de la interfaz web de ChatGPT.
