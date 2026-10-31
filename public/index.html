@@ -109,6 +109,37 @@
     <div class="project-head"><h3 id="gemini-outcome-title">RESULTADOS REALES DEL ÚLTIMO TURNO</h3><span id="gemini-outcome-time" class="project-time">—</span></div>
     <div id="gemini-outcome" class="outcome-body"></div>
    </section></section></div>
+  <section class="weekly-section card" aria-label="Informes semanales de gobierno">
+    <div class="sectionheading weekly-heading">
+      <div><span class="overline">CONTEXTO PARA CADA GOBERNANTE</span><h2>Informes semanales de gobierno</h2>
+      <p>Resumen por semanas de 7 días simulados, con datos verificados del motor. Cada IA recibe solo la información de su propia aldea.</p></div>
+      <div class="weekly-selector"><label for="weekly-week">Período del informe</label>
+       <select id="weekly-week" aria-label="Seleccionar semana simulada"></select></div>
+    </div>
+    <div class="weekly-pair">
+      <article class="weekly-civ" id="weekly-panel-openai">
+        <div class="weekly-card-head"><span class="weekly-dot weekly-dot-a"></span><strong>ChatGPT · Pueblo occidental</strong></div>
+        <p class="weekly-status" id="weekly-openai-status">Preparando informe...</p>
+        <div class="weekly-actions">
+          <button type="button" data-weekly="copy" data-faction="openai">Copiar informe</button>
+          <button type="button" data-weekly="md" data-faction="openai">Descargar .md</button>
+          <button type="button" data-weekly="json" data-faction="openai">Descargar JSON</button>
+        </div>
+        <details class="weekly-full"><summary>Leer informe completo</summary><pre id="weekly-openai-text"></pre></details>
+      </article>
+      <article class="weekly-civ" id="weekly-panel-gemini">
+        <div class="weekly-card-head"><span class="weekly-dot weekly-dot-b"></span><strong>Gemini · Pueblo oriental</strong></div>
+        <p class="weekly-status" id="weekly-gemini-status">Preparando informe...</p>
+        <div class="weekly-actions">
+          <button type="button" data-weekly="copy" data-faction="gemini">Copiar informe</button>
+          <button type="button" data-weekly="md" data-faction="gemini">Descargar .md</button>
+          <button type="button" data-weekly="json" data-faction="gemini">Descargar JSON</button>
+        </div>
+        <details class="weekly-full"><summary>Leer informe completo</summary><pre id="weekly-gemini-text"></pre></details>
+      </article>
+    </div>
+    <p class="weekly-disclaimer">Los informes completos quedan archivados automáticamente al terminar cada séptimo día. Las semanas anteriores a esta actualización podrían tener historial incompleto; el sistema no inventa datos faltantes. Para decidir las próximas 6 horas, seguí enviando también la situación JSON actual.</p>
+  </section>
   <section class="bottom-grid"><div class="card timeline"><div class="sectionheading"><div><span class="overline">REGISTRO DEL MUNDO</span><h2>Crónica de la simulación</h2></div><small id="event-count">0 eventos</small></div><div id="events" class="eventlist"></div></div><div class="side"><div class="card info-card"><span class="overline">PRINCIPIO DEL EXPERIMENTO</span><h3>Las reglas son fijas. La historia no.</h3><p>El motor calcula supervivencia, trabajo, recursos y consecuencias. En modo <b>demostración</b> las decisiones vienen de reglas transparentes; en <b>modo manual</b> vos copiás y pegás decisiones de chats externos sin usar API; en modo <b>IA por API</b> se conectan los proveedores mediante un servidor seguro.</p><div class="setting"><span>Contacto entre territorios</span><strong>Día <span id="contact-day-text">21</span></strong></div><div class="setting"><span>Persistencia de la partida</span><strong>Este navegador</strong></div></div><div class="card info-card population"><span class="overline">SEGUIMIENTO</span><h3>Población histórica</h3><canvas id="population-chart" width="420" height="170"></canvas><div class="mini-legend"><span><i class="dot green"></i> ChatGPT</span><span><i class="dot violet"></i> Gemini</span></div></div></div></section>
   <footer>CIVITAS LAB · PROTOTIPO DE INVESTIGACIÓN · Las partidas son simulaciones simplificadas, no predicciones sociales.</footer>
  </main>

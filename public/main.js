@@ -5,6 +5,7 @@ import {environmentSummary} from './ecology.js';
 import {ensureFauna,animalSummary,SPECIES} from './fauna.js';
 import {societySummary} from './society.js';
 import {ACTION_EXAMPLES,validateActions} from './actions.js';
+import {availableWeeks,weekBounds,buildWeeklyReport,weeklyMarkdown,archiveCompletedWeek} from './weekly.js';
 import {OPTIONS,LABELS,parseManualJSON,validateManualDecision,pendingManual,manualNeeded,buildManualPrompt,continuation} from './manual.js';
 const $=id=>document.getElementById(id);
 // Visible only on Netlify's PR preview aliases; never in production.
@@ -86,6 +87,69 @@ function card(c){
 }
 function drawChart(){const cv=$('population-chart'),ctx=cv.getContext('2d'),w=cv.width,h=cv.height;ctx.clearRect(0,0,w,h);ctx.strokeStyle='#2d4750';ctx.lineWidth=1;for(let i=1;i<5;i++){let y=15+i*29;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
  const max=Math.max(12,...state.civilizations.flatMap(c=>c.history.map(x=>x.population)));for(const [i,c] of state.civilizations.entries()){const seq=[{day:0,population:10},...c.history];ctx.strokeStyle=i===0?'#42d4b4':'#afa0ff';ctx.lineWidth=2.8;ctx.beginPath();seq.forEach((a,j)=>{let x=6+((a.day)/(Math.max(10,state.day)))*(w-13),y=(h-12)-(a.population/max)*(h-23);if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.stroke();}}
+let selectedWeekly=null;
+function currentWeekChoice(){
+ const weeks=availableWeeks(state);
+ if(!weeks.includes(selectedWeekly))selectedWeekly=weeks[0];
+ return selectedWeekly;
+}
+function renderWeekly(){
+ const options=availableWeeks(state),choice=currentWeekChoice(),select=$('weekly-week');
+ if(select.options.length!==options.length||!options.every((w,i)=>Number(select.options[i]?.value)===w)){
+  select.replaceChildren();
+  for(const week of options){
+   const period=weekBounds(week),entry=document.createElement('option');
+   entry.value=String(week);entry.textContent='Semana '+week+' · días '+period.start+'–'+period.end;
+   select.appendChild(entry);
+  }
+ }
+ select.value=String(choice);
+ for(const id of ['openai','gemini']){
+  const r=buildWeeklyReport(state,id,choice);
+  const archived=!!state.weeklyArchives?.[id]?.[choice];
+  const s=r.asOfSnapshot,coverage=r.coverage;
+  const status=[
+   archived?'Semana cerrada · fotografía histórica archivada':r.period.complete?'Período cerrado · solo datos históricos disponibles':'Semana en curso · informe actualizado',
+   coverage.daysWithHistory+'/'+coverage.completedDays+' días completos con registros',
+   s?'Población '+s.population+' · '+s.buildings.filter(b=>b.progress<100).length+' obras pendientes':'Sin fotografía histórica completa'
+  ];
+  $('weekly-'+id+'-status').textContent=status.join(' · ');
+  const detail=$('weekly-'+id+'-text');
+  // Render full text only when expanded; keeps the dashboard responsive.
+  if(detail.parentElement.open)detail.textContent=weeklyMarkdown(r);
+ }
+}
+function downloadWeekly(filename,body,type){
+ const blob=new Blob([body],{type});const uri=URL.createObjectURL(blob);
+ const link=document.createElement('a');link.href=uri;link.download=filename;
+ document.body.appendChild(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(uri),1500);
+}
+$('weekly-week').addEventListener('change',v=>{
+ selectedWeekly=Number(v.target.value);renderWeekly();
+});
+for(const detail of document.querySelectorAll('.weekly-full')){
+ detail.addEventListener('toggle',()=>{if(detail.open)renderWeekly();});
+}
+for(const button of document.querySelectorAll('[data-weekly]')){
+ button.addEventListener('click',async()=>{
+  const id=button.dataset.faction,week=currentWeekChoice();
+  const r=buildWeeklyReport(state,id,week),md=weeklyMarkdown(r);
+  const basename='civitas-'+id+'-semana-'+String(week).padStart(2,'0');
+  try{
+   if(button.dataset.weekly==='copy'){
+    await navigator.clipboard.writeText(md);
+    toast('Informe de '+r.name+' copiado; compartilo solo con su gobernante.');
+   }else if(button.dataset.weekly==='md'){
+    downloadWeekly(basename+'.md',md,'text/markdown;charset=utf-8');
+    toast('Informe semanal descargado.');
+   }else{
+    downloadWeekly(basename+'.json',JSON.stringify(r,null,2),'application/json;charset=utf-8');
+    toast('Datos semanales descargados en JSON.');
+   }
+  }catch(e){toast('No se pudo copiar o descargar: '+e.message);}
+ });
+}
 function render(){
  $('day-number').textContent=state.mode==='manual'?state.day+1:state.day;
  $('day-hour').textContent=state.mode==='manual'?(String(state.hour||0).padStart(2,'0')+':00'):(state.hour?String(state.hour).padStart(2,'0')+':00':'');
@@ -113,7 +177,7 @@ function render(){
  $('event-count').textContent=state.events.length+' eventos recientes';
  const nameOf={openai:'ChatGPT',gemini:'Gemini',world:'Mundo'};
  $('events').innerHTML=state.events.slice(0,90).map(e=>`<div class="event ${e.who==='openai'?'green':e.who==='gemini'?'violet':e.type==='danger'?'danger':''}"><span class="eventday">DÍA ${e.day}${e.hour!==undefined?' · '+String(e.hour).padStart(2,'0')+'H':''}</span><div><strong>${escapeHTML(nameOf[e.who]||e.who)}</strong><p>${escapeHTML(e.text)}</p></div></div>`).join('');
- drawChart();view?.sync(state);save();
+ drawChart();renderWeekly();view?.sync(state);save();
 }
 async function apiDecision(id){const response=await fetch('/.netlify/functions/decide',{method:'POST',headers:{'Content-Type':'application/json','X-Sim-Pin':accessPin},body:JSON.stringify({civilization:id,state:summaryForAI(state,id)})});const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||'La API no respondió correctamente');if(!data.decision)throw Error('La IA devolvió una respuesta incompleta');return data.decision;}
 async function step(){if(busy)return;busy=true;$('step-btn').disabled=true;
@@ -127,7 +191,7 @@ async function step(){if(busy)return;busy=true;$('step-btn').disabled=true;
   }
   const before=captureTurn(state);
   advanceDay(state,decisions,state.mode==='api'?'api':'reglas');
-  completeTurn(state,before,state.mode);render();
+  completeTurn(state,before,state.mode);archiveCompletedWeek(state);render();
  }catch(e){pause();toast('Simulación pausada: '+e.message);console.error(e)}finally{busy=false;$('step-btn').disabled=false}}
 function pause(){playing=false;if(timer)clearTimeout(timer);timer=null;$('play-btn').innerHTML='▶ <span>Iniciar</span>'}
 async function loop(){if(!playing)return;await step();if(playing)timer=setTimeout(loop,state.mode==='api'?Math.max(6500,Number($('speed').value)):Number($('speed').value))}
@@ -289,7 +353,7 @@ $('manual-execute').addEventListener('click',()=>{
   // Ambas órdenes se aplican simultáneamente desde la misma situación, sin revelar acciones privadas del otro.
   const before=captureTurn(state);
   advanceShift(state,{...pending.decisions},'manual');
-  completeTurn(state,before,'manual');
+  completeTurn(state,before,'manual');archiveCompletedWeek(state);
   state.manual={day:state.day+1,hour:Number(state.hour||0),decisions:{}};
   for(const id of manualIDs){$('manual-raw-'+id).value='';$('manual-reason-'+id).value='';$('manual-message-'+id).value='';$('manual-objective-'+id).value='';$('manual-actions-'+id).value='';
    for(const [key] of fieldOpts)$('manual-'+id+'-'+key).value='';

@@ -138,3 +138,26 @@
 .animal-detail>div{background:#17333a;border-radius:6px;padding:8px}
 .animal-detail span,.animal-detail strong{display:block;font-size:11px}
 .animal-detail span{color:#9db9bd}.animal-detail strong{color:#e1f1e9;margin-top:4px}
+
+/* Informes semanales: cada sociedad se exporta por separado y sin revelar secretos */
+.weekly-section{margin-top:18px;padding:22px 24px}
+.weekly-heading{align-items:flex-start;gap:18px;flex-wrap:wrap}
+.weekly-heading p{font-size:12px;line-height:1.6;color:#9cb6bf;margin:7px 0 0;max-width:690px}
+.weekly-selector{min-width:220px;display:flex;flex-direction:column;gap:6px}
+.weekly-selector label{font-size:10px;font-weight:800;letter-spacing:.8px;color:#a6c5c6;text-transform:uppercase}
+.weekly-selector select{padding:9px 11px;background:#173039;color:#edf9f4;border:1px solid #3c6265;border-radius:8px}
+.weekly-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:15px}
+.weekly-civ{padding:15px;border:1px solid #31515a;background:#10242d;border-radius:12px;min-width:0}
+.weekly-card-head{display:flex;align-items:center;gap:9px;font-size:14px;color:#e7f5f1}
+.weekly-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.weekly-dot-a{background:#43d9b6}.weekly-dot-b{background:#ad9dff}
+.weekly-status{font-size:11px;min-height:30px;line-height:1.5;margin:9px 0;color:#a5bec4}
+.weekly-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.weekly-actions button{font-size:11px;font-weight:750;color:#e7f4ef;background:#21414a;border:1px solid #3c6265;border-radius:8px;cursor:pointer;padding:10px 12px}
+.weekly-actions button:first-child{background:#245e53;border-color:#327e70}
+.weekly-actions button:hover{filter:brightness(1.18)}
+.weekly-full{border-top:1px solid #31505a;margin-top:14px;padding-top:11px}
+.weekly-full summary{cursor:pointer;font-size:11px;color:#a9e3d7;font-weight:750}
+.weekly-full pre{white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.65 ui-monospace,Consolas,monospace;background:#091b22;border:1px solid #31505a;border-radius:8px;color:#d4e7e5;padding:12px;margin:10px 0 0;max-height:440px;overflow:auto}
+.weekly-disclaimer{font-size:11px;color:#9cb7ba;line-height:1.6;margin:14px 0 0}
+@media(max-width:850px){.weekly-pair{grid-template-columns:1fr}.weekly-section{padding:15px}.weekly-selector{width:100%}}

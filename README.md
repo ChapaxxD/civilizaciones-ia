@@ -157,3 +157,12 @@ El motor físico no depende del medio que entregue una decisión. En modo manual
 - El panel muestra fauna de cada pueblo y el modo manual incluye controles para preparar interacciones. El resumen enviado a cada IA no revela especies ocultas ni información del vecino antes del puente.
 
 - Animales heridos se ven más bajos y se mueven más despacio; la postura depende del estado físico persistente.
+
+## Informes semanales para ChatGPT y Gemini
+
+- Un informe por civilización para cada semana simulada: días 1–7, 8–14, 15–21, etc. Acceso desde **Informes semanales de gobierno**.
+- Botones separados **Copiar informe**, **Descargar .md** y **Descargar JSON** para enviar el resumen a la conversación dedicada a cada IA.
+- Incluyen tendencias diarias, recursos, salud, bienestar, situación de habitantes, proyectos, fauna *conocida*, zonas exploradas, decisiones y resultados del motor cuando están disponibles.
+- Al finalizar los días 7, 14, 21... se guarda una **fotografía histórica inmutable** de cada aldea en `state.weeklyArchives` y por tanto dentro del JSON exportado de la partida. Si el usuario ya había superado una semana antes de actualizar, el sistema solo describe registros realmente retenidos; no introduce recursos actuales dentro de un informe viejo.
+- El motor conserva 32 informes detallados de turno, 180 fotografías diarias y 240 eventos. Si falta un registro de una semana antigua, el informe lo declara sin inventar hechos ni atribuir producción bruta a saldos netos.
+- Los informes **NO incluyen datos privados del pueblo rival**, y no sustituirán al JSON de consulta de cada turno. No cambian el `version:2` ni la clave de guardado, ni requieren reiniciar la partida.
