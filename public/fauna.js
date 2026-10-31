@@ -10,12 +10,12 @@ export const SPECIES={
  deer:{label:'Ciervo',diet:'herbivore',maturity:380,life:5400,breeding:.007,food:6,risk:.11,tame:.19},
  wolf:{label:'Lobo',diet:'carnivore',maturity:440,life:4300,breeding:.006,food:3.8,risk:.40,tame:.09}
 };
-const FOUNDERS={valley:['goat','rabbit'],river:['rabbit'],forest:['wolf','deer','rabbit'],hills:['goat'],lagoon:['goat','deer'],frontier:['wolf','goat','deer']};
+const FOUNDERS={valley:['goat','rabbit','goat','rabbit'],river:['rabbit','rabbit'],forest:['wolf','deer','wolf','deer','rabbit','rabbit'],hills:['goat','goat'],lagoon:['goat','deer','goat','deer'],frontier:['wolf','goat','wolf','goat','deer','deer']};
 const hash=(text)=>{let h=2166136261;for(const ch of String(text))h=Math.imul(h^ch.charCodeAt(0),16777619);return h>>>0;};
 function founder(c,zone,species,index,seed){
  const bits=hash(seed+':'+zone.id+':'+species+':'+index),side=c.side;
  return {id:c.id+'-animal-'+zone.id+'-'+species+'-'+index,species,zone:zone.id,
-  sex:bits%2?'female':'male',age:160+bits%750,health:75+bits%26,
+  sex:index%2?'male':'female',age:160+bits%750,health:75+bits%26,
   hunger:8+bits%15,thirst:8+bits%16,fear:35+bits%40,trust:0,
   status:'wild',state:'foraging',injured:bits%13===0,partner:null,
   x:Math.max(9,Math.min(62,zone.x+((bits%7)-3)*.68)),z:clamp(zone.z+((bits%11)-5)*.62,-32,32),
@@ -29,7 +29,7 @@ export function ensureFauna(c,seed=34791){
  }
  c.fauna=[];
  for(const zone of eco.zones){
-  for(const [i,species] of (FOUNDERS[zone.id]||[]).entries())c.fauna.push(founder(c,zone,species,i,seed));
+  const perSpecies={};for(const species of FOUNDERS[zone.id]||[]){const i=perSpecies[species]||0;perSpecies[species]=i+1;c.fauna.push(founder(c,zone,species,i,seed));}
  }
  c.faunaSerial=c.fauna.length+1;
  return c.fauna;
@@ -42,7 +42,7 @@ export function animalSummary(c,seed){
   accustomed:all.filter(a=>a.status==='accustomed').length,injured:all.filter(a=>a.injured||a.health<55).length,
   individuals:all.slice(0,28).map(a=>({id:a.id,species:a.species,zone:a.zone,status:a.status,
    health:round(a.health),trust:round(a.trust),fear:round(a.fear),ageDays:round(a.age),injured:!!a.injured,state:a.state})),
-  totalInWorld:total.length};
+  totalInWorld:all.length};
 }
 const memory=(a,note)=>{if(!Array.isArray(a.history))a.history=[];a.history.push(note);if(a.history.length>4)a.history.shift();};
 function wildInteraction(s,c,a,verb,rng,log){
