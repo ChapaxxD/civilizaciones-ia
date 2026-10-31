@@ -45,12 +45,12 @@ export function animalSummary(c,seed){
   totalInWorld:all.length};
 }
 const memory=(a,note)=>{if(!Array.isArray(a.history))a.history=[];a.history.push(note);if(a.history.length>4)a.history.shift();};
-function wildInteraction(s,c,a,verb,rng,log){
+function wildInteraction(s,c,a,verb,rng,log,actor=null){
  const spec=SPECIES[a.species];
  const people=c.people.filter(p=>p.health>15&&p.age>=16&&p.role==='explorer'&&!p.refusesWork);
  if(!people.length){log(c.id,'No se pudo '+verb+' al animal: no hay exploradores disponibles.','danger');return false;}
  if(a.health<=0){log(c.id,'Ese animal ya murió.','danger');return false;}
- const citizen=people[Math.floor(rng()*people.length)];
+ const citizen=actor||people[Math.floor(rng()*people.length)];
  const risk=spec.risk*(1+a.fear/100)*(a.injured?1.25:1);
  if(verb==='observe'){
   a.fear=clamp(round(a.fear+(rng()-.6)*8),0,100);
@@ -191,6 +191,29 @@ export function faunaStep(s,c,workers,rng,log,fraction=1){
    victim.health=clamp(victim.health-injury,0,100);wolf.state='alert';wolf.fear=clamp(wolf.fear+15,0,100);
    eco.attacks=(eco.attacks||0)+1;
    log(c.id,'Un lobo ('+wolf.id+') hirió a '+victim.name+' durante una expedición ('+injury+' de daño).','danger');
+  }
+ }
+ // A citizen can act on their own, even if the governing IA gave no animal order.
+ // Personality and scarcity alter choices; encounters remain stochastic and may fail.
+ const independent=c.people.filter(p=>p.role==='explorer'&&p.age>=16&&p.health>25&&!p.refusesWork);
+ if(independent.length&&workers.explorer>0&&rng()<Math.min(.12,.018*independent.length*fraction)){
+  const actor=independent[Math.floor(rng()*independent.length)];
+  const nearby=animals.filter(a=>a.health>0&&a.status==='wild'&&eco.zones.some(z=>z.id===a.zone&&z.discovered));
+  if(nearby.length){
+   const a=nearby[Math.floor(rng()*nearby.length)];
+   const empathy=actor.personality?.empathy??.45;
+   const courage=actor.personality?.risk??.4;
+   const verb=a.injured&&empathy>.67?'help':
+    actor.hunger>65&&empathy<.52?'hunt':
+    courage<.28&&a.species==='wolf'?'scare':
+    empathy>.72&&c.resources.food>12?'feed':'observe';
+   const result=wildInteraction(s,c,a,verb,rng,log,actor);
+   if(result){
+    workers.explorer=Math.max(0,workers.explorer-1);
+    if(!Array.isArray(actor.memories))actor.memories=[];
+    actor.memories.push('Encontré un '+SPECIES[a.species].label.toLowerCase()+' y decidí '+verb+' por iniciativa propia.');
+    if(actor.memories.length>5)actor.memories.shift();
+   }
   }
  }
  // Births require a mature male and female in the same zone, capacity and stochastic conditions.
