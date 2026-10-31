@@ -52,3 +52,32 @@ export function animalWorldTypes(){
  // Decorative wildlife: does not imply simulated animal entities, reproduction or taming.
  return {forest:['wolf','deer','rabbit'],frontier:['wolf','goat','deer'],lagoon:['goat','rabbit']};
 }
+
+/* Labels follow concrete physical work assignments; they never infer executed
+   actions from free-form AI narrative. Coordinates match Three.js world space. */
+export function sceneWorkSites(c){
+ const side=c.id==='openai'?-1:1;
+ const buildings=(c.buildings||[]).map((b,i)=>({b,i})).filter(x=>(x.b.progress||0)<1);
+ const roleLabels={farmer:'Cultivo',water:'Agua',wood:'Tala',stone:'Cantera',explorer:'Exploración',builder:'Obra'};
+ const icon={farmer:'🌾',water:'💧',wood:'🪓',stone:'⛏',explorer:'🧭',builder:'🛠'};
+ const workers=new Map();
+ for(const p of c.people||[]){
+  const job=citizenActivity(c,p);
+  if(!job.work||!roleLabels[job.name]||!workMood(p,job))continue;
+  const key=[job.name,Math.round(job.x),Math.round(job.z)].join('|');
+  if(!workers.has(key))workers.set(key,{name:job.name,x:side*Math.abs(job.x),z:job.z,count:0});
+  workers.get(key).count++;
+ }
+ const out=buildings.slice(0,6).map(({b,i})=>{
+  const count=[...workers.values()].filter(v=>v.name==='builder'&&Math.hypot(v.x-b.x,v.z-b.z)<4).reduce((s,v)=>s+v.count,0);
+  const names={farm:'Granja',well:'Pozo',house:'Vivienda',lumberyard:'Aserradero',watchtower:'Torre',store:'Depósito'};
+  return {id:c.id+':build:'+i,type:'building',index:i,x:b.x,z:b.z,y:5.3,
+   text:(names[b.kind]||'Obra')+' '+Math.round((b.progress||0)*100)+'%',
+   detail:count+' constructor(es)',count};
+ });
+ for(const job of [...workers.values()].filter(v=>v.count>0&&v.name!=='builder').sort((a,b)=>b.count-a.count).slice(0,3)){
+  out.push({id:c.id+':'+job.name+':'+job.z,type:'activity',x:job.x,z:job.z,y:3.7,
+   text:icon[job.name]+' '+roleLabels[job.name],detail:job.count+' trabajando',count:job.count});
+ }
+ return out;
+}

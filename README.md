@@ -140,3 +140,9 @@ El motor físico no depende del medio que entregue una decisión. En modo manual
 - Botones de enfoque en ChatGPT, Gemini o ambos, además de un panel de actividad por rol. El estado original de la partida no se modifica al renderizar.
 - **Limitación explícita:** los animales son ambientación gráfica en zonas donde existe fauna. Todavía no son entidades individuales persistentes, domesticables, con crianza ni salud propia. Las agresiones físicas existentes se calculan mediante el motor ecológico, no por la animación de un lobo concreto.
 - No se reemplaza el esquema del guardado: `version:2` y `civitas-save-v2` siguen iguales. Se puede continuar con la misma partida y navegador.
+
+### Legibilidad y observación (Preview)
+- Se ajustaron la iluminación y la niebla, reduciendo el aspecto lavado del escenario lluvioso.
+- Cámara focalizada por sociedad con zoom real, controles `＋ / －` y botón para mostrar u ocultar **Obras y tareas**.
+- Las etiquetas en el mapa se generan a partir de construcciones reales en curso y trabajos activos, no a partir del texto de las IA. Se actualizan al avanzar turno y permiten inspeccionar obras.
+- Los controles gráficos no alteran ninguna variable de recursos, habitantes, decisiones o guardados.

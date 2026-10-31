@@ -272,5 +272,11 @@ try{view=initWorld($('scene'),inspectPerson,inspectBuilding);document.querySelec
  for(const [id,side] of [['camera-west','openai'],['camera-east','gemini'],['camera-all','all']]){
   $(id).addEventListener('click',()=>view?.focusCivilization(side));
  }
+ $('camera-zoom-in').addEventListener('click',()=>view?.zoomBy(1.24));
+ $('camera-zoom-out').addEventListener('click',()=>view?.zoomBy(1/1.24));
+ $('camera-worksites').addEventListener('click',()=>{
+  const enabled=view?.toggleWorkLabels();
+  $('camera-worksites').textContent=enabled?'Obras y tareas ✓':'Obras y tareas';
+ });
 }catch(err){console.error(err);toast('No fue posible cargar el escenario 3D: '+err.message)}
 render();

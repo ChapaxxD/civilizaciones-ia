@@ -2,12 +2,12 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js';
 import {BIOMES,ensureEcology} from './ecology.js';
 import {makeCitizen,animateCitizen,makeAnimal,animateAnimal,makeTree,makeBush,makeRock,makeBuilding} from './visuals.js';
-import {citizenActivity,timeOfDay,animalWorldTypes,workMood} from './visual-state.js';
+import {citizenActivity,timeOfDay,animalWorldTypes,workMood,sceneWorkSites} from './visual-state.js';
 const colors={openai:0x28b897,gemini:0x9286eb};
 // Keep autonomous characters inside the walkable terrain during every animation frame.
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 const mat=(c,roughness=1)=>new THREE.MeshStandardMaterial({color:c,roughness});
-const grass=mat(0x709d69),ground=mat(0x5b7154),wood=mat(0xa98157),roof=mat(0xdbb989),stone=mat(0x87918a),dark=mat(0x2e3e3d),leaf=mat(0x477f59),crop=mat(0xc9a452),waterMat=new THREE.MeshPhongMaterial({color:0x4596ab,transparent:true,opacity:.87,shininess:80});
+const grass=mat(0x5f995e),ground=mat(0x4d6f52),wood=mat(0xa98157),roof=mat(0xdbb989),stone=mat(0x87918a),dark=mat(0x2e3e3d),leaf=mat(0x477f59),crop=mat(0xc9a452),waterMat=new THREE.MeshPhongMaterial({color:0x4596ab,transparent:true,opacity:.87,shininess:80});
 function mesh(g,m,x=0,y=0,z=0,cast=true){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;return o;}
 function box(w,h,d,m,x=0,y=0,z=0){return mesh(new THREE.BoxGeometry(w,h,d),m,x,y,z);}
 function cylinder(rt,rb,h,m,x=0,y=0,z=0,segments=8){return mesh(new THREE.CylinderGeometry(rt,rb,h,segments),m,x,y,z);}
@@ -15,11 +15,11 @@ function cylinder(rt,rb,h,m,x=0,y=0,z=0,segments=8){return mesh(new THREE.Cylind
 const tree=(x,z,scale=1,seed=0)=>makeTree(x,z,scale,seed);
 const rock=(x,z,scale=1)=>makeRock(x,z,scale);
 export function initWorld(container,onPerson,onBuilding){
- const scene=new THREE.Scene();scene.background=new THREE.Color(0xa5c9cb);scene.fog=new THREE.Fog(0xa5c9cb,112,225);
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0xa5c9cb);scene.fog=new THREE.Fog(0x91b5b9,165,325);
  const camera=new THREE.OrthographicCamera(-70,70,42,-42,.1,350);camera.position.set(62,85,98);camera.lookAt(0,0,0);
  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(1.6,window.devicePixelRatio||1));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;container.appendChild(renderer.domElement);
- const skyLight=new THREE.HemisphereLight(0xe8f5f0,0x59766e,2.0);scene.add(skyLight);const sun=new THREE.DirectionalLight(0xffdfb8,2.1);sun.position.set(-25,65,36);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-65;sun.shadow.camera.right=65;sun.shadow.camera.top=65;sun.shadow.camera.bottom=-65;sun.shadow.bias=-.0003;scene.add(sun);
- const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxPolarAngle=Math.PI/2.28;controls.minPolarAngle=.38;controls.enablePan=true;controls.minZoom=.64;controls.maxZoom=3.3;controls.target.set(0,0,0);controls.update();
+ const skyLight=new THREE.HemisphereLight(0xd9ece2,0x426b5a,1.55);scene.add(skyLight);const sun=new THREE.DirectionalLight(0xffdfb8,1.85);sun.position.set(-25,65,36);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-65;sun.shadow.camera.right=65;sun.shadow.camera.top=65;sun.shadow.camera.bottom=-65;sun.shadow.bias=-.0003;scene.add(sun);
+ const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxPolarAngle=Math.PI/2.28;controls.minPolarAngle=.38;controls.enablePan=true;controls.minZoom=.65;controls.maxZoom=4.8;controls.target.set(0,0,0);controls.update();
  const sea=box(192,.5,120,mat(0x446d78),0,-1.35,0);sea.receiveShadow=false;scene.add(sea);
  const river=box(14,.07,74,waterMat,0,-.05,0);scene.add(river);
  const cloudGroup=new THREE.Group();scene.add(cloudGroup);
@@ -80,17 +80,51 @@ export function initWorld(container,onPerson,onBuilding){
  }
  const bridge=new THREE.Group();for(let i=0;i<11;i++)bridge.add(box(1.3,.4,4.5,wood,-6.5+i*1.3,.62,0));for(const z of [-2.25,2.25]){for(let i=0;i<5;i++){bridge.add(box(.16,1.65,.18,wood,-6.2+i*3.1,1.65,z));}bridge.add(box(14.2,.16,.2,wood,0,2.40,z));}scene.add(bridge);bridge.visible=false;
  const structures=new THREE.Group(),villagers=new THREE.Group();scene.add(structures,villagers);const structureCache=new Map(),siteInfo=new Map();
+ const markerLayer=document.createElement('div');markerLayer.className='scene-label-layer';
+ markerLayer.setAttribute('aria-label','Ubicaciones de obras y trabajos visibles');
+ container.appendChild(markerLayer);
+ let markersEnabled=true,markerEntries=[];
+ function populateMarkers(state){
+  markerLayer.replaceChildren();markerEntries=[];
+  for(const c of state.civilizations){
+   for(const site of sceneWorkSites(c)){
+    const label=document.createElement(site.type==='building'?'button':'div');
+    label.className='scene-world-label '+(c.id==='openai'?'marker-openai':'marker-gemini')+' marker-'+site.type;
+    if(site.type==='building'){label.type='button';label.title='Inspeccionar obra';label.addEventListener('click',()=>{
+      const b=c.buildings[site.index];if(b&&onBuilding)onBuilding({c,b,index:site.index});
+    });}
+    const title=document.createElement('strong');title.textContent=site.text;
+    const detail=document.createElement('span');detail.textContent=site.detail;
+    label.append(title,detail);markerLayer.appendChild(label);
+    markerEntries.push({element:label,site});
+   }
+  }
+  markerLayer.hidden=!markersEnabled;
+ }
+ function placeMarkers(){
+  if(!markersEnabled)return;
+  const w=renderer.domElement.clientWidth,h=renderer.domElement.clientHeight;
+  if(!w||!h)return;
+  for(const {element,site} of markerEntries){
+   const v=new THREE.Vector3(site.x,site.y,site.z).project(camera);
+   const visible=v.z>=-1&&v.z<=1&&v.x>-1.02&&v.x<1.02&&v.y>-1.02&&v.y<1.02;
+   element.hidden=!visible;
+   if(!visible)continue;
+   element.style.left=Math.round((v.x+1)*w*.5)+'px';
+   element.style.top=Math.round((1-v.y)*h*.5)+'px';
+  }
+ }
  let entities=new Map(),personInfo=new Map(),t=0,disposed=false,weather='Templado';
  function sync(state){
    bridge.visible=(state.mode==='manual'?state.day+1:state.day)>=state.contactDay;
    weather=state.weather||'Templado';
    const phase=timeOfDay(state),night=phase==='night',storm=weather==='Tormenta',wet=weather==='Lluvioso'||storm;
    const overcast=wet||weather==='Nublado';
-   const tone=night?0x48616c:storm?0x6b8593:overcast?0x8da9b4:phase==='afternoon'?0xe2c19e:0xa5c9cb;
+   const tone=night?0x2b4556:storm?0x607783:overcast?0x79929d:phase==='afternoon'?0xc9a782:0x91b5b9;
    scene.background.setHex(tone);scene.fog.color.setHex(tone);
-   sun.intensity=night?.75:storm?.9:overcast?1.3:2.2;
+   sun.intensity=night?.72:storm?.92:overcast?1.38:1.95;
    sun.color.setHex(night?0xa7c3d9:phase==='afternoon'?0xffd39d:0xffefd0);
-   skyLight.intensity=night?1.3:overcast?1.6:2.0;
+   skyLight.intensity=night?1.0:overcast?1.3:1.62;
    rain.visible=wet;cloudGroup.visible=overcast;
    for(const c of state.civilizations){
     const eco=ensureEcology(c);
@@ -127,6 +161,7 @@ export function initWorld(container,onPerson,onBuilding){
      entities.set(p.id,{model,tx:p.x,tz:p.z,next:0,role,faction:c.id,activity:null});
     }}
    for(const [id,v] of entities){if(!present.has(id)){villagers.remove(v.model);entities.delete(id);personInfo.delete(id);}}
+   populateMarkers(state);
  }
  // Roles and destinations use the real worker allocation and completed buildings.
  function destination(c,p){return citizenActivity(c,p);}
@@ -186,11 +221,20 @@ export function initWorld(container,onPerson,onBuilding){
   if(key&&siteInfo.has(key)&&typeof onBuilding==='function')onBuilding(siteInfo.get(key));
  }
  });
- let prev=performance.now();function animate(now){if(disposed)return;requestAnimationFrame(animate);const dt=Math.min(.05,(now-prev)/1000);prev=now;tick(dt);controls.update();river.material.opacity=.82+Math.sin(t*.8)*.04;renderer.render(scene,camera)}requestAnimationFrame(animate);
+ let prev=performance.now();function animate(now){if(disposed)return;requestAnimationFrame(animate);const dt=Math.min(.05,(now-prev)/1000);prev=now;tick(dt);controls.update();river.material.opacity=.82+Math.sin(t*.8)*.04;renderer.render(scene,camera);placeMarkers()}requestAnimationFrame(animate);
  function focusCivilization(id){
   const target=id==='openai'?-37:id==='gemini'?37:0;
   controls.target.set(target,0,0);
-  camera.position.set(target+62,85,98);controls.update();
+  camera.position.set(target+62,85,98);
+  camera.zoom=id==='all'?1.03:1.85;
+  camera.updateProjectionMatrix();controls.update();
  }
- return {sync,focusCivilization,dispose(){disposed=true;ro.disconnect();controls.dispose();rainGeo.dispose();renderer.dispose();container.removeChild(renderer.domElement)}};
+ function zoomBy(factor){
+  camera.zoom=clamp(camera.zoom*factor,.65,4.8);
+  camera.updateProjectionMatrix();
+ }
+ function toggleWorkLabels(){
+  markersEnabled=!markersEnabled;markerLayer.hidden=!markersEnabled;return markersEnabled;
+ }
+ return {sync,focusCivilization,zoomBy,toggleWorkLabels,dispose(){disposed=true;ro.disconnect();controls.dispose();rainGeo.dispose();renderer.dispose();markerLayer.remove();container.removeChild(renderer.domElement)}};
 }
