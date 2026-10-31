@@ -148,7 +148,7 @@ export function makeAnimal(species='wolf',seed=0){
  return g;
 }
 export function animateAnimal(g,t,seed=0){
- g.position.y=.54+Math.abs(Math.sin(t*2.2+seed))*.06;
+ g.position.y=g.userData.wounded?.42:(.54+Math.abs(Math.sin(t*2.2+seed))*.06);
  g.userData.tail.rotation.z=Math.sin(t*2+seed)*.25;
 }
 function roundedBase(group,color,w,d,y=.09){attach(group,cube(color,0,y,0,w,.18,d));}

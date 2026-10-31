@@ -193,9 +193,10 @@ export function initWorld(container,onPerson,onBuilding,onAnimal){
    const entryInfo=animalInfo.get(key);if(!entryInfo)continue;
    const {a,c}=entryInfo,p=entry.model.position;
    const xx=c.side*Math.abs(a.x),zz=a.z,dx=xx-p.x,dz=zz-p.z,d=Math.hypot(dx,dz);
-   if(d>.03){const step=Math.min(d,dt*(a.state==='fleeing'?2.3:.8));p.x+=dx/d*step;p.z+=dz/d*step;entry.model.rotation.y=Math.atan2(dx,dz);}
+   if(d>.03){const step=Math.min(d,dt*((a.injured||a.health<55)?.28:a.state==='fleeing'?2.3:.8));p.x+=dx/d*step;p.z+=dz/d*step;entry.model.rotation.y=Math.atan2(dx,dz);}
    else entry.model.rotation.y=Math.sin(t*.27+entry.phase)*.24;
    const wounded=a.injured||a.health<55;
+   entry.model.userData.wounded=wounded;
    entry.model.scale.setScalar(wounded?.76:a.age<150?.72:1);
    p.y=wounded?.42:.54;
    animateAnimal(entry.model,t,entry.phase);

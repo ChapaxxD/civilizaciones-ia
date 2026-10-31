@@ -155,3 +155,5 @@ El motor físico no depende del medio que entregue una decisión. En modo manual
 - Animales tienen ciclo de vida, mortalidad y reproducción probabilística condicionada; los lobos individuales representan el riesgo para exploradores, sin dobles ataques imaginarios del bioma.
 - La escena 3D muestra **únicamente** fauna viva y conocida, actualizada desde el estado persistente; se puede hacer clic en un animal y ver sus características y su ID para decisiones.
 - El panel muestra fauna de cada pueblo y el modo manual incluye controles para preparar interacciones. El resumen enviado a cada IA no revela especies ocultas ni información del vecino antes del puente.
+
+- Animales heridos se ven más bajos y se mueven más despacio; la postura depende del estado físico persistente.
