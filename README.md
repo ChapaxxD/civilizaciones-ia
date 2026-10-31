@@ -30,13 +30,15 @@ Prototipo de simulación emergente de **dos civilizaciones humanas**. Su mundo e
 
 ## Diseño de la simulación
 
-- Decisiones del gobierno: foco de trabajo, tipo de construcción, posición ante el otro pueblo y ofertas. Ambas IA eligen sobre el **mismo estado preturno**, nunca una después de observar la decisión del otro.
+- Decisiones del gobierno: asignación efectiva del trabajo, tipo de construcción, posición ante el otro pueblo, ofertas y mensajes diplomáticos tras el contacto. Ambas IA eligen sobre el **mismo estado preturno**, nunca una después de observar la decisión del otro.
 - Las personas se desplazan visualmente y realizan tareas asignadas. El motor calcula necesidades y productividad; no son agentes LLM individuales en esta fase.
 - La interacción solo se habilita al llegar el día 21. Comercio requiere consentimiento y recursos; incursiones pueden fallar y deterioran relaciones.
 - No se programan alianzas, tratados ni resultados particulares. Las mecánicas de esta fase son limitadas: para que surjan tecnologías, instituciones o comportamientos más complejos necesitaremos ampliar las acciones físicas posibles del mundo. No afirmar lo contrario.
 - El modo demostración es **idéntico en lógica** para ambas civilizaciones; diferencias pueden surgir de eventos aleatorios, no de una personalidad simulada de ChatGPT o Gemini.
 
 ## Pruebas de desarrollo
+
+Tests del motor: `npm test` (5 pruebas de aislamiento, decisiones, supervivencia y diplomacia).
 
 Servidor local (sin API): desde la raíz ejecutar `python -m http.server 8000 --directory public` y entrar en `http://localhost:8000`.
 
