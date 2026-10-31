@@ -14,7 +14,7 @@ function cylinder(rt,rb,h,m,x=0,y=0,z=0,segments=8){return mesh(new THREE.Cylind
 // Art models are created separately from simulation logic.
 const tree=(x,z,scale=1,seed=0)=>makeTree(x,z,scale,seed);
 const rock=(x,z,scale=1)=>makeRock(x,z,scale);
-export function initWorld(container,onPerson){
+export function initWorld(container,onPerson,onBuilding){
  const scene=new THREE.Scene();scene.background=new THREE.Color(0xa5c9cb);scene.fog=new THREE.Fog(0xa5c9cb,112,225);
  const camera=new THREE.OrthographicCamera(-70,70,42,-42,.1,350);camera.position.set(62,85,98);camera.lookAt(0,0,0);
  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(1.6,window.devicePixelRatio||1));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;container.appendChild(renderer.domElement);
@@ -79,7 +79,7 @@ export function initWorld(container,onPerson){
   }
  }
  const bridge=new THREE.Group();for(let i=0;i<11;i++)bridge.add(box(1.3,.4,4.5,wood,-6.5+i*1.3,.62,0));for(const z of [-2.25,2.25]){for(let i=0;i<5;i++){bridge.add(box(.16,1.65,.18,wood,-6.2+i*3.1,1.65,z));}bridge.add(box(14.2,.16,.2,wood,0,2.40,z));}scene.add(bridge);bridge.visible=false;
- const structures=new THREE.Group(),villagers=new THREE.Group();scene.add(structures,villagers);const structureCache=new Map();
+ const structures=new THREE.Group(),villagers=new THREE.Group();scene.add(structures,villagers);const structureCache=new Map(),siteInfo=new Map();
  let entities=new Map(),personInfo=new Map(),t=0,disposed=false,weather='Templado';
  function sync(state){
    bridge.visible=(state.mode==='manual'?state.day+1:state.day)>=state.contactDay;
@@ -107,16 +107,16 @@ export function initWorld(container,onPerson){
    const knownStructures=new Set();
    for(const c of state.civilizations)c.buildings.forEach((b,index)=>{
     const key=c.id+':'+index,signature=b.kind+':'+Math.round((b.progress||0)*100);
-    knownStructures.add(key);
+    knownStructures.add(key);siteInfo.set(key,{c,b,index});
     const prior=structureCache.get(key);
     if(!prior||prior.signature!==signature){
      if(prior)structures.remove(prior.model);
      const model=makeBuilding(b.kind,c.id,b.progress);
-     model.position.set(b.x,.53,b.z);structures.add(model);
+     model.position.set(b.x,.53,b.z);model.userData.buildingKey=key;structures.add(model);
      structureCache.set(key,{signature,model});
     }
    });
-   for(const [key,entry] of structureCache)if(!knownStructures.has(key)){structures.remove(entry.model);structureCache.delete(key);}
+   for(const [key,entry] of structureCache)if(!knownStructures.has(key)){structures.remove(entry.model);structureCache.delete(key);siteInfo.delete(key);}
    const present=new Set();
    for(const c of state.civilizations)for(const p of c.people){present.add(p.id);personInfo.set(p.id,{c,p});const old=entities.get(p.id),role=p.age<16?'child':p.role;
     if(!old||old.role!==role||old.faction!==c.id){
@@ -177,7 +177,15 @@ export function initWorld(container,onPerson){
  }
  function resize(){const {width,height}=container.getBoundingClientRect();if(!width||!height)return;renderer.setSize(width,height,false);const aspect=width/height,span=39;camera.left=-span*aspect;camera.right=span*aspect;camera.top=span;camera.bottom=-span;camera.updateProjectionMatrix();}
  const ro=new ResizeObserver(resize);ro.observe(container);resize();
- const raycaster=new THREE.Raycaster(),mouse=new THREE.Vector2();renderer.domElement.addEventListener('click',e=>{const bounds=renderer.domElement.getBoundingClientRect();mouse.set(((e.clientX-bounds.left)/bounds.width)*2-1,-((e.clientY-bounds.top)/bounds.height)*2+1);raycaster.setFromCamera(mouse,camera);const hits=raycaster.intersectObjects(villagers.children,true);if(hits.length){let obj=hits[0].object;while(obj&&!obj.userData.personId)obj=obj.parent;const id=obj?.userData.personId;if(id&&personInfo.has(id))onPerson(personInfo.get(id));}});
+ const raycaster=new THREE.Raycaster(),mouse=new THREE.Vector2();renderer.domElement.addEventListener('click',e=>{const bounds=renderer.domElement.getBoundingClientRect();mouse.set(((e.clientX-bounds.left)/bounds.width)*2-1,-((e.clientY-bounds.top)/bounds.height)*2+1);raycaster.setFromCamera(mouse,camera);const hits=raycaster.intersectObjects(villagers.children,true);if(hits.length){let obj=hits[0].object;while(obj&&!obj.userData.personId)obj=obj.parent;const id=obj?.userData.personId;if(id&&personInfo.has(id)){onPerson(personInfo.get(id));return;}}
+ const sites=raycaster.intersectObjects(structures.children,true);
+ if(sites.length){
+  let obj=sites[0].object;
+  while(obj&&!obj.userData.buildingKey)obj=obj.parent;
+  const key=obj?.userData.buildingKey;
+  if(key&&siteInfo.has(key)&&typeof onBuilding==='function')onBuilding(siteInfo.get(key));
+ }
+ });
  let prev=performance.now();function animate(now){if(disposed)return;requestAnimationFrame(animate);const dt=Math.min(.05,(now-prev)/1000);prev=now;tick(dt);controls.update();river.material.opacity=.82+Math.sin(t*.8)*.04;renderer.render(scene,camera)}requestAnimationFrame(animate);
  function focusCivilization(id){
   const target=id==='openai'?-37:id==='gemini'?37:0;

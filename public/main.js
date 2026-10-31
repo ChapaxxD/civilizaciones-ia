@@ -1,4 +1,4 @@
-import {createWorld,advanceDay,advanceShift,summaryForAI,FACTIONS,housing} from './engine.js';
+import {createWorld,advanceDay,advanceShift,summaryForAI,FACTIONS,housing,BUILDINGS} from './engine.js';
 import {initWorld} from './world.js';
 import {captureTurn,completeTurn,projectPortfolio,reportCaption} from './reports.js';
 import {environmentSummary} from './ecology.js';
@@ -258,7 +258,17 @@ $('manual-execute').addEventListener('click',()=>{
 createManualFields();
 
 function inspectPerson({p,c}){$('person-name').textContent=p.name+' · '+c.name;const fields=[['Trabajo',{farmer:'Agricultura',water:'Recolecta agua',wood:'Tala de madera',stone:'Cantera',builder:'Construcción',explorer:'Exploración',child:'Menor de edad'}[p.role]||p.role],['Edad',Math.round(p.age)+' años'],['Salud',Math.round(p.health)+'%'],['Hambre',Math.round(p.hunger)+' / 100'],['Sed',Math.round(p.thirst)+' / 100'],['Felicidad',Math.round(p.happiness)+'%'],['Confianza en gobierno',Math.round(p.trust??75)+'%'],['Acción ciudadana',p.civicAction==='protest'?'Protestando':p.civicAction==='refuse'?'Se niega a trabajar':'Trabajando'],['Último recuerdo',p.memories?.at(-1)||'Sin eventos destacados']];$('person-info').innerHTML=fields.map(([k,v])=>`<div><span>${escapeHTML(k)}</span>${escapeHTML(v)}</div>`).join('');$('person-dialog').showModal()}
-try{view=initWorld($('scene'),inspectPerson);document.querySelector('.scene-loading')?.remove();
+function inspectBuilding({c,b,index}){
+ const def=BUILDINGS[b.kind],percentage=Math.min(100,Math.max(0,Math.round((b.progress||0)*100)));
+ $('building-name').textContent=(def?.label||b.kind)+' #'+(index+1)+' · '+c.name;
+ $('building-condition').textContent=percentage===100?'Edificio terminado y disponible para la comunidad.':
+   'Obra en ejecución: necesita trabajadores asignados para avanzar.';
+ $('building-progress-text').textContent=percentage+'%';
+ $('building-progress-bar').style.width=percentage+'%';
+ $('building-materials').textContent=def?.cost?'Costo inicial: '+Object.entries(def.cost).map(([k,v])=>v+' '+({wood:'madera',stone:'piedra'}[k]||k)).join(' · '):'Sin ficha de materiales';
+ $('building-dialog').showModal();
+}
+try{view=initWorld($('scene'),inspectPerson,inspectBuilding);document.querySelector('.scene-loading')?.remove();
  for(const [id,side] of [['camera-west','openai'],['camera-east','gemini'],['camera-all','all']]){
   $(id).addEventListener('click',()=>view?.focusCivilization(side));
  }
