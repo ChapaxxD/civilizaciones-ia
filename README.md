@@ -1,0 +1,49 @@
+# CIVITAS LAB — ChatGPT vs Gemini
+
+Prototipo de simulación emergente de **dos civilizaciones humanas**. Su mundo es compartido, pero al comienzo están aisladas. El puente se habilita en el día 21. El motor aplica reglas de supervivencia; no tiene un desenlace predeterminado.
+
+## Incluye (v0.1)
+
+- Escenario isométrico **3D** interactivo con Three.js (cámara con órbita y zoom), dos territorios, río, puente, vegetación, viviendas, cultivos y personas animadas.
+- Habitantes con sed, hambre, salud, felicidad, envejecimiento, trabajos, nacimientos, mortalidad y construcción gradual.
+- Recursos por civilización: alimentos, agua, madera y piedra; 6 edificios y distintos puestos de trabajo.
+- Decisiones registradas y validadas, evolución día por día, velocidad ajustable, pausa, exportación e importación en JSON.
+- Persistencia local en el navegador y gráfico histórico de población.
+- Dos modos **claramente identificados**:
+  1. **Demostración**: decisiones por reglas, sin API ni atribución a modelos reales.
+  2. **IA real**: OpenAI + Gemini toman una decisión por día mediante Netlify Functions con API keys seguras, sin compartir decisiones previas al contacto.
+
+## Publicación con Netlify
+
+1. Importar `ChapaxxD/civilizaciones-ia` como proyecto Netlify desde GitHub.
+2. Configuración del sitio: no hace falta comando de build, publicar carpeta `public` (configurada en `netlify.toml`).
+3. La vista 3D funciona sin claves API, pero requiere Internet para cargar Three.js desde jsDelivr.
+4. Para activar los modelos en Netlify, configurar estas variables de entorno **en el panel de Netlify** con alcance Functions:
+   - `OPENAI_API_KEY` (secreto)
+   - `GEMINI_API_KEY` (secreto)
+   - `SIM_ACCESS_PIN` (PIN privado, largo y no reutilizado)
+   - `OPENAI_MODEL` (opcional; predeterminado `gpt-6-luna`)
+   - `GEMINI_MODEL` (opcional; predeterminado `gemini-2.5-flash`)
+5. Redeploy tras configurar las variables. En la web pulsar **Conectar IA** y escribir el PIN, nunca las API keys.
+
+⚠️ Las API pueden generar costos. El PIN ofrece una barrera básica, no autenticación de alto nivel; usá un PIN largo y límites de consumo en los proveedores. El sitio guarda partidas en **localStorage de cada navegador**, no en una base central ni continúa simulando cuando está cerrado. El modo IA no sustituye el control de costos ni la autenticación robusta para usuarios públicos.
+
+## Diseño de la simulación
+
+- Decisiones del gobierno: foco de trabajo, tipo de construcción, posición ante el otro pueblo y ofertas. Ambas IA eligen sobre el **mismo estado preturno**, nunca una después de observar la decisión del otro.
+- Las personas se desplazan visualmente y realizan tareas asignadas. El motor calcula necesidades y productividad; no son agentes LLM individuales en esta fase.
+- La interacción solo se habilita al llegar el día 21. Comercio requiere consentimiento y recursos; incursiones pueden fallar y deterioran relaciones.
+- No se programan alianzas, tratados ni resultados particulares. Las mecánicas de esta fase son limitadas: para que surjan tecnologías, instituciones o comportamientos más complejos necesitaremos ampliar las acciones físicas posibles del mundo. No afirmar lo contrario.
+- El modo demostración es **idéntico en lógica** para ambas civilizaciones; diferencias pueden surgir de eventos aleatorios, no de una personalidad simulada de ChatGPT o Gemini.
+
+## Pruebas de desarrollo
+
+Servidor local (sin API): desde la raíz ejecutar `python -m http.server 8000 --directory public` y entrar en `http://localhost:8000`.
+
+Archivos principales: `public/engine.js` (mundo y reglas), `public/world.js` (escena Three.js), `public/main.js` (interfaz y partida), `netlify/functions/decide.mjs` (puente seguro a API).
+
+## Próximos pasos
+
+- Reproducción determinista, mapas variables, simulación de estaciones, agua sobre terreno real, sistema de necesidades y transporte más profundo.
+- Motor composicional de acciones, memoria intersocietaria, diálogo/diplomacia y políticas emergentes; terreno editable, caminos, canales, tecnología e instituciones.
+- Persistencia multiusuario en servidor y reproducción de decisiones por token para comparar ejecuciones de modelos.
