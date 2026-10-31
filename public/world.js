@@ -52,7 +52,7 @@ export function initWorld(container,onPerson){
    for(let i=0;i<n;i++){
     const px=bx+side*(Math.sin(i*7.7)*6),pz=bz+Math.cos(i*4.2)*7;
     if(zone.id==='hills')group.add(rock(px,pz,1.8+i*.3));
-    else group.add(tree(px,pz,.63+(i%4)*.13));
+    else {const vegetation=tree(px,pz,.63+(i%4)*.13);vegetation.userData.woodland=true;group.add(vegetation);}
    }
    if(zone.id==='hills')for(let i=0;i<14;i++)group.add(rock(bx+side*(Math.sin(i*2.9)*8),bz+Math.cos(i*3.3)*8,1+(i%3)*.38));
    if(zone.id==='lagoon')group.add(box(12,.07,11,mat(0x50a4ad),bx,.51,bz));
@@ -75,7 +75,12 @@ export function initWorld(container,onPerson){
     const eco=ensureEcology(c);
     for(const z of eco.zones){
      const group=ecologyVisuals.get(c.id+':'+z.id);
-     if(group)group.visible=!!z.discovered;
+     if(group){
+      group.visible=!!z.discovered;
+      const forestDensity=Math.max(0,Math.min(1,z.stock.wood/Math.max(1,z.max.wood)));
+      const vegetation=group.children.filter(node=>node.userData.woodland);
+      vegetation.forEach((node,i)=>node.visible=i/Math.max(1,vegetation.length)<forestDensity);
+     }
     }
    }
    while(structures.children.length)structures.remove(structures.children[0]);

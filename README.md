@@ -2,11 +2,14 @@
 
 Prototipo de simulación emergente de **dos civilizaciones humanas**. Su mundo es compartido, pero al comienzo están aisladas. El puente se habilita en el día 21. El motor aplica reglas de supervivencia; no tiene un desenlace predeterminado.
 
-## Incluye (v0.1)
+## Incluye (v0.2 — ecología y exploración)
 
 - Escenario isométrico **3D** interactivo con Three.js (cámara con órbita y zoom), dos territorios, río, puente, vegetación, viviendas, cultivos y personas animadas.
 - Habitantes con sed, hambre, salud, felicidad, envejecimiento, trabajos, nacimientos, mortalidad y construcción gradual.
 - Recursos por civilización: alimentos, agua, madera y piedra; 6 edificios y distintos puestos de trabajo.
+- **Seis biomas por territorio**, con descubrimiento real por exploradores, reservas naturales limitadas, regeneración lenta de bosques y fuentes de agua, piedra no renovable, pérdida de fertilidad y búsqueda de alimentos.
+- Sequías persistentes, tormentas y encuentros aleatorios con fauna peligrosa; decisiones de exploración y vigilancia afectan el riesgo.
+- El mapa 3D inicial se amplió: los exploradores se internan en bosques, cordilleras, lagunas y tierras salvajes. Las zonas aparecen cuando se descubren, y la reserva conocida se muestra por civilización.
 - Decisiones registradas y validadas, evolución día por día, velocidad ajustable, pausa, exportación e importación en JSON.
 - Persistencia local en el navegador y gráfico histórico de población.
 - Dos modos **claramente identificados**:
@@ -38,7 +41,7 @@ Prototipo de simulación emergente de **dos civilizaciones humanas**. Su mundo e
 
 ## Pruebas de desarrollo
 
-Tests del motor: `npm test` (5 pruebas de aislamiento, decisiones, supervivencia y diplomacia).
+Tests del motor: `npm test` (11 pruebas de aislamiento, supervivencia, exploración, agotamiento de recursos, sequías, fauna y diplomacia). Se ejecutan también como comprobación del despliegue en Netlify.
 
 Servidor local (sin API): desde la raíz ejecutar `python -m http.server 8000 --directory public` y entrar en `http://localhost:8000`.
 
