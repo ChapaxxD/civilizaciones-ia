@@ -3,6 +3,7 @@ import {ensureEcology,environmentDay,environmentSummary,knownStock} from './ecol
 import {ensureSociety,societySummary,socialDay,citizenCouncilDecision,autonomousMigration} from './society.js';
 import {validateActions,prepareActions,executeHarvest,actionSummary} from './actions.js';
 import {ensureFauna,faunaStep,animalSummary} from './fauna.js';
+import {constructionSite,settlementCapacity} from './settlement.js';
 export const FACTIONS = [{id:'openai',name:'ChatGPT',color:'#3dd6b5'},{id:'gemini',name:'Gemini',color:'#a49bff'}];
 export const ROLES = ['farmer','water','wood','stone','builder','explorer'];
 export const BUILDINGS = {
@@ -40,7 +41,7 @@ export function createWorld(seed=34791){
 export function defaultDecision(c,s){
  const p=c.people.length, r=c.resources;
  const eco=ensureEcology(c);
- const undiscovered=eco.zones.some(z=>!z.discovered);
+ const undiscovered=true; // The procedural frontier has no predefined final region.
  const priority=r.water<p*1.7?'water':r.food<p*1.7?'food':
  (undiscovered&&(knownStock(c,'wood')<42||knownStock(c,'stone')<20||knownStock(c,'water')<65))?'explorer':
  r.wood<25?'wood':r.stone<13?'stone':housing(c)<=p+1?'build':'food';
@@ -66,7 +67,8 @@ export function cleanDecision(raw,c,s){
  const allow=(value,values,fallback)=>values.includes(value)?value:fallback;
  const base=defaultDecision(c,s);
  const qty=v=>clamp(Math.floor(Number(v)||0),0,25);
- const out={actions:validateActions(d.actions),priority:allow(d.priority,ROLES.concat('build'),base.priority),build:allow(d.build,Object.keys(BUILDINGS),base.build),stance:allow(d.stance,['isolation','cooperate','trade','defend','raid'],base.stance),reason:String(d.reason||base.reason).slice(0,230),offerFood:qty(d.offerFood),offerWood:qty(d.offerWood),requestFood:qty(d.requestFood??base.requestFood),requestWater:qty(d.requestWater??base.requestWater),donateFood:qty(d.donateFood??base.donateFood),donateWater:qty(d.donateWater??base.donateWater),acceptAid:typeof d.acceptAid==='boolean'?d.acceptAid:base.acceptAid,message:String(d.message??base.message??'').slice(0,230),objective:String(d.objective??c.lastDecision?.objective??'').slice(0,480),civicPolicy:allow(d.civicPolicy,['none','dialogue','relief','coercion'],'none')};
+ const out={actions:validateActions(d.actions),surveyDirection:d.surveyDirection??c.frontier?.direction??'inland',priority:allow(d.priority,ROLES.concat('build'),base.priority),build:allow(d.build,Object.keys(BUILDINGS),base.build),stance:allow(d.stance,['isolation','cooperate','trade','defend','raid'],base.stance),reason:String(d.reason||base.reason).slice(0,230),offerFood:qty(d.offerFood),offerWood:qty(d.offerWood),requestFood:qty(d.requestFood??base.requestFood),requestWater:qty(d.requestWater??base.requestWater),donateFood:qty(d.donateFood??base.donateFood),donateWater:qty(d.donateWater??base.donateWater),acceptAid:typeof d.acceptAid==='boolean'?d.acceptAid:base.acceptAid,message:String(d.message??base.message??'').slice(0,230),objective:String(d.objective??c.lastDecision?.objective??'').slice(0,480),civicPolicy:allow(d.civicPolicy,['none','dialogue','relief','coercion'],'none')};
+ if(!['inland','north','south'].includes(out.surveyDirection))out.surveyDirection='inland';
  if(s.day+1<s.contactDay){out.stance='isolation';out.offerFood=0;out.offerWood=0;out.requestFood=0;out.requestWater=0;out.donateFood=0;out.donateWater=0;out.message='';}
  return out;
 }
@@ -91,8 +93,9 @@ function assignPeople(c,priority){
 function addBuilding(s,c,kind){
  const k=BUILDINGS[kind];if(!k||Object.keys(k.cost).some(key=>c.resources[key]<k.cost[key]))return false;
  for(const [key,value] of Object.entries(k.cost))c.resources[key]-=value;
- const n=c.buildings.length;const col=Math.floor(n/4),row=n%4;
- c.buildings.push({kind,x:c.side*(14+col*4.1),z:-8+row*5.1,progress:.15,startedDay:s.day,startedHour:Number(s.hour||0)});
+ const site=constructionSite(c);
+ if(!site)return false;
+ c.buildings.push({kind,x:site.x,z:site.z,zone:site.zone,progress:.15,startedDay:s.day,startedHour:Number(s.hour||0)});
  record(s,c.id,`Inició la construcción de ${k.label.toLowerCase()}.`,'build');return true;
 }
 function workDay(s,c,fraction=1,finishDay=true){
@@ -112,7 +115,7 @@ function workDay(s,c,fraction=1,finishDay=true){
  const incomplete=c.buildings.filter(b=>b.progress<1);
  for(const b of incomplete){b.progress=Math.min(1,round(b.progress+workers.builder*.20*fraction/Math.max(1,incomplete.length)));}
  const ongoing=c.buildings.filter(b=>b.progress<1).length;
- if(!ongoing&&workers.builder>0&&c.buildings.length<24&&c.lastDecision?.source!=='manual') addBuilding(s,c,p.build);
+ if(!ongoing&&workers.builder>0&&c.lastDecision?.source!=='manual') addBuilding(s,c,p.build);
  // People consume vital resources regardless of political decisions.
  const ration=c.ration||{food:1,water:1};
  const foodNeed=n*.87*fraction*ration.food,waterNeed=n*1.18*fraction*ration.water;
@@ -246,5 +249,5 @@ export function advanceShift(s,decisions={},source='manual'){
 }
 export function summaryForAI(s,id){
  const c=s.civilizations.find(c=>c.id===id);const other=s.civilizations.find(c=>c.id!==id);
- return {day:s.day+1,hour:Number(s.hour||0),period:'6 horas',weather:s.weather,contactEnabled:s.day+1>=s.contactDay,own:{people:c.people.length,housing:housing(c),resources:c.resources,workers:c.allocation,buildings:c.buildings.map(b=>({kind:b.kind,complete:b.progress===1})),avgHealth:round(c.people.reduce((a,p)=>a+p.health,0)/(c.people.length||1)),avgHappiness:round(c.people.reduce((a,p)=>a+p.happiness,0)/(c.people.length||1)),relationship:c.relationship,actionOptions:actionSummary(c),lastPublicDecision:c.lastDecision?{priority:c.lastDecision.priority,build:c.lastDecision.build,stance:c.lastDecision.stance,civicPolicy:c.lastDecision.civicPolicy,reason:c.lastDecision.reason,objective:c.lastDecision.objective||''}:null,society:societySummary(c),fauna:animalSummary(c,s.seed),environment:environmentSummary(c),suppliesPerPerson:{foodDays:round(c.resources.food/Math.max(.87,c.people.length*.87)),waterDays:round(c.resources.water/Math.max(1.18,c.people.length*1.18))},previousDecisions:c.history.slice(-3)},other:s.day+1>=s.contactDay?{population:other.people.length,visibleBuildings:other.buildings.filter(b=>b.progress===1).map(b=>b.kind),lastPublicStance:other.policy.stance,lastPublicMessage:other.policy.message||null,lastPublicAidRequest:{food:other.lastDecision?.requestFood||0,water:other.lastDecision?.requestWater||0},lastPublicAidOffer:{food:other.lastDecision?.donateFood||0,water:other.lastDecision?.donateWater||0}}:null,allowed:{priority:ROLES.concat('build'),build:Object.keys(BUILDINGS),stance:['isolation','cooperate','trade','defend','raid'],offerFood:'0..25',offerWood:'0..25',requestFood:'0..25',requestWater:'0..25',donateFood:'0..25',donateWater:'0..25',acceptAid:'boolean'}};
+ return {day:s.day+1,hour:Number(s.hour||0),period:'6 horas',weather:s.weather,contactEnabled:s.day+1>=s.contactDay,own:{people:c.people.length,housing:housing(c),resources:c.resources,workers:c.allocation,buildings:c.buildings.map(b=>({kind:b.kind,complete:b.progress===1})),avgHealth:round(c.people.reduce((a,p)=>a+p.health,0)/(c.people.length||1)),avgHappiness:round(c.people.reduce((a,p)=>a+p.happiness,0)/(c.people.length||1)),relationship:c.relationship,settlement: settlementCapacity(c),actionOptions:actionSummary(c),lastPublicDecision:c.lastDecision?{priority:c.lastDecision.priority,build:c.lastDecision.build,stance:c.lastDecision.stance,civicPolicy:c.lastDecision.civicPolicy,reason:c.lastDecision.reason,objective:c.lastDecision.objective||''}:null,society:societySummary(c),fauna:animalSummary(c,s.seed),environment:environmentSummary(c),suppliesPerPerson:{foodDays:round(c.resources.food/Math.max(.87,c.people.length*.87)),waterDays:round(c.resources.water/Math.max(1.18,c.people.length*1.18))},previousDecisions:c.history.slice(-3)},other:s.day+1>=s.contactDay?{population:other.people.length,visibleBuildings:other.buildings.filter(b=>b.progress===1).map(b=>b.kind),lastPublicStance:other.policy.stance,lastPublicMessage:other.policy.message||null,lastPublicAidRequest:{food:other.lastDecision?.requestFood||0,water:other.lastDecision?.requestWater||0},lastPublicAidOffer:{food:other.lastDecision?.donateFood||0,water:other.lastDecision?.donateWater||0}}:null,allowed:{priority:ROLES.concat('build'),build:Object.keys(BUILDINGS),stance:['isolation','cooperate','trade','defend','raid'],offerFood:'0..25',offerWood:'0..25',requestFood:'0..25',requestWater:'0..25',donateFood:'0..25',donateWater:'0..25',acceptAid:'boolean'}};
 }

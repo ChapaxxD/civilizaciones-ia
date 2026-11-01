@@ -48,8 +48,9 @@ export function citizenActivity(c,p){
    }
   }
   const next=(c.ecology?.zones||[]).find(z=>!z.discovered);
+  // After the starter map is explored the frontier continues in the chosen direction.
   return next?{name:'explorer',x:next.x,z:next.z,work:true,source:'scouting'}:
-   {...center,name:'explorer',source:'fully-explored'};
+   {name:'explorer',x:Math.abs(78+(c.frontier?.q||0)*19)+19,z:(c.frontier?.r||0)*19,work:true,source:'frontier'};
  }
  const resource=({water:'water',wood:'wood',stone:'stone'})[role];
  if(resource){

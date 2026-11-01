@@ -70,10 +70,11 @@ export function expandFrontier(s,c,scouting,log){
  if(!(scouting>0))return null;
  f.progress=round(f.progress+scouting);
  if(f.progress<frontierCost(c))return null;
+ const spend=frontierCost(c);
  const candidate=nextSector(c,f.direction);
  const zone=generateSector(s.seed,candidate.q,candidate.r);
  c.ecology.zones.push(zone);
- f.q=candidate.q;f.r=candidate.r;f.progress=round(f.progress-frontierCost(c));f.discoveries++;
+ f.q=candidate.q;f.r=candidate.r;f.progress=round(Math.max(0,f.progress-spend));f.discoveries++;
  log(c.id,'Exploradores descubrieron '+zone.name.toLowerCase()+'. Los recursos naturales reales de la zona ya se pueden investigar.','good');
  return zone;
 }

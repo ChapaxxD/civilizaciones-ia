@@ -1,4 +1,5 @@
 /* CIVITAS — common ecological laws, identical for both territories. */
+import {ensureFrontier,expandFrontier,frontierStatus} from './frontier.js';
 export const BIOMES=[
  {id:'valley',name:'Praderas del asentamiento',unlock:0,x:19,z:5,threat:0,stock:{wood:42,stone:22,water:72,food:45},renew:{wood:.22,stone:0,water:2.8,food:.8}},
  {id:'river',name:'Ribera y manantiales',unlock:0,x:10,z:-12,threat:0,stock:{wood:23,stone:12,water:195,food:40},renew:{wood:.15,stone:0,water:21,food:.8}},
@@ -10,8 +11,9 @@ export const BIOMES=[
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const rnd=x=>Math.round(x*10)/10;
 export function ensureEcology(c){
- if(c.ecology&&Array.isArray(c.ecology.zones))return c.ecology;
+ if(c.ecology&&Array.isArray(c.ecology.zones)){ensureFrontier(c);return c.ecology;}
  c.ecology={search:0,soil:88,attacks:0,zones:BIOMES.map(b=>({...b,discovered:b.unlock===0,stock:{...b.stock},max:{...b.stock},renew:{...b.renew}}))};
+ ensureFrontier(c);
  return c.ecology;
 }
 export function knownStock(c,key){
@@ -37,6 +39,12 @@ export function environmentDay(s,c,workers,productive,infra,random,log,fraction=
  }
  const scouting=workers.explorer*(c.policy.priority==='explorer'?1.5:.72)*productive*(storm?.45:1);
  eco.search=rnd(eco.search+scouting*fraction);
+ // Region discoveries are earned by workers, never appear merely because
+ // a scripted calendar day has arrived.
+ const gain=scouting*fraction;
+ if(c.policy?.surveyDirection)ensureFrontier(c).direction=c.policy.surveyDirection;
+ // Explore procedural new territories independently of the original starter regions.
+ if(gain>0)expandFrontier(s,c,gain,log);
  for(const z of eco.zones){
   if(!z.discovered&&eco.search>=z.unlock){
    z.discovered=true;
@@ -62,5 +70,5 @@ export function environmentDay(s,c,workers,productive,infra,random,log,fraction=
 }
 export function environmentSummary(c){
  const eco=ensureEcology(c);
- return {exploration:eco.search,soil:rnd(eco.soil),zonesDiscovered:eco.zones.filter(z=>z.discovered).length,zonesTotal:eco.zones.length,knownStocks:{wood:knownStock(c,'wood'),stone:knownStock(c,'stone'),water:knownStock(c,'water')},areas:eco.zones.filter(z=>z.discovered).map(z=>({id:z.id,name:z.name,wood:rnd(z.stock.wood),stone:rnd(z.stock.stone),water:rnd(z.stock.water),faunaRisk:z.threat})),nextRegion:eco.zones.find(z=>!z.discovered)?.unlock??null,animalAttacks:eco.attacks};
+ return {exploration:eco.search,soil:rnd(eco.soil),zonesDiscovered:eco.zones.filter(z=>z.discovered).length,zonesTotal:eco.zones.length,knownStocks:{wood:knownStock(c,'wood'),stone:knownStock(c,'stone'),water:knownStock(c,'water')},areas:eco.zones.filter(z=>z.discovered).map(z=>({id:z.id,name:z.name,wood:rnd(z.stock.wood),stone:rnd(z.stock.stone),water:rnd(z.stock.water),faunaRisk:z.threat})),nextRegion:eco.zones.find(z=>!z.discovered)?.unlock??null,frontier:frontierStatus(c),animalAttacks:eco.attacks};
 }

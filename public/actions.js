@@ -2,11 +2,13 @@
    los trabajadores y las reservas del mundo determinan qué se puede ejecutar.
    La imaginación estratégica no crea automáticamente tecnologías ni recursos. */
 import {ensureEcology} from './ecology.js';
+import {DIRECTIONS,ensureFrontier} from './frontier.js';
+import {constructionSite} from './settlement.js';
 
 const TYPES=['construct','survey','harvest','ration','animal'];
 const RESOURCES=['food','water','wood','stone'];
 const KINDS=['farm','house','well','lumberyard','store','watchtower'];
-const BIOMES=['valley','river','forest','hills','lagoon','frontier'];
+const ZONE_ID=/^[a-z][a-z0-9_-]{0,70}$/;
 export const ANIMAL_VERBS=['observe','feed','help','tend','hunt','capture','release','scare'];
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const round=n=>Math.round(n*10)/10;
@@ -33,12 +35,16 @@ export function validateActions(raw){
   }
   if(item.type==='construct'){
    if(!KINDS.includes(item.kind))throw Error('Construcción no permitida: '+String(item.kind).slice(0,60));
-   return {type:'construct',kind:item.kind};
+   if(item.zone!==undefined&&(typeof item.zone!=='string'||!ZONE_ID.test(item.zone)))throw Error('Zona de construcción no válida.');
+   return {type:'construct',kind:item.kind,...(item.zone?{zone:item.zone}:{})};
   }
-  if(item.type==='survey')return {type:'survey'};
+  if(item.type==='survey'){
+   if(item.direction!==undefined&&!DIRECTIONS.includes(item.direction))throw Error('Dirección de exploración no válida.');
+   return {type:'survey',...(item.direction?{direction:item.direction}:{})};
+  }
   if(item.type==='harvest'){
    if(!RESOURCES.includes(item.resource))throw Error('Recurso desconocido.');
-   if(!BIOMES.includes(item.zone))throw Error('Zona desconocida.');
+   if(typeof item.zone!=='string'||!ZONE_ID.test(item.zone))throw Error('Zona desconocida.');
    return {type:'harvest',resource:item.resource,zone:item.zone};
   }
   const food=num(item.food??1,.5,1,'Ración de comida');
@@ -54,7 +60,10 @@ export function prepareActions(s,c,buildings,log){
  for(const action of actions){
   if(action.type==='survey'){
    c.policy.priority='explorer';
-   log(c.id,'La administración asignó más exploradores a investigar el entorno.','decision');
+   const frontier=ensureFrontier(c);
+   frontier.direction=action.direction||frontier.direction;
+   c.policy.surveyDirection=frontier.direction;
+   log(c.id,'El gobierno envió exploradores hacia '+({inland:'el interior',north:'el norte',south:'el sur'})[frontier.direction]+'.','decision');
   } else if(action.type==='ration'){
    c.ration={food:action.food,water:action.water};
    log(c.id,'Racionamiento: alimentos al '+Math.round(action.food*100)+'%, agua al '+Math.round(action.water*100)+'%.','decision');
@@ -64,12 +73,12 @@ export function prepareActions(s,c,buildings,log){
    c.operations.push(action);
   } else if(action.type==='construct'){
    const info=buildings[action.kind],r=c.resources;
-   if(c.buildings.length>=24){log(c.id,'No se pudo construir: el asentamiento alcanzó su capacidad actual.','danger');continue;}
+   const site=constructionSite(c,action.zone||null);
+   if(!site){log(c.id,'No hay suelo descubierto y libre para la construcción solicitada. Se requiere explorar nuevos terrenos.','danger');continue;}
    const cost=info.cost;
    if(Object.entries(cost).some(([k,value])=>r[k]<value)){log(c.id,'No hay suficientes materiales para construir '+info.label.toLowerCase()+'.','danger');continue;}
    for(const [k,value] of Object.entries(cost))r[k]=round(Math.max(0,r[k]-value));
-   const number=c.buildings.length;
-   c.buildings.push({kind:action.kind,x:c.side*(14+Math.floor(number/4)*4.1),z:-8+(number%4)*5.1,progress:.15,startedDay:s.day,startedHour:Number(s.hour||0)});
+   c.buildings.push({kind:action.kind,x:site.x,z:site.z,zone:site.zone,progress:.15,startedDay:s.day,startedHour:Number(s.hour||0)});
    log(c.id,'Orden de construcción iniciada: '+info.label+'. Se reservaron los materiales reales.','build');
   }
  }
@@ -97,5 +106,6 @@ export function executeHarvest(c,workers,productive,fraction,log){
 export function actionSummary(c){
  return {allowedTypes:TYPES,maxPerTurn:4,knownZones:ensureEcology(c).zones.filter(z=>z.discovered).map(z=>z.id),
  examples:ACTION_EXAMPLES.filter(a=>a.type!=='harvest'||ensureEcology(c).zones.find(z=>z.id===a.zone)?.discovered),
+ survey:{directions:DIRECTIONS,frontier:ensureFrontier(c).direction},canConstructInDiscoveredZones:true,extendedZoneIds:true,
  ration:{min:0.5,max:1},animalVerbs:ANIMAL_VERBS,animalActionRequiresExplorer:true,workRequiresAvailableCitizens:true,resourceCostsAreReal:true};
 }
