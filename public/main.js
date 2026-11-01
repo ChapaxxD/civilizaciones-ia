@@ -8,6 +8,8 @@ import {societySummary} from './society.js';
 import {ACTION_EXAMPLES,validateActions} from './actions.js';
 import {availableWeeks,weekBounds,buildWeeklyReport,weeklyMarkdown,archiveCompletedWeek} from './weekly.js';
 import {OPTIONS,LABELS,parseManualJSON,validateManualDecision,pendingManual,manualNeeded,buildManualPrompt,continuation} from './manual.js';
+import {frontierStatus} from './frontier.js';
+import {settlementCapacity} from './settlement.js';
 const $=id=>document.getElementById(id);
 // Visible only on Netlify's PR preview aliases; never in production.
 const previewDeploy=/^deploy-preview-\d+--/.test(window.location.hostname);
@@ -79,8 +81,9 @@ function card(c){
  $(id+'-pop').textContent=c.people.length;$(id+'-well').textContent=avg+'%';$(id+'-buildings').textContent=c.buildings.filter(b=>b.progress===1).length;
  const rs=[['🌾','Alimento','food'],['💧','Agua','water'],['🪵','Madera','wood'],['🪨','Piedra','stone']];
  $(id+'-resources').innerHTML=rs.map(([icon,label,key])=>`<div class="resource"><span>${icon} ${label}</span><strong>${Math.round(c.resources[key]||0)}</strong></div>`).join('');
- const eco=environmentSummary(c),soc=societySummary(c);
+ const eco=environmentSummary(c),soc=societySummary(c),frontier=frontierStatus(c),capacity=settlementCapacity(c);
  $(id+'-land').innerHTML='<span>🧭 Territorio '+eco.zonesDiscovered+'/'+eco.zonesTotal+' zonas descubiertas</span><span>🌲 Bosques '+Math.round(eco.knownStocks.wood)+' · ⛏ Piedra '+Math.round(eco.knownStocks.stone)+' · 💧 Fuentes '+Math.round(eco.knownStocks.water)+'</span>';
+ $(id+'-frontier').textContent='🧭 Frontera expandible · '+frontier.discoveredSectors+' sectores nuevos · Rumbo '+({inland:'interior',north:'norte',south:'sur'}[frontier.direction]||'interior')+' · Progreso de expedición '+frontier.progress+'/'+frontier.nextDiscoveryCost+' · '+capacity.remainingSites+' espacios de obra disponibles';
  $(id+'-society').innerHTML='<span>🏛 '+(soc.system==='council'?'Consejo ciudadano':'Gobierno IA')+'</span><span>Confianza '+soc.averageTrust+'% · Inconformidad '+soc.unrest+'% · Protestando '+soc.protesters+'</span>';
  $(id+'-decision').textContent=c.lastDecision?(c.lastDecision.reason+(c.lastDecision.objective?' · Objetivo: '+c.lastDecision.objective:'')+(c.lastDecision.message?' · Mensaje: '+c.lastDecision.message:'')):'La comunidad todavía no ha recibido decisiones.';
  $(id+'-source').textContent=c.lastDecision?.source==='api'?'MODELO REAL':c.lastDecision?.source==='manual'?'CONSULTA MANUAL':c.lastDecision?.source==='consejo'?'CONSEJO CIUDADANO':c.lastDecision?'REGLAS':'—';
@@ -252,7 +255,8 @@ function createManualFields(){
      const current=$('manual-actions-'+id).value.trim();
      const actions=current?JSON.parse(current):[];
      if(!Array.isArray(actions))throw Error('Las acciones deben ser una lista.');
-     const updated=validateActions([...actions,sample]);
+     const selected=type==='survey'?{type:'survey',direction:$('survey-direction-'+id).value}:sample;
+     const updated=validateActions([...actions,selected]);
      $('manual-actions-'+id).value=JSON.stringify(updated,null,2);
      toast('Orden '+type+' agregada. Podés editar sus datos antes de guardarla.');
     }catch(e){toast(e.message)}
@@ -414,5 +418,7 @@ try{view=initWorld($('scene'),inspectPerson,inspectBuilding,inspectAnimal);docum
   const enabled=view?.toggleRoutes(state);
   $('camera-routes').textContent=enabled?'Rutas asignadas ✓':'Rutas asignadas';
  });
+ $('camera-frontier-west').addEventListener('click',()=>view?.focusFrontier('openai',state));
+ $('camera-frontier-east').addEventListener('click',()=>view?.focusFrontier('gemini',state));
 }catch(err){console.error(err);toast('No fue posible cargar el escenario 3D: '+err.message)}
 render();

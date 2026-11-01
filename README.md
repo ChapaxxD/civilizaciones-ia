@@ -175,3 +175,13 @@ El motor físico no depende del medio que entregue una decisión. En modo manual
 - Los cultivos aparecen cuando hay agricultores asignados, no porque se haya inventado una granja. Su densidad visual responde al número de agricultores y al suelo; las construcciones solo se muestran si `buildings[]` contiene el edificio y su progreso real.
 - Las protestas se muestran con pancartas solo en ciudadanos realmente manifestándose. El usuario puede activar rutas indicativas de asignación sin presentar esas rutas como entregas de materiales confirmadas.
 - Cambios **únicamente visuales**, sin cambios en la economía, fauna, decisiones, formato del guardado ni clave `civitas-save-v2`. Continúa la partida existente en el mismo Preview/origen.
+
+## Expansión territorial procedimental · Preview
+- Las aldeas conservan un territorio inicial simétrico, pero ahora los exploradores pueden descubrir nuevos sectores sin límite global prefijado. Rumbos: interior, norte o sur.
+- Cada sector nuevo se genera determinísticamente desde la semilla del mundo y sus coordenadas: bosques, humedales, llanuras, cordilleras, tierras áridas o estériles. No se garantizan madera, piedra o agua. La piedra no se regenera.
+- Descubrir zonas necesita exploradores activos, esfuerzo, tiempo y condiciones ambientales. No se revelan recursos ocultos al gobierno.
+- Las construcciones usan suelo realmente conocido; eliminado el límite arbitrario de 24 edificios. Los materiales se consumen como antes y cada región tiene capacidad física local.
+- El visor 3D añade nuevos terrenos al descubrirse, con botones Frontera ChatGPT / Frontera Gemini. Los trabajadores ya no están limitados al rectángulo original.
+- La fauna de nuevos sectores se integra como individuos persistentes si el entorno permite vida silvestre. Guardado version 2 compatible.
+- Los gobiernos pueden incluir acciones de survey con direction north/south/inland. Las acciones harvest y construct aceptan IDs de zonas nuevas (por ejemplo exp-1-p0).
+- Limitaciones todavía existentes: las primeras seis zonas iniciales son fijas por compatibilidad, el puente continúa sujeto a la regla anterior del día 21 y no existe logística real a distancia. Ningún crecimiento está garantizado.
