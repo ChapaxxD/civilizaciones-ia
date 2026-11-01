@@ -81,6 +81,37 @@ export function initWorld(container,onPerson,onBuilding,onAnimal){
    group.visible=zone.unlock===0;ecologyVisuals.set(id+':'+zone.id,group);scene.add(group);
   }
  }
+
+ // Generate visible terrain only after the actual engine discovers a sector.
+ // The preview can extend in either direction without a fixed visual border.
+ function makeDiscoveredSector(zone,side){
+  const g=new THREE.Group(),x=side*Math.abs(zone.x),z=zone.z;
+  const earth={forest:0x456c4e,hills:0x7c8d7d,wetland:0x6f9c81,prairie:0x86aa75,badlands:0xb19b78,valley:0x7fa070,scarce:0x9b8e7a}[zone.kind]||0x78a07b;
+  g.add(box(19,1.12,19,mat(earth),x,-.17,z));
+  const cover=box(18.9,.11,18.9,mat(earth),x,.46,z);g.add(cover);
+  // Resource models are backed by stocks. Nothing grows on unknown sectors.
+  const vegetation=zone.max.wood>0?Math.min(19,Math.max(0,Math.ceil(zone.max.wood/16))):0;
+  for(let i=0;i<vegetation;i++){
+   const vx=x+side*(Math.sin(i*13.7+zone.x)*7.3),vz=z+Math.cos(i*8.3+zone.z)*7;
+   const treeModel=makeTree(vx,vz,.66+(i%3)*.16,i+zone.x+zone.z);
+   treeModel.userData.woodland=true;g.add(treeModel);
+  }
+  const mineral=zone.max.stone>0?Math.min(15,Math.max(0,Math.ceil(zone.max.stone/26))):0;
+  for(let i=0;i<mineral;i++){
+   const rx=x+side*Math.sin(i*8.4+zone.x)*6.8,rz=z+Math.cos(i*4.3+zone.z)*6.9;
+   const ore=makeRock(rx,rz,.6+(i%3)*.25);ore.userData.mineral=true;g.add(ore);
+  }
+  if(zone.max.water>110){
+   const patch=box(5.4,.08,4.8,mat(0x4995a6),x,.53,z);
+   patch.castShadow=false;g.add(patch);
+  }
+  // Pale ground patches have no extractable resources.
+  for(let i=0;i<7;i++){
+   const grassPatch=makeBush(x+side*Math.sin(i*6.7)*6,z+Math.cos(i*7.1)*6,i+zone.z);
+   grassPatch.userData.woodland=true;g.add(grassPatch);
+  }
+  return g;
+ }
  const bridge=new THREE.Group();for(let i=0;i<11;i++)bridge.add(box(1.3,.4,4.5,wood,-6.5+i*1.3,.62,0));for(const z of [-2.25,2.25]){for(let i=0;i<5;i++){bridge.add(box(.16,1.65,.18,wood,-6.2+i*3.1,1.65,z));}bridge.add(box(14.2,.16,.2,wood,0,2.40,z));}scene.add(bridge);bridge.visible=false;
  const structures=new THREE.Group(),villagers=new THREE.Group(),animalLayer=new THREE.Group(),economyLayer=new THREE.Group(),routeLayer=new THREE.Group();
  scene.add(structures,villagers,animalLayer,economyLayer,routeLayer);
@@ -175,7 +206,11 @@ export function initWorld(container,onPerson,onBuilding,onAnimal){
     refreshEconomy(c);
     const eco=ensureEcology(c);
     for(const z of eco.zones){
-     const group=ecologyVisuals.get(c.id+':'+z.id);
+     let group=ecologyVisuals.get(c.id+':'+z.id);
+     if(!group&&z.procedural&&z.discovered){
+      group=makeDiscoveredSector(z,c.side);
+      ecologyVisuals.set(c.id+':'+z.id,group);scene.add(group);
+     }
      if(group){
       group.visible=!!z.discovered;
       const visual=visualZone(c,z);
@@ -259,13 +294,13 @@ export function initWorld(container,onPerson,onBuilding,onAnimal){
   for(const [id,v] of entities){
    const data=personInfo.get(id);if(!data)continue;
    const {c,p}=data,assignment=destination(c,p),side=c.id==='openai'?-1:1;
-   const targetX=clamp(side*Math.abs(assignment.x),side===-1?-63:8,side===-1?-8:63);
-   const targetZ=clamp(assignment.z,-32,32);
+   const targetX=side*Math.abs(assignment.x);
+   const targetZ=assignment.z;
    v.next-=dt;
    if(v.next<0||v.activity!==assignment.name){
     const wobble=()=>Math.random()*2.5-1.25;
-    v.tx=clamp(targetX+wobble(),side===-1?-63:8,side===-1?-8:63);
-    v.tz=clamp(targetZ+wobble(),-32,32);
+    v.tx=targetX+wobble();
+    v.tz=targetZ+wobble();
     v.next=3+Math.random()*4;v.activity=assignment.name;
    }
    const pos=v.model.position,dx=v.tx-pos.x,dz=v.tz-pos.z,length=Math.hypot(dx,dz);
@@ -297,6 +332,16 @@ export function initWorld(container,onPerson,onBuilding,onAnimal){
  }
  });
  let prev=performance.now();function animate(now){if(disposed)return;requestAnimationFrame(animate);const dt=Math.min(.05,(now-prev)/1000);prev=now;tick(dt);controls.update();river.material.opacity=.82+Math.sin(t*.8)*.04;renderer.render(scene,camera);placeMarkers()}requestAnimationFrame(animate);
+ function focusFrontier(id,state){
+  const c=state?.civilizations?.find(c=>c.id===id);
+  if(!c)return;
+  const far=[...(c.ecology?.zones||[])].filter(z=>z.discovered).at(-1);
+  if(!far)return;
+  const x=(c.side===-1?-1:1)*Math.abs(far.x),z=far.z;
+  controls.target.set(x,0,z);
+  camera.position.set(x+42,57,z+70);
+  camera.zoom=1.75;camera.updateProjectionMatrix();controls.update();
+ }
  function focusCivilization(id){
   const target=id==='openai'?-37:id==='gemini'?37:0;
   controls.target.set(target,0,0);
@@ -314,7 +359,7 @@ export function initWorld(container,onPerson,onBuilding,onAnimal){
  function toggleRoutes(state){
   showWorkRoutes=!showWorkRoutes;refreshRoutes(state);return showWorkRoutes;
  }
- return {sync,focusCivilization,zoomBy,toggleWorkLabels,toggleRoutes,dispose(){disposed=true;ro.disconnect();controls.dispose();rainGeo.dispose();clearGroup(routeLayer);
+ return {sync,focusCivilization,focusFrontier,zoomBy,toggleWorkLabels,toggleRoutes,dispose(){disposed=true;ro.disconnect();controls.dispose();rainGeo.dispose();clearGroup(routeLayer);
   for(const o of structureCache.values())disposeVisualModel(o.model);
   for(const o of animalCache.values())disposeVisualModel(o.model);
   for(const o of entities.values())disposeVisualModel(o.model);
