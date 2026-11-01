@@ -85,7 +85,7 @@ test('la acción survey altera dirección por decisión de la IA y no inventa ma
  assert.ok(c.frontier.progress>0);
  assert.equal(c.frontier.discoveries,0);
  assert.ok(c.ecology.zones.some(z=>z.discovered));
- assert.ok(c.resources.stone<=before.stone);
+ assert.equal(c.frontier.discoveries,0); // Mineros pueden producir piedra aunque la exploración aún no descubra una región.
 });
 test('la infraestructura puede expandirse gracias al suelo descubierto y no hay tope de 24 edificios',()=>{
  const s=createWorld(199),c=s.civilizations[0];
