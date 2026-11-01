@@ -185,3 +185,45 @@ test('la proyección visual completa no modifica ninguna población ni guardado 
  }
  assert.equal(JSON.stringify(s),before);
 });
+
+test('solo el trabajador asignado a una recolección especial va a esa zona',()=>{
+ const c=createWorld(530).civilizations[0];
+ c.people[0].role='wood';c.people[1].role='wood';
+ c.lastDecision={actions:[{type:'harvest',resource:'wood',zone:'river'}]};
+ const first=citizenActivity(c,c.people[0]),second=citizenActivity(c,c.people[1]);
+ assert.equal(first.zoneId,'river');assert.equal(first.source,'ordered');
+ assert.equal(second.zoneId,'valley');assert.equal(second.source,'natural');
+});
+test('recolectar alimentos silvestres no muestra un cultivo ficticio',()=>{
+ const c=createWorld(531).civilizations[0];
+ c.people.forEach(p=>{p.role='water';});
+ c.people[0].role='farmer';
+ c.lastDecision={actions:[{type:'harvest',resource:'food',zone:'river'}]};
+ const d=citizenActivity(c,c.people[0]);
+ assert.equal(d.source,'ordered');assert.equal(d.zoneId,'river');
+ const scene=sceneFacts(c);
+ assert.equal(scene.fieldWorkers,0);
+ assert.equal(scene.assignments.farmer,1);
+ assert.ok(sceneWorkSites(c).some(x=>x.text.includes('Recolección silvestre')));
+});
+test('encuentro animal dirigido a un individuo conocido solo moviliza a un explorador',()=>{
+ const c=createWorld(532).civilizations[0];
+ const a=c.fauna.find(x=>x.species==='goat'&&x.zone==='valley');
+ c.people[0].role='explorer';c.people[1].role='explorer';
+ c.lastDecision={actions:[{type:'animal',animalId:a.id,verb:'help'}]};
+ const chosen=citizenActivity(c,c.people[0]);
+ const other=citizenActivity(c,c.people[1]);
+ assert.equal(chosen.name,'animal');assert.equal(chosen.animalId,a.id);
+ assert.equal(chosen.verb,'help');assert.equal(chosen.x,a.x);
+ assert.equal(other.name,'explorer');
+ assert.equal(sceneFacts(c).assignments.animal,1);
+});
+test('un animal desconocido no provoca una ruta de encuentro artificial',()=>{
+ const c=createWorld(533).civilizations[0];
+ const a=c.fauna.find(x=>x.species==='wolf');
+ c.people[0].role='explorer';
+ c.lastDecision={actions:[{type:'animal',animalId:a.id,verb:'help'}]};
+ const route=citizenRoute(c,c.people[0]);
+ assert.equal(route.activity.name,'explorer');
+ assert.equal(route.activity.animalId,undefined);
+});
