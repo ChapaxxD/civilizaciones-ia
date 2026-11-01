@@ -2,8 +2,8 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js';
 import {BIOMES,ensureEcology} from './ecology.js';
 import {ensureFauna} from './fauna.js';
-import {makeCitizen,animateCitizen,makeAnimal,animateAnimal,makeTree,makeBush,makeRock,makeBuilding} from './visuals.js';
-import {citizenActivity,timeOfDay,animalWorldTypes,workMood,sceneWorkSites} from './visual-state.js';
+import {makeCitizen,animateCitizen,makeAnimal,animateAnimal,makeTree,makeBush,makeRock,makeBuilding,makeResourceDepot,makeCultivationPatch} from './visuals.js';
+import {citizenActivity,timeOfDay,workMood,sceneWorkSites,sceneFacts,visualZone} from './visual-state.js';
 const colors={openai:0x28b897,gemini:0x9286eb};
 // Keep autonomous characters inside the walkable terrain during every animation frame.
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
@@ -46,10 +46,10 @@ export function initWorld(container,onPerson,onBuilding,onAnimal){
   for(let i=0;i<26;i++){const bx=x+side*Math.sin(i*2.47)*18,bz=-27+(i*7.3%54);if(Math.abs(bx)>9)scene.add(makeBush(bx,bz,i+side));}
   const path=box(49,.03,2.1,mat(0xb6ad81),x,.46,0);scene.add(path);
   scene.add(box(3,.025,55,mat(0xa9a27b),side*15,.46,0));
-  for(let i=0;i<22;i++){let z=-30+(i%11)*6,xp=x+side*(i<11?22:-22);if(Math.abs(z)<3)continue;scene.add(tree(xp,z,.7+(i%3)*.15,i+side*100));}
+  // No decorative forest beyond the discovered biomes: trees are now resource-backed.
   for(let i=0;i<7;i++)scene.add(rock(x+side*(14+i%2*3),13+i%3*5,.5+i%2*.25));
   // Cultivation area, river bank, and a resource gathering zone.
-  scene.add(box(6,.08,8,mat(0x866e50),side*22, .49,10));
+  // Cultivated ground is drawn only if real farmers are assigned.
   scene.add(box(2,.05,60,mat(0x8cb7ae),side*7.5,.45,0));
   const flagpole=cylinder(.10,.10,5,wood,side*22,.7+2.5,-12);scene.add(flagpole);
   const flag=box(2,.9,.12,mat(side===-1?colors.openai:colors.gemini),side*22+1,5.05,-12);scene.add(flag);bases.push(base);
@@ -59,9 +59,11 @@ export function initWorld(container,onPerson,onBuilding,onAnimal){
   const side=id==='openai'?-1:1;
   for(const zone of BIOMES){
    const group=new THREE.Group(),bx=side*zone.x,bz=zone.z;
-   const n=zone.id==='forest'?20:zone.id==='frontier'?13:zone.id==='hills'?2:zone.id==='lagoon'?4:0;
+   const n=zone.id==='valley'?9:zone.id==='river'?6:zone.id==='forest'?21:zone.id==='frontier'?15:zone.id==='hills'?2:zone.id==='lagoon'?7:0;
    for(let i=0;i<n;i++){
-    const px=bx+side*Math.sin(i*7.7)*6,pz=bz+Math.cos(i*4.2)*7;
+    const offset=zone.id==='valley'||zone.id==='river'?3.1:6;
+    const px=side*clamp(zone.x+Math.sin(i*7.7)*offset+(zone.id==='valley'?6:0),9,62);
+    const pz=clamp(bz+Math.cos(i*4.2)*6,-32,32);
     if(zone.id==='hills')group.add(rock(px,pz,1.8+i*.3));
     else {const v=tree(px,pz,.63+(i%4)*.13,i+100);v.userData.woodland=true;group.add(v);}
    }
@@ -74,7 +76,49 @@ export function initWorld(container,onPerson,onBuilding,onAnimal){
   }
  }
  const bridge=new THREE.Group();for(let i=0;i<11;i++)bridge.add(box(1.3,.4,4.5,wood,-6.5+i*1.3,.62,0));for(const z of [-2.25,2.25]){for(let i=0;i<5;i++){bridge.add(box(.16,1.65,.18,wood,-6.2+i*3.1,1.65,z));}bridge.add(box(14.2,.16,.2,wood,0,2.40,z));}scene.add(bridge);bridge.visible=false;
- const structures=new THREE.Group(),villagers=new THREE.Group(),animalLayer=new THREE.Group();scene.add(structures,villagers,animalLayer);const structureCache=new Map(),siteInfo=new Map(),animalCache=new Map(),animalInfo=new Map();
+ const structures=new THREE.Group(),villagers=new THREE.Group(),animalLayer=new THREE.Group(),economyLayer=new THREE.Group(),routeLayer=new THREE.Group();
+ scene.add(structures,villagers,animalLayer,economyLayer,routeLayer);
+ const structureCache=new Map(),siteInfo=new Map(),animalCache=new Map(),animalInfo=new Map(),economyCache=new Map();
+ let showWorkRoutes=false;
+ function clearGroup(group){while(group.children.length){const item=group.children[0];group.remove(item);item.traverse(o=>{
+  if(o.geometry&&!o.userData.sharedGeometry)o.geometry.dispose();
+  if(o.material&&!o.material.userData?.sharedMaterial){const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats)m.dispose();}
+ });}}
+ function refreshEconomy(c){
+  const facts=sceneFacts(c);
+  const side=c.side===-1?-1:1;
+  const levels=['food','water','wood','stone'].map(k=>facts.resources[k].level).join(',');
+  const cropWorkers=facts.assignments.farmer||0;
+  const cultivationQuality=Math.round((c.ecology?.soil||88)/10);
+  const signature=levels+'|'+cropWorkers+'|'+cultivationQuality;
+  const old=economyCache.get(c.id);
+  if(old?.signature===signature)return;
+  if(old){economyLayer.remove(old.depot,old.field);}
+  const stockpile=makeResourceDepot(Object.fromEntries(Object.entries(facts.resources).map(([k,v])=>[k,v.level])),c.id);
+  // Aggregate stockpile: exact quantities remain in the HUD.
+  stockpile.position.set(side*22,.54,-14);
+  const field=makeCultivationPatch(c.ecology?.soil||88,cropWorkers);
+  field.position.set(side*22,.53,10);
+  economyLayer.add(stockpile,field);
+  economyCache.set(c.id,{signature,depot:stockpile,field});
+ }
+ function refreshRoutes(state){
+  while(routeLayer.children.length){
+   const old=routeLayer.children[0];routeLayer.remove(old);old.geometry?.dispose();old.material?.dispose();
+  }
+  if(!showWorkRoutes)return;
+  for(const c of state.civilizations){
+   const side=c.side===-1?-1:1;
+   for(const site of sceneWorkSites(c).filter(v=>v.type==='activity'&&v.count>0)){
+    // Dashed visual route reflects a labor assignment, not confirmed deliveries.
+    const start=new THREE.Vector3(side*17.8,.62,2);
+    const end=new THREE.Vector3(site.x,.62,site.z);
+    const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([start,end]),
+     new THREE.LineDashedMaterial({color:c.id==='openai'?0x3be1b5:0xb9a4ff,dashSize:1.0,gapSize:.65,transparent:true,opacity:.72}));
+    line.computeLineDistances();routeLayer.add(line);
+   }
+  }
+ }
  const markerLayer=document.createElement('div');markerLayer.className='scene-label-layer';
  markerLayer.setAttribute('aria-label','Ubicaciones de obras y trabajos visibles');
  container.appendChild(markerLayer);
@@ -122,12 +166,14 @@ export function initWorld(container,onPerson,onBuilding,onAnimal){
    skyLight.intensity=night?1.0:overcast?1.3:1.62;
    rain.visible=wet;cloudGroup.visible=overcast;
    for(const c of state.civilizations){
+    refreshEconomy(c);
     const eco=ensureEcology(c);
     for(const z of eco.zones){
      const group=ecologyVisuals.get(c.id+':'+z.id);
      if(group){
       group.visible=!!z.discovered;
-      const forestDensity=Math.max(0,Math.min(1,z.stock.wood/Math.max(1,z.max.wood)));
+      const visual=visualZone(c,z);
+      const forestDensity=visual.wood;
       const vegetation=group.children.filter(node=>node.userData.woodland);
       vegetation.forEach((node,i)=>node.visible=i/Math.max(1,vegetation.length)<forestDensity);
      }
@@ -162,16 +208,17 @@ export function initWorld(container,onPerson,onBuilding,onAnimal){
    });
    for(const [key,entry] of structureCache)if(!knownStructures.has(key)){structures.remove(entry.model);structureCache.delete(key);siteInfo.delete(key);}
    const present=new Set();
-   for(const c of state.civilizations)for(const p of c.people){present.add(p.id);personInfo.set(p.id,{c,p});const old=entities.get(p.id),role=p.age<16?'child':p.role;
-    if(!old||old.role!==role||old.faction!==c.id){
+   for(const c of state.civilizations)for(const p of c.people){present.add(p.id);personInfo.set(p.id,{c,p});const old=entities.get(p.id),role=p.age<16?'child':p.role,status=p.civicAction||'work';
+    if(!old||old.role!==role||old.faction!==c.id||old.status!==status){
      if(old)villagers.remove(old.model);
      const model=makeCitizen(c.id,p);
      model.position.set(old?.model.position.x??p.x,.53,old?.model.position.z??p.z);
      model.userData.personId=p.id;villagers.add(model);
-     entities.set(p.id,{model,tx:p.x,tz:p.z,next:0,role,faction:c.id,activity:null});
+     entities.set(p.id,{model,tx:p.x,tz:p.z,next:0,role,faction:c.id,status,activity:null});
     }}
    for(const [id,v] of entities){if(!present.has(id)){villagers.remove(v.model);entities.delete(id);personInfo.delete(id);}}
    populateMarkers(state);
+   refreshRoutes(state);
  }
  // Roles and destinations use the real worker allocation and completed buildings.
  function destination(c,p){return citizenActivity(c,p);}
@@ -256,5 +303,8 @@ export function initWorld(container,onPerson,onBuilding,onAnimal){
  function toggleWorkLabels(){
   markersEnabled=!markersEnabled;markerLayer.hidden=!markersEnabled;return markersEnabled;
  }
- return {sync,focusCivilization,zoomBy,toggleWorkLabels,dispose(){disposed=true;ro.disconnect();controls.dispose();rainGeo.dispose();renderer.dispose();markerLayer.remove();container.removeChild(renderer.domElement)}};
+ function toggleRoutes(state){
+  showWorkRoutes=!showWorkRoutes;refreshRoutes(state);return showWorkRoutes;
+ }
+ return {sync,focusCivilization,zoomBy,toggleWorkLabels,toggleRoutes,dispose(){disposed=true;ro.disconnect();controls.dispose();rainGeo.dispose();clearGroup(routeLayer);renderer.dispose();markerLayer.remove();container.removeChild(renderer.domElement)}};
 }
