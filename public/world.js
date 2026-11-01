@@ -2,7 +2,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js';
 import {BIOMES,ensureEcology} from './ecology.js';
 import {ensureFauna} from './fauna.js';
-import {makeCitizen,animateCitizen,makeAnimal,animateAnimal,makeTree,makeBush,makeRock,makeBuilding,makeResourceDepot,makeCultivationPatch} from './visuals.js';
+import {makeCitizen,animateCitizen,makeAnimal,animateAnimal,makeTree,makeBush,makeRock,makeBuilding,makeResourceDepot,makeCultivationPatch,disposeVisualModel} from './visuals.js';
 import {citizenActivity,timeOfDay,workMood,sceneWorkSites,sceneFacts,visualZone} from './visual-state.js';
 const colors={openai:0x28b897,gemini:0x9286eb};
 // Keep autonomous characters inside the walkable terrain during every animation frame.
@@ -99,7 +99,7 @@ export function initWorld(container,onPerson,onBuilding,onAnimal){
   const signature=levels+'|'+cropWorkers+'|'+cultivationQuality;
   const old=economyCache.get(c.id);
   if(old?.signature===signature)return;
-  if(old){economyLayer.remove(old.depot,old.field);}
+  if(old){economyLayer.remove(old.depot,old.field);disposeVisualModel(old.depot);disposeVisualModel(old.field);}
   const stockpile=makeResourceDepot(Object.fromEntries(Object.entries(facts.resources).map(([k,v])=>[k,v.level])),c.id);
   // Aggregate stockpile: exact quantities remain in the HUD.
   stockpile.position.set(side*22,.54,-14);
@@ -195,36 +195,36 @@ export function initWorld(container,onPerson,onBuilding,onAnimal){
     const key=a.id;alive.add(key);animalInfo.set(key,{c,a});
     const before=animalCache.get(key);
     if(!before||before.species!==a.species){
-     if(before)animalLayer.remove(before.model);
+     if(before){animalLayer.remove(before.model);disposeVisualModel(before.model);}
      const model=makeAnimal(a.species,a.id);model.position.set(c.side*Math.abs(a.x),.54,a.z);
      model.userData.animalId=key;animalLayer.add(model);
      animalCache.set(key,{model,species:a.species,phase:(animalCache.size%9)*.61});
     }
    }
-   for(const [key,entry] of animalCache)if(!alive.has(key)){animalLayer.remove(entry.model);animalCache.delete(key);animalInfo.delete(key);}
+   for(const [key,entry] of animalCache)if(!alive.has(key)){animalLayer.remove(entry.model);disposeVisualModel(entry.model);animalCache.delete(key);animalInfo.delete(key);}
    const knownStructures=new Set();
    for(const c of state.civilizations)c.buildings.forEach((b,index)=>{
     const key=c.id+':'+index,signature=b.kind+':'+Math.round((b.progress||0)*100);
     knownStructures.add(key);siteInfo.set(key,{c,b,index});
     const prior=structureCache.get(key);
     if(!prior||prior.signature!==signature){
-     if(prior)structures.remove(prior.model);
+     if(prior){structures.remove(prior.model);disposeVisualModel(prior.model);}
      const model=makeBuilding(b.kind,c.id,b.progress);
      model.position.set(b.x,.53,b.z);model.userData.buildingKey=key;structures.add(model);
      structureCache.set(key,{signature,model});
     }
    });
-   for(const [key,entry] of structureCache)if(!knownStructures.has(key)){structures.remove(entry.model);structureCache.delete(key);siteInfo.delete(key);}
+   for(const [key,entry] of structureCache)if(!knownStructures.has(key)){structures.remove(entry.model);disposeVisualModel(entry.model);structureCache.delete(key);siteInfo.delete(key);}
    const present=new Set();
    for(const c of state.civilizations)for(const p of c.people){present.add(p.id);personInfo.set(p.id,{c,p});const old=entities.get(p.id),role=p.age<16?'child':p.role,status=p.civicAction||'work';
     if(!old||old.role!==role||old.faction!==c.id||old.status!==status){
-     if(old)villagers.remove(old.model);
+     if(old){villagers.remove(old.model);disposeVisualModel(old.model);}
      const model=makeCitizen(c.id,p);
      model.position.set(old?.model.position.x??p.x,.53,old?.model.position.z??p.z);
      model.userData.personId=p.id;villagers.add(model);
      entities.set(p.id,{model,tx:p.x,tz:p.z,next:0,role,faction:c.id,status,activity:null});
     }}
-   for(const [id,v] of entities){if(!present.has(id)){villagers.remove(v.model);entities.delete(id);personInfo.delete(id);}}
+   for(const [id,v] of entities){if(!present.has(id)){villagers.remove(v.model);disposeVisualModel(v.model);entities.delete(id);personInfo.delete(id);}}
    populateMarkers(state);
    refreshRoutes(state);
  }
@@ -314,5 +314,10 @@ export function initWorld(container,onPerson,onBuilding,onAnimal){
  function toggleRoutes(state){
   showWorkRoutes=!showWorkRoutes;refreshRoutes(state);return showWorkRoutes;
  }
- return {sync,focusCivilization,zoomBy,toggleWorkLabels,toggleRoutes,dispose(){disposed=true;ro.disconnect();controls.dispose();rainGeo.dispose();clearGroup(routeLayer);renderer.dispose();markerLayer.remove();container.removeChild(renderer.domElement)}};
+ return {sync,focusCivilization,zoomBy,toggleWorkLabels,toggleRoutes,dispose(){disposed=true;ro.disconnect();controls.dispose();rainGeo.dispose();clearGroup(routeLayer);
+  for(const o of structureCache.values())disposeVisualModel(o.model);
+  for(const o of animalCache.values())disposeVisualModel(o.model);
+  for(const o of entities.values())disposeVisualModel(o.model);
+  for(const o of economyCache.values()){disposeVisualModel(o.depot);disposeVisualModel(o.field);}
+  renderer.dispose();markerLayer.remove();container.removeChild(renderer.domElement)}};
 }
