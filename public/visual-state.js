@@ -32,9 +32,27 @@ export function citizenActivity(c,p){
   return farm?{name:'farmer',x:Math.abs(farm.x),z:farm.z,work:true,source:'farm'}:
    {name:'farmer',x:22,z:10,work:true,source:'cultivation'};
  }
+ if(role==='explorer'){
+  const explorers=(c.people||[]).filter(x=>x.age>=16&&x.health>10&&x.role==='explorer'&&!x.refusesWork&&x.civicAction!=='refuse'&&x.civicAction!=='protest');
+  const index=Math.max(0,explorers.findIndex(x=>x.id===p.id));
+  const animalOrders=(c.lastDecision?.actions||[]).filter(a=>a.type==='animal');
+  if(index<animalOrders.length){
+   const order=animalOrders[index],animal=(c.fauna||[]).find(a=>a.id===order.animalId&&a.health>0);
+   if(animal&&(animal.status!=='wild'||knownZone(c,animal.zone))){
+    return {name:'animal',x:animal.x,z:animal.z,work:true,source:'animal-order',animalId:animal.id,verb:order.verb};
+   }
+  }
+  const next=(c.ecology?.zones||[]).find(z=>!z.discovered);
+  return next?{name:'explorer',x:next.x,z:next.z,work:true,source:'scouting'}:
+   {...center,name:'explorer',source:'fully-explored'};
+ }
  const resource=({water:'water',wood:'wood',stone:'stone'})[role];
  if(resource){
-  const direct=(c.lastDecision?.actions||[]).find(a=>a.type==='harvest'&&a.resource===resource&&stock(knownZone(c,a.zone),resource)>.05);
+  const peers=(c.people||[]).filter(x=>x.age>=16&&x.health>10&&x.role===role&&!x.refusesWork&&x.civicAction!=='refuse'&&x.civicAction!=='protest');
+  const rank=Math.max(0,peers.findIndex(x=>x.id===p.id));
+  const orders=(c.lastDecision?.actions||[]).filter(a=>a.type==='harvest'&&a.resource===resource);
+  const directive=orders[rank];
+  const direct=directive&&stock(knownZone(c,directive.zone),resource)>.05?directive:null;
   const zone=direct?knownZone(c,direct.zone):availableZone(c,resource);
   if(!zone)return {...center,name:role,source:'depleted'};
   if(role==='water'){
@@ -42,11 +60,6 @@ export function citizenActivity(c,p){
    if(well)return {name:'water',x:Math.abs(well.x),z:well.z,work:true,source:'well',zoneId:zone.id};
   }
   return {name:role,x:zone.x,z:zone.z,work:true,source:direct?'ordered':'natural',zoneId:zone.id};
- }
- if(role==='explorer'){
-  const next=(c.ecology?.zones||[]).find(z=>!z.discovered);
-  return next?{name:'explorer',x:next.x,z:next.z,work:true,source:'scouting'}:
-   {...center,name:'explorer',source:'fully-explored'};
  }
  return center;
 }
@@ -73,8 +86,8 @@ export function visualZone(c,zone){
 export function sceneWorkSites(c){
  const side=sideOf(c);
  const builds=(c.buildings||[]).map((b,i)=>({b,i})).filter(({b})=>Number(b.progress)<1);
- const roleLabels={farmer:'Cultivo',water:'Agua',wood:'Tala',stone:'Cantera',explorer:'Exploración'};
- const ico={farmer:'🌾',water:'💧',wood:'🪓',stone:'⛏',explorer:'🧭'};
+ const roleLabels={farmer:'Cultivo',water:'Agua',wood:'Tala',stone:'Cantera',explorer:'Exploración',animal:'Encuentro animal'};
+ const ico={farmer:'🌾',water:'💧',wood:'🪓',stone:'⛏',explorer:'🧭',animal:'🐾'};
  const assignments=new Map();
  for(const p of c.people||[]){
   const job=citizenActivity(c,p);
