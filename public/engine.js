@@ -2,7 +2,7 @@
 import {ensureEcology,environmentDay,environmentSummary,knownStock} from './ecology.js';
 import {ensureSociety,societySummary,socialDay,citizenCouncilDecision,autonomousMigration} from './society.js';
 import {validateActions,prepareActions,executeHarvest,actionSummary} from './actions.js';
-import {ensureFauna,faunaStep,animalSummary} from './fauna.js';
+import {ensureFauna,faunaStep,animalSummary,introduceSectorFauna} from './fauna.js';
 import {constructionSite,settlementCapacity} from './settlement.js';
 export const FACTIONS = [{id:'openai',name:'ChatGPT',color:'#3dd6b5'},{id:'gemini',name:'Gemini',color:'#a49bff'}];
 export const ROLES = ['farmer','water','wood','stone','builder','explorer'];
@@ -110,7 +110,12 @@ function workDay(s,c,fraction=1,finishDay=true){
  const yards=c.buildings.filter(b=>b.kind==='lumberyard'&&b.progress===1).length;
  executeHarvest(c,workers,productive,fraction,(who,message,type)=>record(s,who,message,type));
  faunaStep(s,c,workers,()=>seedRand(s),(who,message,type)=>record(s,who,message,type),fraction);
+ const oldZones=new Set(c.ecology.zones.map(z=>z.id));
  const nature=environmentDay(s,c,workers,productive,{farms,wells,yards},()=>seedRand(s),(who,message,type)=>record(s,who,message,type),fraction);
+ for(const zone of c.ecology.zones)if(!oldZones.has(zone.id)){
+  const newAnimals=introduceSectorFauna(c,zone,s.seed);
+  if(newAnimals.length)record(s,c.id,'La expedición identificó '+newAnimals.length+' animales en '+zone.name+'.','good');
+ }
  for(const key of ['food','water','wood','stone'])r[key]+=nature[key];
  const incomplete=c.buildings.filter(b=>b.progress<1);
  for(const b of incomplete){b.progress=Math.min(1,round(b.progress+workers.builder*.20*fraction/Math.max(1,incomplete.length)));}

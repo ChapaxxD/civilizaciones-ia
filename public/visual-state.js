@@ -1,3 +1,4 @@
+import {sectorId} from './frontier.js';
 /* CIVITAS — read-only visual projection of the physical simulation.
    Never creates food, animals, projects or successful work from AI prose. */
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,Number(v)||0));
@@ -49,8 +50,15 @@ export function citizenActivity(c,p){
   }
   const next=(c.ecology?.zones||[]).find(z=>!z.discovered);
   // After the starter map is explored the frontier continues in the chosen direction.
-  return next?{name:'explorer',x:next.x,z:next.z,work:true,source:'scouting'}:
-   {name:'explorer',x:Math.abs(78+(c.frontier?.q||0)*19)+19,z:(c.frontier?.r||0)*19,work:true,source:'frontier'};
+  if(next)return {name:'explorer',x:next.x,z:next.z,work:true,source:'scouting'};
+  const f=c.frontier||{q:0,r:0,direction:'inland'};
+  const d=f.direction||'inland';
+  let q=(f.q||0)+(d==='inland'?1:0),r=(f.r||0)+(d==='north'?-1:d==='south'?1:0);
+  const ids=new Set((c.ecology?.zones||[]).map(z=>z.id));
+  for(let k=0;k<200&&ids.has(sectorId(q,r));k++){
+   q+=d==='inland'?1:0;r+=d==='north'?-1:d==='south'?1:0;
+  }
+  return {name:'explorer',x:78+q*19,z:r*19,work:true,source:'frontier',direction:d};
  }
  const resource=({water:'water',wood:'wood',stone:'stone'})[role];
  if(resource){

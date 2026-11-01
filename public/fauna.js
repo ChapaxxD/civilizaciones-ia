@@ -157,8 +157,8 @@ export function faunaStep(s,c,workers,rng,log,fraction=1){
    z.stock.food=round(Math.max(0,z.stock.food-food));z.stock.water=round(Math.max(0,z.stock.water-water));
    a.hunger=round(clamp(a.hunger-food*25,0,100));
    a.thirst=round(clamp(a.thirst-water*22,0,100));
-   a.x=round(clamp(a.x+(rng()-.5)*fraction*1.4,10,62));
-   a.z=round(clamp(a.z+(rng()-.5)*fraction*1.4,-32,32));
+   a.x=round(clamp(a.x+(rng()-.5)*fraction*1.4,z.x-7,z.x+7));
+   a.z=round(clamp(a.z+(rng()-.5)*fraction*1.4,z.z-7,z.z+7));
   }else{
    // Captivity consumes real settlement food and water, never conjures feed.
    const food=Math.min(c.resources.food,.26*fraction),water=Math.min(c.resources.water,.33*fraction);
@@ -217,7 +217,7 @@ export function faunaStep(s,c,workers,rng,log,fraction=1){
   }
  }
  // Births require a mature male and female in the same zone, capacity and stochastic conditions.
- if(animals.filter(a=>a.health>0).length<38){
+ if(animals.filter(a=>a.health>0).length<38+Math.max(0,eco.zones.length-6)*3){
   for(const mother of [...active].filter(a=>a.sex==='female'&&a.health>75)){
    const spec=SPECIES[mother.species];
    if(mother.age<spec.maturity||mother.hunger>42||mother.thirst>42)continue;
@@ -226,9 +226,29 @@ export function faunaStep(s,c,workers,rng,log,fraction=1){
    const serial=c.faunaSerial++,id=c.id+'-animal-born-'+serial;
    animals.push({...mother,id,age:0,sex:rng()<.5?'female':'male',health:85,hunger:6,thirst:7,
     fear:mother.fear,trust:mother.trust*.4,injured:false,state:'young',
-    x:clamp(mother.x+(rng()-.5)*1.5,10,62),z:clamp(mother.z+(rng()-.5)*1.5,-32,32),history:[],birthCounter:0});
+    x:clamp(mother.x+(rng()-.5)*1.5,-999999,999999),z:clamp(mother.z+(rng()-.5)*1.5,-999999,999999),history:[],birthCounter:0});
    log(c.id,'Nació una cría de '+spec.label.toLowerCase()+' en '+mother.zone+'.','good');
-   if(animals.filter(a=>a.health>0).length>=38)break;
+   if(animals.filter(a=>a.health>0).length>=38+Math.max(0,eco.zones.length-6)*3)break;
   }
  }
+}
+
+/* New fauna belongs to a discovered sector; no creature is spawned merely
+   because the visual renderer looked at an undiscovered region. */
+export function introduceSectorFauna(c,zone,seed){
+ if(!zone.procedural)return [];
+ const fauna=ensureFauna(c,seed),species={
+  forest:['deer','rabbit','wolf'],hills:['goat'],wetland:['rabbit','deer'],
+  prairie:['goat','rabbit'],badlands:[],valley:['goat','rabbit'],scarce:[]
+ }[zone.kind]||[];
+ const born=[];
+ for(const [i,kind] of species.entries()){
+  if(zone.stock.food<4||zone.stock.water<2)continue;
+  const id=c.id+'-animal-'+zone.id+'-'+kind+'-'+i;
+  if(fauna.some(a=>a.id===id))continue;
+  const a=founder(c,zone,kind,i,seed);
+  a.id=id;a.x=zone.x+(i-1)*2;a.z=zone.z+(i-1)*2;
+  fauna.push(a);born.push(a);
+ }
+ return born;
 }
