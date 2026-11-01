@@ -123,3 +123,17 @@ test('la cámara puede ubicar zonas lejanas mediante coordenadas geográficas re
  assert.equal(activity.source,'frontier');
  assert.ok(activity.x>z.x);
 });
+
+test('el plan de emergencia del motor explora cuando se acaba el suelo libre',()=>{
+ const s=createWorld(211),c=s.civilizations[0];
+ for(let i=0;i<50;i++){
+  const site=constructionSite(c);if(!site)break;
+  c.buildings.push({kind:'house',progress:1,...site});
+ }
+ c.resources.food=200;c.resources.water=200;c.resources.wood=150;c.resources.stone=150;
+ assert.equal(settlementCapacity(c).remainingSites,0);
+ const d=summaryForAI(s,'openai');
+ assert.equal(d.own.settlement.remainingSites,0);
+ const frontier=expandFrontier(s,c,30,noop);
+ assert.ok(frontier);assert.ok(settlementCapacity(c).remainingSites>0);
+});

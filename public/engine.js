@@ -42,8 +42,9 @@ export function defaultDecision(c,s){
  const p=c.people.length, r=c.resources;
  const eco=ensureEcology(c);
  const undiscovered=true; // The procedural frontier has no predefined final region.
+ const needLand=settlementCapacity(c).remainingSites<1;
  const priority=r.water<p*1.7?'water':r.food<p*1.7?'food':
- (undiscovered&&(knownStock(c,'wood')<42||knownStock(c,'stone')<20||knownStock(c,'water')<65))?'explorer':
+ (undiscovered&&(needLand||knownStock(c,'wood')<42||knownStock(c,'stone')<20||knownStock(c,'water')<65))?'explorer':
  r.wood<25?'wood':r.stone<13?'stone':housing(c)<=p+1?'build':'food';
  const build=housing(c)<=p+2?'house':c.buildings.filter(b=>b.kind==='farm').length<Math.ceil(p/7)?'farm':r.water<p*3?'well':c.buildings.filter(b=>b.kind==='lumberyard').length<1?'lumberyard':'farm';
  let stance='isolation';

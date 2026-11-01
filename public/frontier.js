@@ -39,11 +39,11 @@ export function nextSector(c,direction='inland'){
  let q=frontier.q,r=frontier.r;
  const known=new Set((c.ecology?.zones||[]).map(z=>z.id));
  // At least one coordinate changes, even if a known candidate already exists.
- for(let i=0;i<100000;i++){
+ do{
   q+=dq;r+=dr;
-  if(!known.has(sectorId(q,r)))return {q,r,id:sectorId(q,r),direction};
- }
- throw Error('No hay una ruta libre para explorar en la dirección seleccionada.');
+  if(!Number.isSafeInteger(q)||!Number.isSafeInteger(r))throw Error('La coordenada desborda la precisión numérica disponible.');
+ }while(known.has(sectorId(q,r)));
+ return {q,r,id:sectorId(q,r),direction};
 }
 export function generateSector(worldSeed,q,r){
  if(!Number.isSafeInteger(q)||q<0||!Number.isSafeInteger(r))throw Error('Coordenadas inválidas.');
