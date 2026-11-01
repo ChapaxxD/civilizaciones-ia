@@ -268,7 +268,7 @@ export function makeResourceDepot(levels,faction='openai'){
     attach(group,cube(0xb69b6e,xx,.34,zz,.47,.50,.47));
     attach(group,orb(0x84a861,xx,.66,zz,.17,.10,.17,gIco));
    }else{
-    const vessel=piece(new THREE.CylinderGeometry(.20,.23,.55,9),0x658f9f,xx,.38,zz);
+    const vessel=piece(gCylinder,0x658f9f,xx,.38,zz,.20,.55,.20);
     group.add(vessel);attach(group,orb(0x9bc6cc,xx,.67,zz,.18,.04,.18));
    }
   }
@@ -292,4 +292,14 @@ export function makeCultivationPatch(soil=88,workers=0){
  }
  // Only agricultural work brings crops to a visible field; it is not a farm building.
  return g;
+}
+
+/* Dispose of geometry created for an individual model after a visual update.
+   The shared mesh primitives and cached materials must never be disposed here. */
+const sharedGeometry=new Set([gSphere,gIco,gBox,gCylinder]);
+export function disposeVisualModel(model){
+ if(!model)return;
+ model.traverse(o=>{
+  if(o.geometry&&!sharedGeometry.has(o.geometry))o.geometry.dispose();
+ });
 }
