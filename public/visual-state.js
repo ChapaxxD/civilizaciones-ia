@@ -49,8 +49,9 @@ export function citizenActivity(c,p){
    }
   }
   const next=(c.ecology?.zones||[]).find(z=>!z.discovered);
-  // After the starter map is explored the frontier continues in the chosen direction.
-  if(next)return {name:'explorer',x:next.x,z:next.z,work:true,source:'scouting'};
+  // Deliberate survey orders determine where the citizen visibly scouts.
+  const directed=(c.lastDecision?.actions||[]).some(a=>a.type==='survey');
+  if(next&&!directed)return {name:'explorer',x:next.x,z:next.z,work:true,source:'scouting'};
   const f=c.frontier||{q:0,r:0,direction:'inland'};
   const d=f.direction||'inland';
   let q=(f.q||0)+(d==='inland'?1:0),r=(f.r||0)+(d==='north'?-1:d==='south'?1:0);
