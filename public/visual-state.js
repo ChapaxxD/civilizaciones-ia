@@ -116,17 +116,17 @@ export function sceneWorkSites(c){
 export function sceneFacts(c){
  const resources={};
  for(const key of ['food','water','wood','stone'])resources[key]=visualStock(c.resources?.[key]);
- const assignments={},inactive={protest:0,refusal:0,children:0,unable:0,withoutTask:0};
+ const assignments={},inactive={protest:0,refusal:0,children:0,unable:0,withoutTask:0};let fieldWorkers=0;
  for(const p of c.people||[]){
   const job=citizenActivity(c,p);
-  if(workMood(p,job))assignments[job.name]=(assignments[job.name]||0)+1;
+  if(workMood(p,job)){assignments[job.name]=(assignments[job.name]||0)+1;if(job.name==='farmer'&&job.source!=='ordered')fieldWorkers++;}
   else if(p.civicAction==='protest')inactive.protest++;
   else if(p.refusesWork||p.civicAction==='refuse')inactive.refusal++;
   else if(p.age<16||p.role==='child')inactive.children++;
   else if(p.health<=10)inactive.unable++;
   else inactive.withoutTask++;
  }
- return {faction:c.id,population:(c.people||[]).length,assignments,inactive,resources,
+ return {faction:c.id,population:(c.people||[]).length,assignments,fieldWorkers,inactive,resources,
   projects:(c.buildings||[]).filter(b=>Number(b.progress)<1).length,
   regions:(c.ecology?.zones||[]).filter(z=>z.discovered).map(z=>visualZone(c,z)),
   animals:(c.fauna||[]).filter(a=>a.health>0&&(a.status!=='wild'||knownZone(c,a.zone))).length};

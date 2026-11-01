@@ -94,7 +94,7 @@ export function initWorld(container,onPerson,onBuilding,onAnimal){
   const facts=sceneFacts(c);
   const side=c.side===-1?-1:1;
   const levels=['food','water','wood','stone'].map(k=>facts.resources[k].level).join(',');
-  const cropWorkers=facts.assignments.farmer||0;
+  const cropWorkers=facts.fieldWorkers||0;
   const cultivationQuality=Math.round((c.ecology?.soil||88)/10);
   const signature=levels+'|'+cropWorkers+'|'+cultivationQuality;
   const old=economyCache.get(c.id);

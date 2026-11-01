@@ -248,8 +248,10 @@ export function makeResourceDepot(levels,faction='openai'){
   {key:'food',x:1.0,z:-1.2},
   {key:'water',x:3.0,z:-1.2}
  ];
- attach(group,cube(0x857b68,0,.10,0,9,.18,4.6));
- attach(group,cube(0xb29f7d,0,.22,1.9,8.8,.08,.23));
+ if(resourceEntries.every(item=>!Number(levels?.[item.key])))return group;
+ // Natural ground-level stockpiles: no warehouse is rendered unless the
+ // simulation has built its own real 'store' building.
+ attach(group,cube(0x82755d,0,.055,0,8.8,.09,4.35));
  for(const item of resourceEntries){
   const n=Math.max(0,Math.min(6,Number(levels?.[item.key]||0)));
   if(!n)continue;

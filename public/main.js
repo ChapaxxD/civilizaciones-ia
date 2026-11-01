@@ -173,7 +173,7 @@ function render(){
   return '<div class="hud-people"><strong class="'+(c.id==='openai'?'hud-openai':'hud-gemini')+'">'+
    escapeHTML(c.name)+'</strong>'+
    '<span class="hud-detail">Asignados: 🌾 '+(roles.farmer||0)+' · 💧 '+(roles.water||0)+' · ⛏ '+(roles.stone||0)+
-   ' · 🪓 '+(roles.wood||0)+' · 🛠 '+(roles.builder||0)+' · 🧭 '+(roles.explorer||0)+'</span>'+
+   ' · 🪓 '+(roles.wood||0)+' · 🛠 '+(roles.builder||0)+' · 🧭 '+(roles.explorer||0)+' · 🐾 '+(roles.animal||0)+'</span>'+
    '<div class="hud-resources">'+stockLine+'</div>'+
    '<span class="hud-muted">Obras '+facts.projects+' · Sin labor productiva '+inactive+
    (abs.protest?' · Protesta '+abs.protest:'')+
