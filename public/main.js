@@ -2,6 +2,7 @@ import {createWorld,advanceDay,advanceShift,summaryForAI,FACTIONS,housing,BUILDI
 import {initWorld} from './world.js';
 import {captureTurn,completeTurn,projectPortfolio,reportCaption} from './reports.js';
 import {environmentSummary} from './ecology.js';
+import {sceneFacts} from './visual-state.js';
 import {ensureFauna,animalSummary,SPECIES} from './fauna.js';
 import {societySummary} from './society.js';
 import {ACTION_EXAMPLES,validateActions} from './actions.js';
@@ -163,11 +164,20 @@ function render(){
  $('world-phase').textContent=hasContact?'FASE 2 · ENCUENTRO ENTRE CIVILIZACIONES':'FASE 1 · DESARROLLO AISLADO';
  $('weather').textContent='☀ Clima: '+state.weather;
  const activeJobs=state.civilizations.map(c=>{
-  const roles=c.people.reduce((map,p)=>(map[p.role]=(map[p.role]||0)+1,map),{});
-  const active=c.buildings.filter(b=>b.progress<1).length;
+  const facts=sceneFacts(c),roles=facts.assignments,abs=facts.inactive;
+  const reserve=facts.resources,stockLine=[
+   ['🌾','food'],['💧','water'],['🪵','wood'],['🪨','stone']
+  ].map(([emoji,key])=>'<span class="hud-stock" title="'+escapeHTML(reserve[key].label)+
+   '">'+emoji+' '+reserve[key].value.toLocaleString('es-PY')+'</span>').join('');
+  const inactive=abs.protest+abs.refusal+abs.unable+abs.withoutTask+abs.children;
   return '<div class="hud-people"><strong class="'+(c.id==='openai'?'hud-openai':'hud-gemini')+'">'+
-   escapeHTML(c.name)+'</strong><span>🌾 '+(roles.farmer||0)+' · 💧 '+(roles.water||0)+' · ⛏ '+(roles.stone||0)+
-   ' · 🪓 '+(roles.wood||0)+' · 🛠 '+(roles.builder||0)+' · 🧭 '+(roles.explorer||0)+'</span><span>Obras activas: '+active+'</span></div>';
+   escapeHTML(c.name)+'</strong>'+
+   '<span class="hud-detail">Asignados: 🌾 '+(roles.farmer||0)+' · 💧 '+(roles.water||0)+' · ⛏ '+(roles.stone||0)+
+   ' · 🪓 '+(roles.wood||0)+' · 🛠 '+(roles.builder||0)+' · 🧭 '+(roles.explorer||0)+'</span>'+
+   '<div class="hud-resources">'+stockLine+'</div>'+
+   '<span class="hud-muted">Obras '+facts.projects+' · Sin labor productiva '+inactive+
+   (abs.protest?' · Protesta '+abs.protest:'')+
+   (abs.refusal?' · Rechazo '+abs.refusal:'')+'</span></div>';
  }).join('');
  $('scene-observer').innerHTML=activeJobs;
  $('mode-badge').textContent=state.mode==='api'?'MODELOS REALES · API':state.mode==='manual'?'CONSULTA MANUAL · SIN API':'DEMOSTRACIÓN · REGLAS';
@@ -399,6 +409,10 @@ try{view=initWorld($('scene'),inspectPerson,inspectBuilding,inspectAnimal);docum
  $('camera-worksites').addEventListener('click',()=>{
   const enabled=view?.toggleWorkLabels();
   $('camera-worksites').textContent=enabled?'Obras y tareas ✓':'Obras y tareas';
+ });
+ $('camera-routes').addEventListener('click',()=>{
+  const enabled=view?.toggleRoutes(state);
+  $('camera-routes').textContent=enabled?'Rutas asignadas ✓':'Rutas asignadas';
  });
 }catch(err){console.error(err);toast('No fue posible cargar el escenario 3D: '+err.message)}
 render();
