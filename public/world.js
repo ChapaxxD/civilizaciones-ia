@@ -84,10 +84,29 @@ export function initWorld(container,onPerson,onBuilding,onAnimal){
 
  // Generate visible terrain only after the actual engine discovers a sector.
  // The preview can extend in either direction without a fixed visual border.
- function makeDiscoveredSector(zone,side){
+ function makeDiscoveredSector(zone,side,c){
   const g=new THREE.Group(),x=side*Math.abs(zone.x),z=zone.z;
   const earth={forest:0x456c4e,hills:0x7c8d7d,wetland:0x6f9c81,prairie:0x86aa75,badlands:0xb19b78,valley:0x7fa070,scarce:0x9b8e7a}[zone.kind]||0x78a07b;
   g.add(box(19,1.12,19,mat(earth),x,-.17,z));
+  // A newly discovered sector is reachable along natural land. Draw a
+  // narrow connector to the closest already-known region, never a road
+  // or bridge claimed to have been constructed by citizens.
+  const previous=(c.ecology?.zones||[]).filter(other=>other.discovered&&other.id!==zone.id);
+  previous.sort((a,b)=>Math.hypot(a.x-zone.x,a.z-zone.z)-Math.hypot(b.x-zone.x,b.z-zone.z));
+  const near=previous[0];
+  if(near){
+   const nx=side*Math.abs(near.x),nz=near.z;
+   const dx=x-nx,dz=z-nz;
+   const trail=mat(earth);
+   if(Math.abs(dx)>1){
+    const centerX=(x+nx)/2;
+    g.add(box(Math.abs(dx)+4,.12,4.5,trail,centerX,.44,nz));
+   }
+   if(Math.abs(dz)>1){
+    const centerZ=(z+nz)/2;
+    g.add(box(4.5,.12,Math.abs(dz)+4,trail,x,.44,centerZ));
+   }
+  }
   const cover=box(18.9,.11,18.9,mat(earth),x,.46,z);g.add(cover);
   // Resource models are backed by stocks. Nothing grows on unknown sectors.
   const vegetation=zone.max.wood>0?Math.min(19,Math.max(0,Math.ceil(zone.max.wood/16))):0;
@@ -208,7 +227,7 @@ export function initWorld(container,onPerson,onBuilding,onAnimal){
     for(const z of eco.zones){
      let group=ecologyVisuals.get(c.id+':'+z.id);
      if(!group&&z.procedural&&z.discovered){
-      group=makeDiscoveredSector(z,c.side);
+      group=makeDiscoveredSector(z,c.side,c);
       ecologyVisuals.set(c.id+':'+z.id,group);scene.add(group);
      }
      if(group){
