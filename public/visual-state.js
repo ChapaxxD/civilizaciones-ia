@@ -1,83 +1,122 @@
-/* Visual-only interpretation of the physical game state.
-   Pure functions: safe to test without WebGL or changing the simulation. */
+/* CIVITAS — read-only visual projection of the physical simulation.
+   Never creates food, animals, projects or successful work from AI prose. */
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,Number(v)||0));
+const sideOf=c=>c.side===-1||c.id==='openai'?-1:1;
+const stock=(zone,key)=>Math.max(0,Number(zone?.stock?.[key]||0));
 export function constructionStage(progress){
- const value=clamp(progress,0,1);
- if(value>=1)return 'complete';
- if(value<.26)return 'foundation';
- if(value<.56)return 'frame';
- if(value<.82)return 'shell';
- return 'finishing';
+ const v=clamp(progress,0,1);
+ return v>=1?'complete':v<.26?'foundation':v<.56?'frame':v<.82?'shell':'finishing';
 }
-export function progressPercent(progress){return Math.round(clamp(progress,0,1)*100);}
-export function knownZone(c,name){return c.ecology?.zones?.find(z=>z.id===name&&z.discovered)||null;}
+export const progressPercent=progress=>Math.round(clamp(progress,0,1)*100);
+export function knownZone(c,id){return c.ecology?.zones?.find(z=>z.id===id&&z.discovered)||null;}
+export function availableZone(c,key){
+ return (c.ecology?.zones||[]).find(z=>z.discovered&&stock(z,key)>.05)||null;
+}
 export function citizenActivity(c,p){
- if(p.civicAction==='protest')return {name:'protest',x:21,z:-12,work:false};
- if(p.civicAction==='refuse'||p.refusesWork)return {name:'rest',x:17,z:6,work:false};
- if(p.age<16||p.role==='child')return {name:'rest',x:18,z:2,work:false};
- const building=c.buildings?.find(b=>b.progress<1);
- const known=(name)=>knownZone(c,name);
- const action=(c.lastDecision?.actions||[]).find(a=>a.type==='harvest'&&
-  ((p.role==='farmer'&&a.resource==='food')||(p.role==='water'&&a.resource==='water')||
-   (p.role==='wood'&&a.resource==='wood')||(p.role==='stone'&&a.resource==='stone'))&&known(a.zone));
- const coords=action&&known(action.zone);
- if(coords)return {name:p.role,x:coords.x,z:coords.z,work:true,source:'ordered'};
- if(p.role==='builder')return building?{name:'builder',x:Math.abs(building.x||19),z:building.z||0,work:true}:{name:'builder',x:19,z:0,work:false};
- if(p.role==='farmer'){
-  const farm=c.buildings?.find(b=>b.kind==='farm'&&b.progress===1);
-  return farm?{name:'farmer',x:Math.abs(farm.x||22),z:farm.z||10,work:true}:{name:'farmer',x:22,z:10,work:true};
+ const side=sideOf(c);
+ const center={name:'rest',x:18,z:3,work:false,source:'none'};
+ if(p.civicAction==='protest')return {name:'protest',x:21,z:-12,work:false,source:'civic'};
+ if(p.civicAction==='refuse'||p.refusesWork)return {...center,source:'refusal'};
+ if(p.age<16||p.role==='child'||p.health<=10)return {...center,source:'unable'};
+ const role=p.role;
+ if(role==='builder'){
+  const projects=(c.buildings||[]).filter(b=>Number(b.progress)<1);
+  if(!projects.length)return {...center,name:'builder',source:'no-project'};
+  const builders=(c.people||[]).filter(x=>x.age>=16&&x.health>10&&x.role==='builder'&&!x.refusesWork&&x.civicAction!=='refuse'&&x.civicAction!=='protest');
+  const index=Math.max(0,builders.findIndex(x=>x.id===p.id));
+  const b=projects[index%projects.length];
+  return {name:'builder',x:Math.abs(b.x),z:b.z,work:true,source:'construction'};
  }
- if(p.role==='water'){
-  const well=c.buildings?.find(b=>b.kind==='well'&&b.progress===1);
-  return well?{name:'water',x:Math.abs(well.x||15),z:well.z||0,work:true}:{name:'water',x:9,z:-12,work:true};
+ if(role==='farmer'){
+  const farm=(c.buildings||[]).find(b=>b.kind==='farm'&&b.progress>=1);
+  return farm?{name:'farmer',x:Math.abs(farm.x),z:farm.z,work:true,source:'farm'}:
+   {name:'farmer',x:22,z:10,work:true,source:'cultivation'};
  }
- if(p.role==='wood')return known('forest')?{name:'wood',x:42,z:-19,work:true}:{name:'wood',x:31,z:-20,work:true};
- if(p.role==='stone')return known('hills')?{name:'stone',x:53,z:20,work:true}:{name:'stone',x:25,z:17,work:true};
- if(p.role==='explorer'){
-  const undiscovered=c.ecology?.zones?.find(z=>!z.discovered);
-  return undiscovered?{name:'explorer',x:undiscovered.x,z:undiscovered.z,work:true}:{name:'explorer',x:58,z:-14,work:true};
+ const resource=({water:'water',wood:'wood',stone:'stone'})[role];
+ if(resource){
+  const direct=(c.lastDecision?.actions||[]).find(a=>a.type==='harvest'&&a.resource===resource&&stock(knownZone(c,a.zone),resource)>.05);
+  const zone=direct?knownZone(c,direct.zone):availableZone(c,resource);
+  if(!zone)return {...center,name:role,source:'depleted'};
+  if(role==='water'){
+   const well=(c.buildings||[]).find(b=>b.kind==='well'&&b.progress>=1);
+   if(well)return {name:'water',x:Math.abs(well.x),z:well.z,work:true,source:'well',zoneId:zone.id};
+  }
+  return {name:role,x:zone.x,z:zone.z,work:true,source:direct?'ordered':'natural',zoneId:zone.id};
  }
- return {name:'rest',x:18,z:0,work:false};
+ if(role==='explorer'){
+  const next=(c.ecology?.zones||[]).find(z=>!z.discovered);
+  return next?{name:'explorer',x:next.x,z:next.z,work:true,source:'scouting'}:
+   {...center,name:'explorer',source:'fully-explored'};
+ }
+ return center;
+}
+export function workMood(p,activity){
+ return !!activity.work&&Number(p.health)>10&&!p.refusesWork&&p.civicAction!=='protest'&&p.civicAction!=='refuse';
 }
 export function timeOfDay(state){
- const hour=Number(state.hour??0);
- if(hour>=18||hour<6)return 'night';
- if(hour<12)return 'morning';
- return 'afternoon';
+ const h=Number(state.hour||0);return h>=18||h<6?'night':h<12?'morning':'afternoon';
 }
-export function workMood(person,activity){
- return activity.work&&person.health>15&&person.hunger<95&&person.thirst<95;
+export function visualStock(value){
+ const n=Math.max(0,Number(value)||0);
+ return {value:Math.round(n*10)/10,level:n<.05?0:Math.min(6,Math.max(1,Math.ceil(n/22))),
+  label:n<.05?'Agotado':n<12?'Muy bajo':n<35?'Bajo':n<100?'Medio':'Abundante'};
 }
-export function animalWorldTypes(){
- // Decorative wildlife: does not imply simulated animal entities, reproduction or taming.
- return {forest:['wolf','deer','rabbit'],frontier:['wolf','goat','deer'],lagoon:['goat','rabbit']};
+export function visualZone(c,zone){
+ const discovered=!!zone?.discovered;
+ const max=zone?.max||{};
+ const ratio=key=>clamp(stock(zone,key)/Math.max(.1,Number(max[key]||0)),0,1);
+ return {id:zone.id,name:zone.name,discovered,
+  x:sideOf(c)*Math.abs(zone.x),z:zone.z,
+  wood:ratio('wood'),water:ratio('water'),food:ratio('food'),stone:ratio('stone'),
+  stocks:{wood:stock(zone,'wood'),water:stock(zone,'water'),food:stock(zone,'food'),stone:stock(zone,'stone')}};
 }
-
-/* Labels follow concrete physical work assignments; they never infer executed
-   actions from free-form AI narrative. Coordinates match Three.js world space. */
 export function sceneWorkSites(c){
- const side=c.id==='openai'?-1:1;
- const buildings=(c.buildings||[]).map((b,i)=>({b,i})).filter(x=>(x.b.progress||0)<1);
- const roleLabels={farmer:'Cultivo',water:'Agua',wood:'Tala',stone:'Cantera',explorer:'Exploración',builder:'Obra'};
- const icon={farmer:'🌾',water:'💧',wood:'🪓',stone:'⛏',explorer:'🧭',builder:'🛠'};
- const workers=new Map();
+ const side=sideOf(c);
+ const builds=(c.buildings||[]).map((b,i)=>({b,i})).filter(({b})=>Number(b.progress)<1);
+ const roleLabels={farmer:'Cultivo',water:'Agua',wood:'Tala',stone:'Cantera',explorer:'Exploración'};
+ const ico={farmer:'🌾',water:'💧',wood:'🪓',stone:'⛏',explorer:'🧭'};
+ const assignments=new Map();
  for(const p of c.people||[]){
   const job=citizenActivity(c,p);
-  if(!job.work||!roleLabels[job.name]||!workMood(p,job))continue;
-  const key=[job.name,Math.round(job.x),Math.round(job.z)].join('|');
-  if(!workers.has(key))workers.set(key,{name:job.name,x:side*Math.abs(job.x),z:job.z,count:0});
-  workers.get(key).count++;
+  if(!workMood(p,job)||!roleLabels[job.name]&&!['builder'].includes(job.name))continue;
+  const x=side*Math.abs(job.x),z=job.z,key=[job.name,Math.round(x),Math.round(z)].join('|');
+  if(!assignments.has(key))assignments.set(key,{name:job.name,x,z,count:0,source:job.source});
+  assignments.get(key).count++;
  }
- const out=buildings.slice(0,6).map(({b,i})=>{
-  const count=[...workers.values()].filter(v=>v.name==='builder'&&Math.hypot(v.x-b.x,v.z-b.z)<4).reduce((s,v)=>s+v.count,0);
+ const out=builds.slice(0,12).map(({b,i})=>{
+  const n=[...assignments.values()].filter(job=>job.name==='builder'&&Math.hypot(job.x-b.x,job.z-b.z)<3).reduce((sum,j)=>sum+j.count,0);
   const names={farm:'Granja',well:'Pozo',house:'Vivienda',lumberyard:'Aserradero',watchtower:'Torre',store:'Depósito'};
-  return {id:c.id+':build:'+i,type:'building',index:i,x:b.x,z:b.z,y:5.3,
-   text:(names[b.kind]||'Obra')+' '+Math.round((b.progress||0)*100)+'%',
-   detail:count+' constructor(es)',count};
+  return {id:c.id+':build:'+i,type:'building',index:i,x:b.x,z:b.z,y:5.4,
+   text:(names[b.kind]||'Obra')+' '+progressPercent(b.progress)+'%',detail:n+' constructor(es) asignados',count:n};
  });
- for(const job of [...workers.values()].filter(v=>v.count>0&&v.name!=='builder').sort((a,b)=>b.count-a.count).slice(0,3)){
-  out.push({id:c.id+':'+job.name+':'+job.z,type:'activity',x:job.x,z:job.z,y:3.7,
-   text:icon[job.name]+' '+roleLabels[job.name],detail:job.count+' trabajando',count:job.count});
+ for(const j of [...assignments.values()].filter(j=>j.name!=='builder').sort((a,b)=>b.count-a.count).slice(0,5)){
+  out.push({id:c.id+':'+j.name+':'+j.x+':'+j.z,type:'activity',x:j.x,z:j.z,y:3.8,
+   text:ico[j.name]+' '+roleLabels[j.name],detail:j.count+' asignados',count:j.count});
  }
  return out;
+}
+export function sceneFacts(c){
+ const resources={};
+ for(const key of ['food','water','wood','stone'])resources[key]=visualStock(c.resources?.[key]);
+ const assignments={},inactive={protest:0,refusal:0,children:0,unable:0,withoutTask:0};
+ for(const p of c.people||[]){
+  const job=citizenActivity(c,p);
+  if(workMood(p,job))assignments[job.name]=(assignments[job.name]||0)+1;
+  else if(p.civicAction==='protest')inactive.protest++;
+  else if(p.refusesWork||p.civicAction==='refuse')inactive.refusal++;
+  else if(p.age<16||p.role==='child')inactive.children++;
+  else if(p.health<=10)inactive.unable++;
+  else inactive.withoutTask++;
+ }
+ return {faction:c.id,population:(c.people||[]).length,assignments,inactive,resources,
+  projects:(c.buildings||[]).filter(b=>Number(b.progress)<1).length,
+  regions:(c.ecology?.zones||[]).filter(z=>z.discovered).map(z=>visualZone(c,z)),
+  animals:(c.fauna||[]).filter(a=>a.health>0&&(a.status!=='wild'||knownZone(c,a.zone))).length};
+}
+// A representative journey is an assignment route, not an assertion that
+// a shipment has been physically produced or delivered.
+export function citizenRoute(c,p){
+ const activity=citizenActivity(c,p),side=sideOf(c);
+ return {activity,origin:{x:side*17.8,z:2},destination:{x:side*Math.abs(activity.x),z:activity.z},
+  active:workMood(p,activity)};
 }
