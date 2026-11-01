@@ -28,6 +28,11 @@ export function citizenActivity(c,p){
   return {name:'builder',x:Math.abs(b.x),z:b.z,work:true,source:'construction'};
  }
  if(role==='farmer'){
+  const peers=(c.people||[]).filter(x=>x.age>=16&&x.health>10&&x.role==='farmer'&&!x.refusesWork&&x.civicAction!=='refuse'&&x.civicAction!=='protest');
+  const rank=Math.max(0,peers.findIndex(x=>x.id===p.id));
+  const orders=(c.lastDecision?.actions||[]).filter(a=>a.type==='harvest'&&a.resource==='food');
+  const directive=orders[rank],orderedZone=directive&&knownZone(c,directive.zone);
+  if(orderedZone&&stock(orderedZone,'food')>.05)return {name:'farmer',x:orderedZone.x,z:orderedZone.z,work:true,source:'ordered',zoneId:orderedZone.id};
   const farm=(c.buildings||[]).find(b=>b.kind==='farm'&&b.progress>=1);
   return farm?{name:'farmer',x:Math.abs(farm.x),z:farm.z,work:true,source:'farm'}:
    {name:'farmer',x:22,z:10,work:true,source:'cultivation'};
@@ -104,7 +109,7 @@ export function sceneWorkSites(c){
  });
  for(const j of [...assignments.values()].filter(j=>j.name!=='builder').sort((a,b)=>b.count-a.count).slice(0,5)){
   out.push({id:c.id+':'+j.name+':'+j.x+':'+j.z,type:'activity',x:j.x,z:j.z,y:3.8,
-   text:ico[j.name]+' '+roleLabels[j.name],detail:j.count+' asignados',count:j.count});
+   text:ico[j.name]+' '+(j.name==='farmer'&&j.source==='ordered'?'Recolección silvestre':roleLabels[j.name]),detail:j.count+' asignados',count:j.count});
  }
  return out;
 }
