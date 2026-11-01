@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createWorld,advanceShift} from '../public/engine.js';
-import {constructionStage,progressPercent,citizenActivity,timeOfDay,animalWorldTypes,sceneWorkSites} from '../public/visual-state.js';
+import {constructionStage,progressPercent,citizenActivity,timeOfDay,sceneWorkSites,visualStock,visualZone,sceneFacts,citizenRoute} from '../public/visual-state.js';
 
 test('las etapas visuales corresponden al avance físico, sin inventar edificios',()=>{
  assert.equal(constructionStage(0),'foundation');
@@ -25,7 +25,7 @@ test('un trabajador de agua utiliza un pozo completado y no uno sin terminar',()
  const c=createWorld(110).civilizations[0],worker=c.people[0];
  worker.role='water';
  c.buildings.push({kind:'well',progress:.6,x:-18,z:8});
- assert.equal(citizenActivity(c,worker).x,9);
+ assert.equal(citizenActivity(c,worker).x,19);
  c.buildings.at(-1).progress=1;
  assert.equal(citizenActivity(c,worker).x,18);
  assert.equal(citizenActivity(c,worker).z,8);
@@ -60,11 +60,12 @@ test('las fases del día reflejan las horas simuladas y no alteran el juego',()=
  assert.equal(timeOfDay({...s,hour:18}),'night');
  assert.equal(JSON.stringify(s),before);
 });
-test('los animales gráficos no alteran el motor ecológico',()=>{
+test('la vista de fauna cuenta solo individuos vivos conocidos, sin cambiar el juego',()=>{
  const s=createWorld(),before=JSON.stringify(s);
- const mapping=animalWorldTypes();
- assert.ok(mapping.forest.includes('wolf'));
- assert.ok(mapping.frontier.includes('goat'));
+ const facts=sceneFacts(s.civilizations[0]);
+ const expected=s.civilizations[0].fauna.filter(a=>a.health>0&&
+  (a.status!=='wild'||s.civilizations[0].ecology.zones.some(z=>z.id===a.zone&&z.discovered))).length;
+ assert.equal(facts.animals,expected);
  assert.equal(JSON.stringify(s),before);
 });
 test('partida del día 5 conserva recursos, progreso y fecha al activar capa visual',()=>{
@@ -108,4 +109,79 @@ test('los marcadores físicos respetan el lado geográfico de cada pueblo',()=>{
  const east=sceneWorkSites(s.civilizations[1]).filter(x=>x.type==='activity');
  assert.ok(west.every(x=>x.x<0));
  assert.ok(east.every(x=>x.x>0));
+});
+
+test('si una fuente se agota, el trabajador no simula una extracción imposible',()=>{
+ const s=createWorld(502),c=s.civilizations[0],p=c.people[0];p.role='stone';
+ for(const z of c.ecology.zones)z.stock.stone=0;
+ const d=citizenActivity(c,p),facts=sceneFacts(c);
+ assert.equal(d.work,false);assert.equal(d.source,'depleted');
+ assert.equal(facts.assignments.stone||0,0);
+ assert.ok(facts.inactive.withoutTask>=1);
+});
+test('una fuente se elige conforme al mismo orden de reservas que usa el motor',()=>{
+ const c=createWorld(503).civilizations[0],p=c.people[0];p.role='wood';
+ assert.equal(citizenActivity(c,p).source,'natural');
+ assert.equal(citizenActivity(c,p).zoneId,'valley');
+ c.ecology.zones.find(z=>z.id==='valley').stock.wood=0;
+ assert.equal(citizenActivity(c,p).zoneId,'river');
+ c.ecology.zones.find(z=>z.id==='forest').discovered=true;
+ c.ecology.zones.find(z=>z.id==='river').stock.wood=0;
+ assert.equal(citizenActivity(c,p).zoneId,'forest');
+});
+test('el mapa no representa una extracción dirigida si no queda materia disponible',()=>{
+ const c=createWorld(504).civilizations[0],p=c.people[0];p.role='wood';
+ c.lastDecision={actions:[{type:'harvest',resource:'wood',zone:'river'}]};
+ c.ecology.zones.find(z=>z.id==='river').stock.wood=0;
+ assert.equal(citizenActivity(c,p).source,'natural');
+ assert.equal(citizenActivity(c,p).zoneId,'valley');
+});
+test('los recursos se convierten a bandas visuales sin modificar las cantidades',()=>{
+ assert.deepEqual(visualStock(0),{value:0,level:0,label:'Agotado'});
+ assert.equal(visualStock(10).level,1);
+ assert.equal(visualStock(100).level,5);
+ assert.equal(visualStock(200).level,6);
+ const c=createWorld(505).civilizations[0],before=JSON.stringify(c);
+ const facts=sceneFacts(c);
+ assert.equal(facts.resources.food.value,c.resources.food);
+ assert.equal(facts.resources.water.value,c.resources.water);
+ assert.equal(JSON.stringify(c),before);
+});
+test('la vegetación y la cantera reflejan proporciones reales de sus zonas conocidas',()=>{
+ const c=createWorld(506).civilizations[0],z=c.ecology.zones[0];
+ z.stock.wood=0;z.stock.stone=z.max.stone*.5;
+ const visual=visualZone(c,z);
+ assert.equal(visual.wood,0);
+ assert.equal(visual.stone,.5);
+ assert.equal(visual.x,-Math.abs(z.x));
+});
+test('dos obras abiertas reparten constructores y las rutas corresponden a los sitios reales',()=>{
+ const c=createWorld(507).civilizations[0];
+ c.buildings.push({kind:'house',progress:.3,x:-17,z:0});
+ c.buildings.push({kind:'well',progress:.4,x:-25,z:8});
+ c.people[0].role='builder';c.people[1].role='builder';
+ const a=citizenRoute(c,c.people[0]),b=citizenRoute(c,c.people[1]);
+ assert.equal(a.active,true);assert.equal(b.active,true);
+ assert.equal(a.destination.x,-17);assert.equal(b.destination.x,-25);
+ assert.equal(a.origin.x,-17.8);
+});
+test('protestas, negativa, menores y ausencia de obra no se contabilizan como producción',()=>{
+ const c=createWorld(508).civilizations[0];const p=c.people[0];
+ p.role='builder';
+ assert.equal(citizenActivity(c,p).work,false);
+ p.role='farmer';p.civicAction='protest';
+ assert.equal(citizenActivity(c,p).work,false);
+ p.civicAction='refuse';
+ assert.equal(citizenActivity(c,p).work,false);
+ p.civicAction='work';p.role='child';
+ assert.equal(citizenActivity(c,p).work,false);
+});
+test('la proyección visual completa no modifica ninguna población ni guardado antiguo',()=>{
+ const s=createWorld(509),c=s.civilizations[0];
+ delete c.fauna;delete c.lastTurnReport;
+ const before=JSON.stringify(s);
+ for(const civil of s.civilizations){
+  sceneFacts(civil);for(const p of civil.people)citizenRoute(civil,p);
+ }
+ assert.equal(JSON.stringify(s),before);
 });
