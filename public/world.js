@@ -47,7 +47,7 @@ export function initWorld(container,onPerson,onBuilding,onAnimal){
   const path=box(49,.03,2.1,mat(0xb6ad81),x,.46,0);scene.add(path);
   scene.add(box(3,.025,55,mat(0xa9a27b),side*15,.46,0));
   // No decorative forest beyond the discovered biomes: trees are now resource-backed.
-  for(let i=0;i<7;i++)scene.add(rock(x+side*(14+i%2*3),13+i%3*5,.5+i%2*.25));
+  // All extractable rock outcrops belong to a specific ecosystem zone below.
   // Cultivation area, river bank, and a resource gathering zone.
   // Cultivated ground is drawn only if real farmers are assigned.
   scene.add(box(2,.05,60,mat(0x8cb7ae),side*7.5,.45,0));
@@ -64,10 +64,16 @@ export function initWorld(container,onPerson,onBuilding,onAnimal){
     const offset=zone.id==='valley'||zone.id==='river'?3.1:6;
     const px=side*clamp(zone.x+Math.sin(i*7.7)*offset+(zone.id==='valley'?6:0),9,62);
     const pz=clamp(bz+Math.cos(i*4.2)*6,-32,32);
-    if(zone.id==='hills')group.add(rock(px,pz,1.8+i*.3));
+    if(zone.id==='hills'){const stoneMesh=rock(px,pz,1.5+i*.3);stoneMesh.userData.mineral=true;group.add(stoneMesh);}
     else {const v=tree(px,pz,.63+(i%4)*.13,i+100);v.userData.woodland=true;group.add(v);}
    }
-   if(zone.id==='hills')for(let i=0;i<14;i++)group.add(rock(bx+side*Math.sin(i*2.9)*8,bz+Math.cos(i*3.3)*8,1+(i%3)*.38));
+   const ores=zone.id==='hills'?16:zone.id==='frontier'?8:zone.id==='valley'?4:zone.id==='river'?3:2;
+   for(let i=0;i<ores;i++){
+    const rx=side*clamp(zone.x+Math.sin(i*2.9)*Math.min(5.5,zone.id==='valley'?4:8),10,61);
+    const rz=clamp(zone.z+Math.cos(i*3.3)*5,-32,32);
+    const stoneMesh=rock(rx,rz,zone.id==='hills'?1.2+i%3*.30:.45+(i%3)*.23);
+    stoneMesh.userData.mineral=true;group.add(stoneMesh);
+   }
    if(zone.id==='lagoon'){
     group.add(box(12,.07,11,mat(0x50a4ad),bx,.51,bz));
     for(let i=0;i<7;i++)group.add(makeBush(bx-5+i*1.7,bz-4+(i%3),i));
@@ -176,6 +182,8 @@ export function initWorld(container,onPerson,onBuilding,onAnimal){
       const forestDensity=visual.wood;
       const vegetation=group.children.filter(node=>node.userData.woodland);
       vegetation.forEach((node,i)=>node.visible=i/Math.max(1,vegetation.length)<forestDensity);
+      const mineral=group.children.filter(node=>node.userData.mineral);
+      mineral.forEach((node,i)=>node.visible=i/Math.max(1,mineral.length)<visual.stone);
      }
     }
    }

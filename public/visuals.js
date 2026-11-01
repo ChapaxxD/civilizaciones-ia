@@ -88,6 +88,16 @@ export function makeCitizen(faction,p){
   orb(0x283c40,-.105,2.112,.305,.023,.031,.015),orb(0x283c40,.105,2.112,.305,.023,.031,.015),
   orb(skin,0,1.94,.29,.105,.11,.14));
  const badge=orb(accent,0,1.44,.30,.14,.11,.055);g.add(badge);
+ if(p.civicAction==='protest'){
+  // A raised placard appears only for an actual individual in protest.
+  attach(g,column(0x987a55,-.61,2.29,-.08,.065,1.55),
+   cube(0xe0c3a0,-.61,3.05,-.08,.83,.58,.13),
+   cube(0xbf635d,-.61,3.12,.001,.60,.13,.025));
+ }
+ if(p.refusesWork||p.civicAction==='refuse'){
+  // This is a refusal, not an ordinary working citizen.
+  attach(g,orb(0xd6a56d,0,2.55,0,.23,.08,.20));
+ }
  const leftLeg=limb(boots,-.20,.92,0,.20,.75,'leg',true),rightLeg=limb(boots,.20,.92,0,.20,.75,'leg',true);
  const leftArm=limb(outfit,-.52,1.72,0,.18,.65,'arm'),rightArm=limb(outfit,.52,1.72,0,.18,.65,'arm');
  attach(g,leftLeg,rightLeg,leftArm,rightArm);
