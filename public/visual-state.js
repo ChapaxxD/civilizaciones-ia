@@ -39,6 +39,7 @@ export function citizenActivity(c,p){
    {name:'farmer',x:22,z:10,work:true,source:'cultivation'};
  }
  if(role==='explorer'){
+  if(c.policy?.priority!=='explorer'&&!(c.lastDecision?.actions||[]).some(a=>a.type==='survey'))return {...center,name:'explorer',source:'not-assigned-to-scouting'};
   const explorers=(c.people||[]).filter(x=>x.age>=16&&x.health>10&&x.role==='explorer'&&!x.refusesWork&&x.civicAction!=='refuse'&&x.civicAction!=='protest');
   const index=Math.max(0,explorers.findIndex(x=>x.id===p.id));
   const animalOrders=(c.lastDecision?.actions||[]).filter(a=>a.type==='animal');

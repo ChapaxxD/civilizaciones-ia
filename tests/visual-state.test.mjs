@@ -31,7 +31,7 @@ test('un trabajador de agua utiliza un pozo completado y no uno sin terminar',()
  assert.equal(citizenActivity(c,worker).z,8);
 });
 test('explorar sigue el siguiente bioma desconocido y recolectar requiere lugar descubierto',()=>{
- const c=createWorld(119).civilizations[0],p=c.people[0];p.role='explorer';
+ const c=createWorld(119).civilizations[0],p=c.people[0];p.role='explorer';c.policy.priority='explorer';
  const first=citizenActivity(c,p);
  assert.equal(first.x,42);
  c.ecology.zones.find(z=>z.id==='forest').discovered=true;

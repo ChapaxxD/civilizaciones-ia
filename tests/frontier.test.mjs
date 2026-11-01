@@ -117,7 +117,7 @@ test('el primer avance conserva la partida inicial y su información privada',()
 test('la cámara puede ubicar zonas lejanas mediante coordenadas geográficas reales',()=>{
  const s=createWorld(201),c=s.civilizations[0],z=expandFrontier(s,c,30,noop);
  assert.ok(visualZone(c,z).x<-63);
- const p=c.people[0];p.role='explorer';
+ const p=c.people[0];p.role='explorer';c.policy.priority='explorer';
  c.lastDecision={actions:[{type:'survey',direction:'inland'}]};
  const activity=citizenActivity(c,p);
  assert.equal(activity.source,'frontier');
@@ -136,4 +136,12 @@ test('el plan de emergencia del motor explora cuando se acaba el suelo libre',()
  assert.equal(d.own.settlement.remainingSites,0);
  const frontier=expandFrontier(s,c,30,noop);
  assert.ok(frontier);assert.ok(settlementCapacity(c).remainingSites>0);
+});
+
+test('ningún gobierno descubre frontera procedimental sin decidir explorar',()=>{
+ const s=createWorld(212);s.mode='manual';
+ const c=s.civilizations[0];
+ for(let i=0;i<24;i++)advanceShift(s,{openai:policy([], 'farmer'),gemini:policy([], 'farmer')},'manual');
+ assert.equal(c.frontier.discoveries,0);
+ assert.equal(c.frontier.progress,0);
 });

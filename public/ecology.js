@@ -37,7 +37,8 @@ export function environmentDay(s,c,workers,productive,infra,random,log,fraction=
    z.stock[key]=rnd(Math.min(z.max[key],z.stock[key]+regen*fraction));
   }
  }
- const scouting=workers.explorer*(c.policy.priority==='explorer'?1.5:.72)*productive*(storm?.45:1);
+ const orderedExplore=c.policy?.priority==='explorer'||(c.policy?.actions||[]).some(a=>a.type==='survey');
+ const scouting=orderedExplore?workers.explorer*1.5*productive*(storm?.45:1):0;
  eco.search=rnd(eco.search+scouting*fraction);
  // Region discoveries are earned by workers, never appear merely because
  // a scripted calendar day has arrived.
