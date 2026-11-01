@@ -226,3 +226,58 @@ export function makeBuilding(kind,faction,progress=1){
  }
  return g;
 }
+
+/* Changes in these models come directly from resource quantities and active
+   farmer allocations. A pile represents a BAND, not an individual item. */
+export function makeResourceDepot(levels,faction='openai'){
+ const group=new THREE.Group();
+ const accent=faction==='openai'?0x3cc3a5:0xa99bef;
+ const resourceEntries=[
+  {key:'wood',x:-3.0,z:-1.2},
+  {key:'stone',x:-1.0,z:-1.2},
+  {key:'food',x:1.0,z:-1.2},
+  {key:'water',x:3.0,z:-1.2}
+ ];
+ attach(group,cube(0x857b68,0,.10,0,9,.18,4.6));
+ attach(group,cube(0xb29f7d,0,.22,1.9,8.8,.08,.23));
+ for(const item of resourceEntries){
+  const n=Math.max(0,Math.min(6,Number(levels?.[item.key]||0)));
+  if(!n)continue;
+  const x=item.x,z=item.z;
+  for(let i=0;i<n;i++){
+   const xx=x+(i%2)*.50-.25,zz=z+Math.floor(i/2)*.65,level=i===0?.26:.28;
+   if(item.key==='wood'){
+    const log=piece(new THREE.CylinderGeometry(.18,.18,1.2,8),0x9f784b,xx,level,zz);
+    log.rotation.z=Math.PI/2;group.add(log);
+    attach(group,orb(0xb9966a,xx,level+.04,zz,.11,.15,.12));
+   }else if(item.key==='stone'){
+    attach(group,orb(i%2?0x87908d:0xa4aaa0,xx,level+.04,zz,.33,.28,.33,gIco));
+   }else if(item.key==='food'){
+    attach(group,cube(0xb69b6e,xx,.34,zz,.47,.50,.47));
+    attach(group,orb(0x84a861,xx,.66,zz,.17,.10,.17,gIco));
+   }else{
+    const vessel=piece(new THREE.CylinderGeometry(.20,.23,.55,9),0x658f9f,xx,.38,zz);
+    group.add(vessel);attach(group,orb(0x9bc6cc,xx,.67,zz,.18,.04,.18));
+   }
+  }
+ }
+ for(let i=0;i<4;i++)attach(group,cube(accent,-3+i*2,.35,2.17,.37,.14,.12));
+ return group;
+}
+export function makeCultivationPatch(soil=88,workers=0){
+ const g=new THREE.Group(),quality=Math.max(.08,Math.min(1,soil/100)),count=Math.max(0,Math.min(7,workers));
+ if(!count)return g;
+ attach(g,cube(0x6b523b,0,.06,0,8.0,.11,8.0));
+ for(let row=0;row<4;row++){
+  const x=-2.7+row*1.8;
+  attach(g,cube(0x856346,x,.17,0,1.25,.17,7.3));
+  for(let i=0;i<Math.ceil(count*1.5);i++){
+   const z=-3.0+i*.73;
+   const plant=orb(quality<.35?0xb8a363:0x589564,x,.33+quality*.35,z,.18,.20+quality*.20,.15,gIco);
+   g.add(plant);
+   if(quality>.65)attach(g,orb(0xb4ba74,x,.52+quality*.35,z,.085,.09,.10));
+  }
+ }
+ // Only agricultural work brings crops to a visible field; it is not a farm building.
+ return g;
+}
