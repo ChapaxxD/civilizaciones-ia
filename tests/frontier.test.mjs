@@ -145,3 +145,21 @@ test('ningún gobierno descubre frontera procedimental sin decidir explorar',()=
  assert.equal(c.frontier.discoveries,0);
  assert.equal(c.frontier.progress,0);
 });
+
+test('las decisiones opuestas de exploración generan geografías diferentes en 20 días completos',()=>{
+ const s=createWorld(218);s.mode='manual';
+ s.contactDay=1000; // El contacto es independiente de esta prueba de expansión.
+ for(let turn=0;turn<80;turn++){
+  advanceShift(s,{openai:policy([{type:'survey',direction:'north'}]),
+    gemini:policy([{type:'survey',direction:'south'}])},'manual');
+ }
+ const [a,b]=s.civilizations;
+ const aNew=a.ecology.zones.filter(z=>z.procedural),bNew=b.ecology.zones.filter(z=>z.procedural);
+ assert.ok(aNew.length>=1);
+ assert.ok(bNew.length>=1);
+ assert.ok(aNew.every(z=>z.z<0));
+ assert.ok(bNew.every(z=>z.z>0));
+ assert.ok(aNew.every(z=>z.renew.stone===0));
+ assert.ok(s.day===20);
+ assert.equal(s.hour,0);
+});
