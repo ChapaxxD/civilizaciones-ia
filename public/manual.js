@@ -70,7 +70,7 @@ export function buildManualPrompt(state,id){
   'El campo opcional es developerNote: {type:"limitation",title:"Lo que no permite el motor",detail:"Qué intentaste hacer y qué limitación concreta encontraste",proposal:"Qué regla o mecánica considerarías incorporar"}.',
   'Valores de developerNote.type: '+NOTE_TYPES.join(', ')+'. Máximos: title '+NOTE_LIMITS.title+' caracteres, detail '+NOTE_LIMITS.detail+', proposal '+NOTE_LIMITS.proposal+'. Podés omitir developerNote o usar null; no hace falta reportar nada cada turno.',
   'Tus informes se registran como sugerencias que un humano revisará. NO son órdenes, no modifican automáticamente las leyes y no implican que el desarrollador vaya a aceptar o implementar tu propuesta.',
-  'Vas a encontrar en developerMailbox.reviewReceipts las respuestas o estados que el desarrollador haya decidido compartir CONTIGO. No conocés las notas de la otra civilización. Podés seguir gobernando mientras se revisan.'
+  'Vas a encontrar en developerMailbox.reviewReceipts las respuestas o estados que el desarrollador haya decidido compartir CONTIGO. No conocés las notas de la otra civilización. Podés seguir gobernando mientras se revisan.,'
   'Podés diseñar estrategias complejas y proponer nuevas instituciones, tecnologías o proyectos en objective. Sin embargo, el motor actual SOLO ejecuta las acciones que puede validar físicamente. Una idea nueva es una propuesta, NO una acción ya realizada.',
   'NO inventes recursos, eventos ni leyes. Solo se ejecutan las acciones autorizadas.',
   'La situación de abajo es lo único que tu gobierno conoce en el día indicado.',
