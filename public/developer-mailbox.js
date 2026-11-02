@@ -3,7 +3,7 @@
    Nothing in it can alter physics, costs, citizen decisions or model prompts
    other than the originating government's own review receipt. */
 export const NOTE_TYPES=['limitation','bug','improvement','question'];
-export const NOTE_STATUS=['pending','reviewing','considering','declined'];
+export const NOTE_STATUS=['pending','reviewing','considering','implemented','declined'];
 export const NOTE_LIMITS={title:100,detail:850,proposal:650,reply:650};
 const validText=(value,key,required)=>{
  if(value===undefined||value===null||value===''){

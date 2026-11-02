@@ -159,7 +159,7 @@ for(const button of document.querySelectorAll('[data-weekly]')){
 }
 
 const developerTypeNames={limitation:'Limitación',bug:'Posible fallo',improvement:'Mejora',question:'Consulta'};
-const developerStatusNames={pending:'Nueva',reviewing:'En revisión',considering:'Para estudiar',declined:'Descartada'};
+const developerStatusNames={pending:'Nueva',reviewing:'En revisión',considering:'Para estudiar',implemented:'Implementada',declined:'Descartada'};
 function renderDeveloperMailbox(){
  const all=ensureMailbox(state),stats=mailboxSummary(state);
  $('developer-count').textContent=stats.total+' propuesta'+(stats.total===1?'':'s')+' · '+stats.pending+' nueva'+(stats.pending===1?'':'s');

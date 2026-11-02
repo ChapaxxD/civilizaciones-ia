@@ -125,7 +125,7 @@ export function actionSummary(c){
  return {allowedTypes:TYPES,maxPerTurn:4,knownZones:ensureEcology(c).zones.filter(z=>z.discovered).map(z=>z.id),
  examples:ACTION_EXAMPLES.filter(a=>a.type!=='harvest'||ensureEcology(c).zones.find(z=>z.id===a.zone)?.discovered),
  workOn:{type:'work_on',field:'buildingId',usesAlreadyReservedMaterials:true,requiresBuilder:true,
-  activeBuildings:c.buildings.map((b,i)=>({buildingId:i+1,kind:b.kind,progressPercent:Math.round(Math.min(1,b.progress)*100)})).filter((b)=>b.progressPercent<100)},
+  activeBuildings:c.buildings.map((b,i)=>({buildingId:i+1,kind:b.kind,progressPercent:Math.round(Math.min(1,b.progress)*100)})).filter((b)=>c.buildings[b.buildingId-1].progress<1)},
  bridge:{action:{type:'bridge'},cost:{wood:8,stone:3},requiresBuilder:true},
  survey:{directions:DIRECTIONS,frontier:ensureFrontier(c).direction},canConstructInDiscoveredZones:true,extendedZoneIds:true,
  ration:{min:0.5,max:1},animalVerbs:ANIMAL_VERBS,animalActionRequiresExplorer:true,workRequiresAvailableCitizens:true,resourceCostsAreReal:true};
