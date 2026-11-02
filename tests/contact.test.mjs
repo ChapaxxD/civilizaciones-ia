@@ -94,3 +94,19 @@ test('antes del puente no se transmiten amenazas ni recursos privados del otro g
  const info=summaryForAI(s,'gemini');
  assert.equal(info.other,null);assert.deepEqual(info.dialogue,[]);
 });
+
+test('se transmiten los 1200 caracteres completos tras el puente, sin recortes',()=>{
+ const s=createWorld(138);s.mode='manual';
+ const msg='MENSAJE DIPLOMÁTICO: '+'x'.repeat(1180);
+ assert.equal(msg.length,1200);
+ for(let i=0;i<2;i++)advanceShift(s,{
+  openai:decision(i===0?[{type:'bridge'}]:[]),
+  gemini:decision([], 'farmer')
+ },'manual');
+ assert.equal(hasContact(s),true);
+ advanceShift(s,{openai:decision([], 'farmer',msg),gemini:decision([], 'farmer')},'manual');
+ const first=dialogueSummary(s).find(m=>m.from==='openai');
+ assert.equal(first.text,msg);
+ assert.equal(s.civilizations[0].lastDecision.message,msg);
+ assert.equal(summaryForAI(s,'gemini').dialogue.find(m=>m.from==='openai').text,msg);
+});

@@ -19,3 +19,6 @@ jobs:
       - run: node --check public/frontier.js
       - run: node --check public/settlement.js
       - run: node --check public/main.js
+      - run: node --check public/contact.js
+      - run: node --check public/manual.js
+      - run: node --check netlify/functions/decide.mjs

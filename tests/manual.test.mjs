@@ -51,3 +51,20 @@ test('después del contacto solo se conoce el mensaje y solicitudes públicas de
  assert.ok(obj.other!==null);assert.equal(obj.other.resources,undefined);
  assert.ok(prompt.includes('"lastPublicAidRequest"'));
 });
+
+test('ChatGPT y Gemini conocen el mismo límite explícito para mensajes largos',()=>{
+ const s=createWorld(135);
+ for(const id of ['openai','gemini']){
+  const prompt=buildManualPrompt(s,id);
+  assert.match(prompt,/LÍMITE ESTRICTO de message: máximo 1200 caracteres/);
+  assert.equal(summaryForAI(s,id).messageCharacterLimit,1200);
+ }
+});
+test('el editor manual acepta exactamente 1200 caracteres y rechaza el exceso sin truncar',()=>{
+ const d={...sample,message:'A'.repeat(1200)};
+ const normalized=validateManualDecision(d);
+ assert.equal(normalized.message.length,1200);
+ assert.equal(normalized.message,d.message);
+ assert.throws(()=>validateManualDecision({...d,message:'B'.repeat(1201)}),/supera el máximo de 1200 caracteres/);
+ assert.throws(()=>parseManualJSON(JSON.stringify({...d,message:'C'.repeat(1201)})),/supera el máximo/);
+});
