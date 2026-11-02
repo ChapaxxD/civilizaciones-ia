@@ -97,7 +97,8 @@ test('antes del puente no se transmiten amenazas ni recursos privados del otro g
 
 test('se transmiten los 1200 caracteres completos tras el puente, sin recortes',()=>{
  const s=createWorld(138);s.mode='manual';
- const msg='MENSAJE DIPLOMÁTICO: '+'x'.repeat(1180);
+ const prefix='MENSAJE DIPLOMÁTICO: ';
+ const msg=prefix+'x'.repeat(1200-prefix.length);
  assert.equal(msg.length,1200);
  for(let i=0;i<2;i++)advanceShift(s,{
   openai:decision(i===0?[{type:'bridge'}]:[]),
