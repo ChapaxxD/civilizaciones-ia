@@ -195,3 +195,8 @@ El motor físico no depende del medio que entregue una decisión. En modo manual
 - Cada gobierno recibe en su JSON información pública del puente y mensajes realmente emitidos, pero no datos privados del otro pueblo antes del contacto.
 - Las partidas anteriores a la actualización que ya estaban en contacto (día 21 o posterior) mantienen ese vínculo; las que todavía estaban aisladas no sufrirán un contacto por calendario.
 - Nueva opción rápida **+ Construir puente** en el editor manual. La decisión sigue siendo de la IA (o del usuario si decide ayudar a probarlo).
+
+## Mensajes diplomáticos extensos y límite explícito
+- El campo público `message` admite **1200 caracteres**, incluyendo espacios y signos (en lugar de 230). El nuevo límite se comunica a los dos gobernantes en los prompts manuales, en las instrucciones API y en `messageCharacterLimit` del JSON de turno.
+- Las dos áreas de texto son más grandes y tienen un contador accesible en tiempo real. Si una respuesta manual supera 1200, se rechaza con una explicación: **no se trunca silenciosamente**.
+- El motor y el historial de mensajes almacenan hasta 1200 caracteres y el proxy API amplió el presupuesto de respuesta para permitir mensajes diplomáticos más desarrollados. Una partida `version:2` anterior sigue siendo válida.

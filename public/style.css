@@ -200,3 +200,10 @@
 .contact-note{font-size:11px;line-height:1.6;color:#9bb9bb;margin:11px 0 0}
 .bridge-order{border:1px solid #65b7a3!important;color:#d8faef!important;background:#205347!important}
 @media(max-width:700px){.contact-panel{padding:15px}.contact-message{max-width:100%}}
+
+/* Diplomatic messages: enlarged editor and clear, accessible character budget. */
+.message-length{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:4px 0 12px;color:#9eb8bb;font-size:10px}
+.message-length output{font-size:11px;color:#c2e3dc;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.message-length output.message-limit-near{color:#f0cd80}
+.message-length output.message-limit-over{color:#f18d8d}
+textarea[id^="manual-message-"]{min-height:92px;resize:vertical;line-height:1.55}

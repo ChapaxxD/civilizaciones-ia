@@ -1,5 +1,7 @@
 /* Bridge lifecycle is driven by real construction rather than a fixed day. */
 export const BRIDGE_COST={wood:8,stone:3};
+// UTF-16 code units, matching <textarea maxlength> and String.length.
+export const MESSAGE_LIMIT=1200;
 const round=n=>Math.round(n*100)/100;
 export function ensureBridge(s){
  if(s.bridge)return s.bridge;
@@ -44,7 +46,7 @@ export function recordMessages(s,log){
  for(const c of s.civilizations){
   const txt=String(c.policy?.message||'').trim();
   if(!txt||!c.people.length)continue;
-  const msg={id:'m'+s.eventId,from:c.id,fromName:c.name,day:s.day,hour:s.hour||0,text:txt.slice(0,230)};
+  const msg={id:'m'+s.eventId,from:c.id,fromName:c.name,day:s.day,hour:s.hour||0,text:txt.slice(0,MESSAGE_LIMIT)};
   s.messages.push(msg);
   log(c.id,c.name+' comunicó: «'+msg.text+'»','message');
  }

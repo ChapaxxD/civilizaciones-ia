@@ -10,7 +10,7 @@ import {availableWeeks,weekBounds,buildWeeklyReport,weeklyMarkdown,archiveComple
 import {OPTIONS,LABELS,parseManualJSON,validateManualDecision,pendingManual,manualNeeded,buildManualPrompt,continuation} from './manual.js';
 import {frontierStatus} from './frontier.js';
 import {settlementCapacity} from './settlement.js';
-import {ensureBridge,hasContact,bridgeSummary,dialogueSummary} from './contact.js';
+import {ensureBridge,hasContact,bridgeSummary,dialogueSummary,MESSAGE_LIMIT} from './contact.js';
 const $=id=>document.getElementById(id);
 // Visible only on Netlify's PR preview aliases; never in production.
 const previewDeploy=/^deploy-preview-\d+--/.test(window.location.hostname);
@@ -242,8 +242,16 @@ $('real-mode').addEventListener('click',()=>{const pin=$('access-pin').value.tri
 const manualIDs=['openai','gemini'];
 const fieldOpts=[['priority','Prioridad'],['build','Construcción'],['stance','Relación exterior'],['civicPolicy','Política social']];
 const numOpts=[['requestFood','Pedir alimentos'],['requestWater','Pedir agua'],['donateFood','Donar alimentos'],['donateWater','Donar agua'],['offerFood','Ofrecer alimentos'],['offerWood','Ofrecer madera']];
+function updateMessageCount(id){
+ const field=$('manual-message-'+id),counter=$('manual-message-count-'+id);
+ const n=field.value.length;counter.textContent=n+' / '+MESSAGE_LIMIT;
+ counter.classList.toggle('message-limit-near',n>=MESSAGE_LIMIT*.9);
+ counter.classList.toggle('message-limit-over',n>MESSAGE_LIMIT);
+}
 function createManualFields(){
  for(const id of manualIDs){
+  $('manual-message-'+id).addEventListener('input',()=>updateMessageCount(id));
+  updateMessageCount(id);
   const parent=$('manual-fields-'+id);
   for(const [key,label] of fieldOpts){
    const root=document.createElement('div'),lab=document.createElement('label'),sel=document.createElement('select');
@@ -318,6 +326,7 @@ function fillManualFields(id,d){
  $('manual-actions-'+id).value=d.actions?.length?JSON.stringify(d.actions,null,2):'';
  $('manual-reason-'+id).value=d.reason||'';
  $('manual-message-'+id).value=d.message||'';
+ updateMessageCount(id);
  $('manual-objective-'+id).value=d.objective||'';
 }
 function readManualFields(id){
@@ -389,7 +398,7 @@ $('manual-execute').addEventListener('click',()=>{
   advanceShift(state,{...pending.decisions},'manual');
   completeTurn(state,before,'manual');archiveCompletedWeek(state);
   state.manual={day:state.day+1,hour:Number(state.hour||0),decisions:{}};
-  for(const id of manualIDs){$('manual-raw-'+id).value='';$('manual-reason-'+id).value='';$('manual-message-'+id).value='';$('manual-objective-'+id).value='';$('manual-actions-'+id).value='';
+  for(const id of manualIDs){$('manual-raw-'+id).value='';$('manual-reason-'+id).value='';$('manual-message-'+id).value='';updateMessageCount(id);$('manual-objective-'+id).value='';$('manual-actions-'+id).value='';
    for(const [key] of fieldOpts)$('manual-'+id+'-'+key).value='';
    for(const [key] of numOpts)$('manual-'+id+'-'+key).value='0';
   }

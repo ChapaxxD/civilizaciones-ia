@@ -3,6 +3,7 @@
 import {summaryForAI,continuePolicy} from './engine.js';
 import {societySummary} from './society.js';
 import {validateActions} from './actions.js';
+import {MESSAGE_LIMIT} from './contact.js';
 export const OPTIONS={
  priority:['farmer','water','wood','stone','builder','explorer','build'],
  build:['farm','house','well','lumberyard','store','watchtower'],
@@ -28,8 +29,10 @@ export function validateManualDecision(obj){
  for(const key of ['priority','build','stance'])if(!OPTIONS[key].includes(obj[key]))throw Error('La opción '+key+' falta o no es válida.');
  if(obj.civicPolicy!==undefined&&!OPTIONS.civicPolicy.includes(obj.civicPolicy))throw Error('civicPolicy no es válido.');
  if(typeof obj.reason!=='string'||!obj.reason.trim())throw Error('Falta explicar la decisión en reason.');
+ if(obj.message!==undefined&&typeof obj.message!=='string')throw Error('El campo message debe ser texto.');
+ if((obj.message||'').length>MESSAGE_LIMIT)throw Error('El mensaje supera el máximo de '+MESSAGE_LIMIT+' caracteres ('+obj.message.length+'). Pedile a la IA que lo reduzca; no se cortará automáticamente.');
  const d={actions:validateActions(obj.actions),priority:obj.priority,build:obj.build,stance:obj.stance,civicPolicy:obj.civicPolicy||'none',reason:obj.reason.trim().slice(0,230),objective:String(obj.objective||'').slice(0,480),
-   message:String(obj.message||'').slice(0,230),acceptAid:obj.acceptAid!==false};
+   message:String(obj.message||''),acceptAid:obj.acceptAid!==false};
  for(const k of ['offerFood','offerWood','requestFood','requestWater','donateFood','donateWater']){
   const n=qty(obj[k]??0);
   if(n===null)throw Error(k+' debe ser un entero de 0 a 25.');
@@ -71,6 +74,7 @@ export function buildManualPrompt(state,id){
   'Construcciones pueden elegir zona conocida: {type:"construct",kind:"house",zone:"exp-1-p0"}; no existe máximo global fijo de edificios, pero se necesita suelo libre y materiales.',
   'Si deseás encontrar a la otra comunidad pronto, podés ordenar {type:"bridge"}; requiere 8 unidades de madera y 3 de piedra, y trabajadores constructores. Un pequeño puente puede completarse en 2 turnos de 6 horas. No es obligatorio construirlo.',
   'Antes de terminar el puente no podés conocer ni enviar mensajes a la otra civilización. Una vez construido, podés escribir libremente en message para iniciar una conversación; las palabras que elijas serán las que realmente aparezcan en el registro.',
+  'LÍMITE ESTRICTO de message: máximo '+MESSAGE_LIMIT+' caracteres, incluyendo espacios y signos. No superes ese tamaño. Podés escribir párrafos y mensajes diplomáticos completos dentro de ese máximo. Si querés decir más, repartilo en varios turnos. El simulador rechaza mensajes demasiado largos en lugar de recortarlos.',
   'Podés agregar hasta CUATRO acciones combinables en actions: [{type:"construct",kind:"farm"},{type:"survey"},{type:"harvest",resource:"water",zone:"river"},{type:"ration",food:0.8,water:0.9}].',
   'También podés elegir una acción con animales: {type:"animal",animalId:"ID_VISTO_EN_own.fauna.individuals",verb:"observe"}. Verbos: observe,feed,help,tend,hunt,capture,release,scare.',
   'Los animales son individuos persistentes: ayuda y captura pueden fallar, el lobo puede herir, caza puede fallar, confianza y miedo importan. No hay domesticación automática. Solo podés intervenir sobre animales conocidos y necesitás exploradores libres.',
@@ -78,7 +82,7 @@ export function buildManualPrompt(state,id){
   'Solo usá una zona listada como conocida en own.actionOptions.knownZones. Los planes complejos pueden requerir varios turnos y las acciones pueden fracasar.',
   'IMPORTANTE: respondé ÚNICAMENTE un objeto JSON, sin texto ni comentarios adicionales.',
   'Campos obligatorios: priority ('+OPTIONS.priority.join(',')+'), build ('+OPTIONS.build.join(',')+'), stance ('+OPTIONS.stance.join(',')+'), reason (explicación breve en español).',
-  'Campos opcionales: actions (lista de hasta 4 órdenes físicas válidas), objective (plan de largo plazo en texto libre, máximo 480 caracteres; no crea mecánicas nuevas), civicPolicy ('+OPTIONS.civicPolicy.join(',')+'), offerFood,offerWood,requestFood,requestWater,donateFood,donateWater (cada uno entero 0..25), acceptAid (boolean), message (mensaje público breve).',
+  'Campos opcionales: actions (lista de hasta 4 órdenes físicas válidas), objective (plan de largo plazo en texto libre, máximo 480 caracteres; no crea mecánicas nuevas), civicPolicy ('+OPTIONS.civicPolicy.join(',')+'), offerFood,offerWood,requestFood,requestWater,donateFood,donateWater (cada uno entero 0..25), acceptAid (boolean), message (mensaje público de hasta '+MESSAGE_LIMIT+' caracteres).',
   'Un pedido humanitario no obliga al otro gobernante. Una donación no exige intercambio.',
   'Si tu consejo ciudadano reemplazó tu gobierno, ya no tomás decisiones por ese pueblo.',
   '',
