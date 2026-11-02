@@ -76,3 +76,65 @@ test('validación manual conserva secuencia de operaciones, sin alterar los tipo
  const d=validateManualDecision({...decision(ACTION_EXAMPLES)});
  assert.deepEqual(d.actions,ACTION_EXAMPLES);
 });
+
+test('un constructor aporta avances pequeños a tres granjas sin perderlos por redondeo',()=>{
+ const s=createWorld(750);s.mode='manual';const c=s.civilizations[0];
+ for(let i=0;i<3;i++)c.buildings.push({kind:'farm',progress:.15,x:-25-i*5,z:9});
+ const before=c.buildings.slice(-3).map(b=>b.progress);
+ advanceShift(s,{openai:decision([], 'farmer'),gemini:decision([], 'farmer')},'manual');
+ const after=c.buildings.slice(-3).map(b=>b.progress);
+ assert.equal(after.length,3);
+ for(let i=0;i<3;i++)assert.ok(after[i]>before[i]&&after[i]<.20,
+  'Cada granja debe sumar avance físico inferior a cinco puntos porcentuales');
+});
+test('work_on selecciona una granja existente, sin construir ni volver a cobrar recursos',()=>{
+ const s=createWorld(751);s.mode='manual';const c=s.civilizations[0];
+ for(let i=0;i<3;i++)c.buildings.push({kind:'farm',progress:.15,x:-22-i*5,z:12});
+ const before=c.buildings.length,buildings=c.buildings.slice(-3).map(b=>b.progress);
+ const d=decision([{type:'work_on',buildingId:4}],'builder');
+ advanceShift(s,{openai:d,gemini:decision()},'manual');
+ assert.equal(c.buildings.length,before);
+ assert.equal(c.focusProjectId,4);
+ assert.ok(c.buildings[3].progress>buildings[1]);
+ assert.equal(c.buildings[2].progress,buildings[0]);
+ assert.equal(c.buildings[4].progress,buildings[2]);
+ assert.ok(s.events.some(e=>e.who==='openai'&&e.text.includes('obra #4')));
+ assert.equal(summaryForAI(s,'openai').own.buildings[3].prioritized,true);
+ assert.equal(summaryForAI(s,'openai').own.buildings[3].buildingId,4);
+ assert.ok(!s.events.some(e=>e.who==='openai'&&e.text.includes('Se reservaron los materiales')));
+});
+test('un trabajo prioritario no bloquea proyectos futuros y no cobra materiales al terminar',()=>{
+ const s=createWorld(752);s.mode='manual';const c=s.civilizations[0];
+ c.buildings.push({kind:'well',progress:.98,x:-30,z:5});
+ const n=c.buildings.length;
+ advanceShift(s,{openai:decision([{type:'work_on',buildingId:n}],'builder'),gemini:decision()},'manual');
+ assert.equal(c.buildings.length,n);
+ assert.equal(c.buildings.at(-1).progress,1);
+ assert.equal(summaryForAI(s,'openai').own.buildings.at(-1).complete,true);
+ advanceShift(s,{openai:decision([], 'builder'),gemini:decision()},'manual');
+ assert.equal(c.focusProjectId,null);
+});
+test('no se puede priorizar un proyecto inexistente, terminado o un identificador inválido',()=>{
+ assert.throws(()=>validateActions([{type:'work_on',buildingId:0}]),/entero positivo/);
+ assert.throws(()=>validateActions([{type:'work_on',buildingId:1.5}]),/entero positivo/);
+ assert.throws(()=>validateActions([{type:'work_on',buildingId:'3'}]),/entero positivo/);
+ const s=createWorld(753);s.mode='manual';const c=s.civilizations[0];
+ const before=c.buildings.length;
+ advanceShift(s,{openai:decision([{type:'work_on',buildingId:1},{type:'work_on',buildingId:400}],'builder'),gemini:decision()},'manual');
+ assert.equal(c.focusProjectId,null);
+ assert.equal(c.buildings.length,before);
+ assert.ok(s.events.some(e=>e.text.includes('no existe o ya está terminada')));
+});
+test('la primera propuesta puede ejecutarse desde una partida antigua sin migrar edificios',()=>{
+ const s=createWorld(754);s.day=12;s.hour=6;s.mode='manual';const c=s.civilizations[0];
+ delete c.focusProjectId;
+ c.buildings.push({kind:'farm',progress:.4,x:-29,z:6});
+ const prior=JSON.parse(JSON.stringify(c.buildings));
+ const options=summaryForAI(s,'openai').own.actionOptions;
+ assert.ok(options.allowedTypes.includes('work_on'));
+ assert.equal(options.workOn.activeBuildings[0].buildingId,c.buildings.length);
+ assert.equal(summaryForAI(s,'openai').own.buildings.at(-1).progressPercent,40);
+ advanceShift(s,{openai:decision([{type:'work_on',buildingId:c.buildings.length}],'builder'),gemini:decision()},'manual');
+ assert.equal(c.buildings.length,prior.length);
+ assert.ok(c.buildings.at(-1).progress>.4);
+});
