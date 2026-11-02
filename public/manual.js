@@ -4,6 +4,7 @@ import {summaryForAI,continuePolicy} from './engine.js';
 import {societySummary} from './society.js';
 import {validateActions} from './actions.js';
 import {MESSAGE_LIMIT} from './contact.js';
+import {validateDeveloperNote,NOTE_TYPES,NOTE_LIMITS} from './developer-mailbox.js';
 export const OPTIONS={
  priority:['farmer','water','wood','stone','builder','explorer','build'],
  build:['farm','house','well','lumberyard','store','watchtower'],
@@ -31,7 +32,8 @@ export function validateManualDecision(obj){
  if(typeof obj.reason!=='string'||!obj.reason.trim())throw Error('Falta explicar la decisión en reason.');
  if(obj.message!==undefined&&typeof obj.message!=='string')throw Error('El campo message debe ser texto.');
  if((obj.message||'').length>MESSAGE_LIMIT)throw Error('El mensaje supera el máximo de '+MESSAGE_LIMIT+' caracteres ('+obj.message.length+'). Pedile a la IA que lo reduzca; no se cortará automáticamente.');
- const d={actions:validateActions(obj.actions),priority:obj.priority,build:obj.build,stance:obj.stance,civicPolicy:obj.civicPolicy||'none',reason:obj.reason.trim().slice(0,230),objective:String(obj.objective||'').slice(0,480),
+ const developerNote=validateDeveloperNote(obj.developerNote);
+ const d={actions:validateActions(obj.actions),developerNote,priority:obj.priority,build:obj.build,stance:obj.stance,civicPolicy:obj.civicPolicy||'none',reason:obj.reason.trim().slice(0,230),objective:String(obj.objective||'').slice(0,480),
    message:String(obj.message||''),acceptAid:obj.acceptAid!==false};
  for(const k of ['offerFood','offerWood','requestFood','requestWater','donateFood','donateWater']){
   const n=qty(obj[k]??0);
@@ -64,6 +66,11 @@ export function buildManualPrompt(state,id){
   'Este es un experimento de simulación, no una historia con resultados escritos.',
   'Actuá como gobernante: tu objetivo, tus valores y tus prioridades quedan a tu criterio.',
   'Tus habitantes tienen autonomía; pueden desobedecerte, protestar y reemplazar tu gobierno.',
+  'BUZÓN DEL DESARROLLADOR: podés enviar libremente una nota si detectás una limitación real del motor, un fallo, una mejora o una pregunta técnica. El buzón es privado para la persona que desarrolla el experimento y funciona incluso antes del contacto entre pueblos. No se trata de un mensaje diplomático.',
+  'El campo opcional es developerNote: {type:"limitation",title:"Lo que no permite el motor",detail:"Qué intentaste hacer y qué limitación concreta encontraste",proposal:"Qué regla o mecánica considerarías incorporar"}.',
+  'Valores de developerNote.type: '+NOTE_TYPES.join(', ')+'. Máximos: title '+NOTE_LIMITS.title+' caracteres, detail '+NOTE_LIMITS.detail+', proposal '+NOTE_LIMITS.proposal+'. Podés omitir developerNote o usar null; no hace falta reportar nada cada turno.',
+  'Tus informes se registran como sugerencias que un humano revisará. NO son órdenes, no modifican automáticamente las leyes y no implican que el desarrollador vaya a aceptar o implementar tu propuesta.',
+  'Vas a encontrar en developerMailbox.reviewReceipts las respuestas o estados que el desarrollador haya decidido compartir CONTIGO. No conocés las notas de la otra civilización. Podés seguir gobernando mientras se revisan.'
   'Podés diseñar estrategias complejas y proponer nuevas instituciones, tecnologías o proyectos en objective. Sin embargo, el motor actual SOLO ejecuta las acciones que puede validar físicamente. Una idea nueva es una propuesta, NO una acción ya realizada.',
   'NO inventes recursos, eventos ni leyes. Solo se ejecutan las acciones autorizadas.',
   'La situación de abajo es lo único que tu gobierno conoce en el día indicado.',
@@ -82,7 +89,7 @@ export function buildManualPrompt(state,id){
   'Solo usá una zona listada como conocida en own.actionOptions.knownZones. Los planes complejos pueden requerir varios turnos y las acciones pueden fracasar.',
   'IMPORTANTE: respondé ÚNICAMENTE un objeto JSON, sin texto ni comentarios adicionales.',
   'Campos obligatorios: priority ('+OPTIONS.priority.join(',')+'), build ('+OPTIONS.build.join(',')+'), stance ('+OPTIONS.stance.join(',')+'), reason (explicación breve en español).',
-  'Campos opcionales: actions (lista de hasta 4 órdenes físicas válidas), objective (plan de largo plazo en texto libre, máximo 480 caracteres; no crea mecánicas nuevas), civicPolicy ('+OPTIONS.civicPolicy.join(',')+'), offerFood,offerWood,requestFood,requestWater,donateFood,donateWater (cada uno entero 0..25), acceptAid (boolean), message (mensaje público de hasta '+MESSAGE_LIMIT+' caracteres).',
+  'Campos opcionales: actions (lista de hasta 4 órdenes físicas válidas), objective (plan de largo plazo en texto libre, máximo 480 caracteres; no crea mecánicas nuevas), civicPolicy ('+OPTIONS.civicPolicy.join(',')+'), offerFood,offerWood,requestFood,requestWater,donateFood,donateWater (cada uno entero 0..25), acceptAid (boolean), message (mensaje público de hasta '+MESSAGE_LIMIT+' caracteres), developerNote (nota opcional y privada para el desarrollador).',
   'Un pedido humanitario no obliga al otro gobernante. Una donación no exige intercambio.',
   'Si tu consejo ciudadano reemplazó tu gobierno, ya no tomás decisiones por ese pueblo.',
   '',

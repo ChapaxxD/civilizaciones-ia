@@ -200,3 +200,9 @@ El motor físico no depende del medio que entregue una decisión. En modo manual
 - El campo público `message` admite **1200 caracteres**, incluyendo espacios y signos (en lugar de 230). El nuevo límite se comunica a los dos gobernantes en los prompts manuales, en las instrucciones API y en `messageCharacterLimit` del JSON de turno.
 - Las dos áreas de texto son más grandes y tienen un contador accesible en tiempo real. Si una respuesta manual supera 1200, se rechaza con una explicación: **no se trunca silenciosamente**.
 - El motor y el historial de mensajes almacenan hasta 1200 caracteres y el proxy API amplió el presupuesto de respuesta para permitir mensajes diplomáticos más desarrollados. Una partida `version:2` anterior sigue siendo válida.
+
+## Buzón privado del desarrollador · Preview
+- Las dos IA pueden mandar una nota opcional por turno con `developerNote:{type,title,detail,proposal}`, antes o después del contacto. Categorías: `limitation`, `bug`, `improvement`, `question`. Límites: título 100, detalle 850, propuesta 650 caracteres.
+- Cada nota queda en `state.developerInbox` con autor, día, hora y revisión. No es un mensaje diplomático ni una orden física, no cambia el mundo y nunca aparece en el resumen de la otra civilización. El autor puede ver el estado y una respuesta humana en `developerMailbox.reviewReceipts`.
+- No se crean notas por una descripción libre de la IA o por la simulación automática por reglas; debe venir un campo estructurado y válido. Las partidas anteriores migran sin reiniciar.
+- El usuario puede filtrar, revisar, dejar respuesta, descargar JSON y exportar el buzón para analizarlo fuera del simulador. Cambios de estado no implementan características automáticamente.
