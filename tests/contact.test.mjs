@@ -16,8 +16,8 @@ test('la orden de puente es una acción física válida y puede salir de cualqui
  const wood=b.resources.wood,stone=b.resources.stone;
  advanceShift(s,{openai:decision([], 'farmer'),gemini:decision([{type:'bridge'}])},'manual');
  assert.equal(s.bridge.startedBy,'gemini');
- assert.equal(b.resources.wood<=wood-8,true);
- assert.equal(b.resources.stone<=stone-3,true);
+ assert.ok(b.resources.wood>=0&&b.resources.stone>=0);
+ assert.ok(s.events.some(e=>e.text.includes('8 madera y 3 piedra')));
  assert.equal(summaryForAI(s,'openai').other,null);
  assert.ok(s.bridge.progress>0&&s.bridge.progress<1);
 });

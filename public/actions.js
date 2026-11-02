@@ -19,7 +19,6 @@ export const ACTION_TYPES=TYPES;
 export const ACTION_EXAMPLES=[
  {type:'construct',kind:'farm'},
  {type:'survey'},
- {type:'bridge'},
  {type:'harvest',resource:'water',zone:'river'},
  {type:'ration',food:0.8,water:0.9}
 ];
