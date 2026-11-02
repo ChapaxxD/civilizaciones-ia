@@ -4,6 +4,7 @@ import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve,extname} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
+import {createWorld} from '../public/engine.js';
 const publicDir=resolve('public'),tmp=await mkdtemp(join(tmpdir(),'civitas-chrome-'));
 const mime={'.js':'text/javascript','.html':'text/html','.css':'text/css','.json':'application/json','.png':'image/png'};
 const server=createServer(async(req,res)=>{
@@ -63,6 +64,21 @@ try{
  if(exceptions.length)console.log('BROWSER_EXCEPTIONS:',exceptions.slice(-8));
  const info=JSON.parse(output);
  if(!info.canvas||info.loader||exceptions.length)throw Error('3D world failed to initialize. '+JSON.stringify({info,exceptions,messages}));
+ const saved=createWorld(798);saved.mode='manual';saved.day=12;saved.hour=6;
+ saved.bridge.status='complete';saved.bridge.progress=1;
+ for(const c of saved.civilizations){
+  for(let i=0;i<3;i++)c.buildings.push({kind:'farm',progress:.15+i*.23,x:c.side*(28+i*4.3),z:9});
+  c.lastDecision={priority:'builder',build:'farm',stance:'cooperate',reason:'Priorizar obras pendientes',actions:[{type:'work_on',buildingId:4}],message:'Nos gustaría conversar'};
+ }
+ await send('Runtime.evaluate',{expression:'localStorage.setItem("civitas-save-v2",'+JSON.stringify(JSON.stringify(saved))+')'});
+ exceptions=[];messages=[];
+ await send('Page.reload',{ignoreCache:true});await delay(6500);
+ const savedResult=await send('Runtime.evaluate',{expression,returnByValue:true});
+ const savedInfo=JSON.parse(savedResult.result?.result?.value||'null');
+ console.log('BROWSER_IMPORTED_SAVE:',JSON.stringify(savedInfo));
+ if(exceptions.length)console.log('BROWSER_IMPORTED_EXCEPTIONS:',exceptions);
+ if(!savedInfo.canvas||savedInfo.loader||exceptions.length)throw Error('Imported 3D save failed. '+JSON.stringify({savedInfo,exceptions,messages}));
+
 }finally{
  ws?.close();chrome.kill('SIGTERM');server.close();
  await Promise.race([new Promise(ok=>chrome.once('exit',ok)),delay(1500)]);
