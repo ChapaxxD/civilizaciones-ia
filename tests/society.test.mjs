@@ -40,7 +40,7 @@ test('antes del puente nadie puede emigrar a la otra sociedad',()=>{
 });
 test('un ciudadano puede emigrar tras el contacto por condiciones comparativamente mejores',()=>{
  const s=createWorld(99),[a,b]=s.civilizations;
- s.day=21;for(const p of a.people){p.trust=0;p.age=30;p.health=100;p.happiness=10;p.personality.risk=1;}
+ s.bridge.status='complete';s.bridge.progress=1;for(const p of a.people){p.trust=0;p.age=30;p.health=100;p.happiness=10;p.personality.risk=1;}
  for(const p of b.people)p.happiness=100;
  autonomousMigration(s,()=>0,()=>{},()=>50);
  assert.ok(a.people.length<10);

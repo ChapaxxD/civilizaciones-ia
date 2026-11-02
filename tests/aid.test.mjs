@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createWorld,advanceDay,cleanDecision,summaryForAI} from '../public/engine.js';
 
-const toContact=(s)=>{for(let i=0;i<20;i++)advanceDay(s)};
+import {beginBridge,advanceBridge} from '../public/contact.js';
+const toContact=s=>{s.mode='manual';beginBridge(s,s.civilizations[0],()=>{});s.civilizations[0].people[0].role='builder';advanceBridge(s,()=>{});advanceBridge(s,()=>{});};
 test('las peticiones y donaciones están bloqueadas antes del puente',()=>{
  const s=createWorld(48),c=s.civilizations[0];
  const d=cleanDecision({requestFood:15,requestWater:20,donateFood:8,donateWater:8,acceptAid:false,stance:'cooperate'},c,s);

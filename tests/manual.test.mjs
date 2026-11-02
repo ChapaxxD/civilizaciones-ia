@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createWorld,advanceDay,summaryForAI} from '../public/engine.js';
 import {buildManualPrompt,parseManualJSON,validateManualDecision,manualNeeded,pendingManual} from '../public/manual.js';
+import {beginBridge,advanceBridge} from '../public/contact.js';
+const toContact=s=>{s.mode='manual';beginBridge(s,s.civilizations[0],()=>{});s.civilizations[0].people[0].role='builder';advanceBridge(s,()=>{});advanceBridge(s,()=>{});};
 
 const sample={priority:'water',build:'well',stance:'isolation',reason:'Necesitamos asegurar el abastecimiento de agua.',requestWater:9};
 test('el texto consultado incluye solo los datos autorizados de su civilización',()=>{
@@ -43,7 +45,7 @@ test('no se requiere respuesta de gobiernos caídos ni pueblos extintos',()=>{
  assert.deepEqual(manualNeeded(s),[]);
 });
 test('después del contacto solo se conoce el mensaje y solicitudes públicas del vecino',()=>{
- const s=createWorld();for(let i=0;i<21;i++)advanceDay(s);
+ const s=createWorld();toContact(s);
  const prompt=buildManualPrompt(s,'openai');
  const obj=summaryForAI(s,'openai');
  assert.ok(obj.other!==null);assert.equal(obj.other.resources,undefined);

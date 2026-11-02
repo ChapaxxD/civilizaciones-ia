@@ -266,7 +266,7 @@ function createManualFields(){
    try{await navigator.clipboard.writeText(buildManualPrompt(state,id));toast('Situación de '+(id==='openai'?'ChatGPT':'Gemini')+' copiada.');}
    catch(err){toast('No se pudo copiar automáticamente. Comprobá permisos del portapapeles.');}
   });
-  const shortcuts={construct:ACTION_EXAMPLES[0],survey:ACTION_EXAMPLES[1],harvest:ACTION_EXAMPLES[2],ration:ACTION_EXAMPLES[3],bridge:ACTION_EXAMPLES[4]};
+  const shortcuts={construct:ACTION_EXAMPLES[0],survey:ACTION_EXAMPLES[1],harvest:ACTION_EXAMPLES[2],ration:ACTION_EXAMPLES[3],bridge:{type:'bridge'}};
   for(const [type,sample] of Object.entries(shortcuts)){
    $('action-'+type+'-'+id).addEventListener('click',()=>{
     try{
