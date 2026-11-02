@@ -28,9 +28,9 @@ export default async function handler(req){
  if(!pin||!process.env.OPENAI_API_KEY||!process.env.GEMINI_API_KEY)return json({error:'Configurar SIM_ACCESS_PIN, OPENAI_API_KEY y GEMINI_API_KEY en Netlify (Functions).'},503);
  if(req.headers.get('X-Sim-Pin')!==pin)return json({error:'PIN incorrecto.'},401);
  try{
-   if(Number(req.headers.get('content-length')||0)>13000)return json({error:'Solicitud demasiado grande.'},413);
+   if(Number(req.headers.get('content-length')||0)>65536)return json({error:'Solicitud demasiado grande.'},413);
    const {civilization,state}=await req.json();if(!['openai','gemini'].includes(civilization)||!state||!Number.isInteger(state.day)||state.day<1||state.day>20000)return json({error:'Estado inválido.'},400);
-   if(JSON.stringify(state).length>13000)return json({error:'Estado demasiado grande.'},413);
+   if(JSON.stringify(state).length>65536)return json({error:'Estado demasiado grande.'},413);
    if(state.own?.people<0||state.own?.people>1500)return json({error:'Datos inválidos.'},400);
    const decision=await (civilization==='openai'?callOpenAI(state):callGemini(state));
    return json({decision,provider:civilization});
