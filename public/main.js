@@ -560,5 +560,18 @@ try{view=initWorld($('scene'),inspectPerson,inspectBuilding,inspectAnimal);docum
  });
  $('camera-frontier-west').addEventListener('click',()=>view?.focusFrontier('openai',state));
  $('camera-frontier-east').addEventListener('click',()=>view?.focusFrontier('gemini',state));
-}catch(err){console.error(err);toast('No fue posible cargar el escenario 3D: '+err.message)}
+}catch(err){
+ console.error(err);
+ const loader=document.querySelector('.scene-loading');
+ if(loader){
+  loader.textContent='';
+  loader.classList.add('scene-load-error');
+  const info=document.createElement('div');
+  info.textContent='La visualización 3D no pudo iniciarse: '+err.message;
+  const reload=document.createElement('button');reload.type='button';
+  reload.textContent='Reintentar vista 3D';reload.addEventListener('click',()=>window.location.reload());
+  loader.append(info,reload);
+ }
+ toast('No fue posible cargar el escenario 3D: '+err.message);
+}
 render();
