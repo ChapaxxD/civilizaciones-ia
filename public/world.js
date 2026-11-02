@@ -1,6 +1,7 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js';
 import {BIOMES,ensureEcology} from './ecology.js';
+import {bridgeSummary} from './contact.js';
 import {ensureFauna} from './fauna.js';
 import {makeCitizen,animateCitizen,makeAnimal,animateAnimal,makeTree,makeBush,makeRock,makeBuilding,makeResourceDepot,makeCultivationPatch,disposeVisualModel} from './visuals.js';
 import {citizenActivity,timeOfDay,workMood,sceneWorkSites,sceneFacts,visualZone} from './visual-state.js';
@@ -131,7 +132,20 @@ export function initWorld(container,onPerson,onBuilding,onAnimal){
   }
   return g;
  }
- const bridge=new THREE.Group();for(let i=0;i<11;i++)bridge.add(box(1.3,.4,4.5,wood,-6.5+i*1.3,.62,0));for(const z of [-2.25,2.25]){for(let i=0;i<5;i++){bridge.add(box(.16,1.65,.18,wood,-6.2+i*3.1,1.65,z));}bridge.add(box(14.2,.16,.2,wood,0,2.40,z));}scene.add(bridge);bridge.visible=false;
+ const bridge=new THREE.Group(),planks=[],rails=[];
+ for(let i=0;i<11;i++){
+  const plank=box(1.3,.40,4.5,wood,-6.5+i*1.3,.62,0);
+  bridge.add(plank);planks.push(plank);
+ }
+ for(const z of [-2.25,2.25]){
+  for(let i=0;i<5;i++){
+   const post=box(.16,1.65,.18,wood,-6.2+i*3.1,1.65,z);
+   bridge.add(post);rails.push(post);
+  }
+  const rail=box(14.2,.16,.2,wood,0,2.40,z);
+  bridge.add(rail);rails.push(rail);
+ }
+ scene.add(bridge);bridge.visible=false;
  const structures=new THREE.Group(),villagers=new THREE.Group(),animalLayer=new THREE.Group(),economyLayer=new THREE.Group(),routeLayer=new THREE.Group();
  scene.add(structures,villagers,animalLayer,economyLayer,routeLayer);
  const structureCache=new Map(),siteInfo=new Map(),animalCache=new Map(),animalInfo=new Map(),economyCache=new Map();
@@ -211,7 +225,11 @@ export function initWorld(container,onPerson,onBuilding,onAnimal){
  }
  let entities=new Map(),personInfo=new Map(),t=0,disposed=false,weather='Templado';
  function sync(state){
-   bridge.visible=(state.mode==='manual'?state.day+1:state.day)>=state.contactDay;
+   const crossing=bridgeSummary(state);
+   bridge.visible=crossing.status==='building'||crossing.status==='complete';
+   const visiblePlanks=Math.ceil(crossing.progress*planks.length);
+   planks.forEach((p,i)=>p.visible=i<visiblePlanks);
+   rails.forEach(p=>p.visible=crossing.status==='complete');
    weather=state.weather||'Templado';
    const phase=timeOfDay(state),night=phase==='night',storm=weather==='Tormenta',wet=weather==='Lluvioso'||storm;
    const overcast=wet||weather==='Nublado';
