@@ -21,7 +21,8 @@ export const ACTION_EXAMPLES=[
  {type:'survey'},
  {type:'bridge'},
  {type:'harvest',resource:'water',zone:'river'},
- {type:'ration',food:0.8,water:0.9}
+ {type:'ration',food:0.8,water:0.9},
+ {type:'bridge'}
 ];
 export function validateActions(raw){
  if(raw===undefined||raw===null)return [];

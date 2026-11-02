@@ -177,3 +177,26 @@
 .exploration-shortcut select{width:auto;min-width:155px;flex:0 1 180px;border:1px solid #587b73;border-radius:7px;background:#10262d;color:#e7f6ed;padding:8px}
 .exploration-shortcut span{font-size:10px;color:#a4bfc1;flex:1 1 160px}
 #camera-frontier-west,#camera-frontier-east{border-color:#536977}
+
+/* The bridge and diplomatic transcript are derived from persisted events. */
+.contact-panel{margin-top:18px;padding:20px 24px}
+.contact-panel .sectionheading{align-items:flex-start;flex-wrap:wrap;gap:16px}
+.contact-panel .sectionheading p{font-size:12px;color:#9cbabf;line-height:1.5;margin:5px 0 0}
+.contact-state{border:1px solid #456673;background:#213843;border-radius:8px;padding:8px 12px;font-size:10px;letter-spacing:.5px;color:#d6ece7}
+.contact-progress{height:12px;margin-top:16px;border-radius:50px;background:#1a333c;border:1px solid #43606a;overflow:hidden}
+.contact-progress>span{display:block;width:0;height:100%;background:linear-gradient(90deg,#4aba94,#b6d59c);transition:width .3s}
+.contact-stats{display:flex;gap:14px;justify-content:space-between;flex-wrap:wrap;margin:8px 0 13px;font-size:11px;color:#b1c8c5}
+.contact-conversation{border:1px solid #31525b;background:#10252e;border-radius:11px;padding:14px}
+.contact-conversation-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.contact-conversation-head h3{font-size:14px;margin:0;color:#e0ede8}
+.contact-conversation-head span{font-size:10px;color:#90aeb5}
+.contact-messages{max-height:340px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.contact-messages>p{color:#90aeb5;font-size:12px}
+.contact-message{border-left:3px solid #49cfae;background:#19383c;border-radius:7px;padding:10px 13px;max-width:90%;align-self:flex-start}
+.contact-message.contact-gemini{border-left-color:#b3a2ff;background:#2b3044;align-self:flex-end}
+.contact-message-meta{font-size:10px;font-weight:800;color:#b1dfd2;margin-bottom:5px}
+.contact-message.contact-gemini .contact-message-meta{color:#d1c7ff}
+.contact-message p{font-size:12px;line-height:1.6;color:#e4f1ee;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.contact-note{font-size:11px;line-height:1.6;color:#9bb9bb;margin:11px 0 0}
+.bridge-order{border:1px solid #65b7a3!important;color:#d8faef!important;background:#205347!important}
+@media(max-width:700px){.contact-panel{padding:15px}.contact-message{max-width:100%}}

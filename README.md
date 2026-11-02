@@ -185,3 +185,13 @@ El motor físico no depende del medio que entregue una decisión. En modo manual
 - La fauna de nuevos sectores se integra como individuos persistentes si el entorno permite vida silvestre. Guardado version 2 compatible.
 - Los gobiernos pueden incluir acciones de survey con direction north/south/inland. Las acciones harvest y construct aceptan IDs de zonas nuevas (por ejemplo exp-1-p0).
 - Limitaciones todavía existentes: las primeras seis zonas iniciales son fijas por compatibilidad, el puente continúa sujeto a la regla anterior del día 21 y no existe logística real a distancia. Ningún crecimiento está garantizado.
+
+## Puente físico y primeras conversaciones (Preview)
+
+- El contacto no se activa automáticamente al llegar al día 21. Cualquiera de las IA puede ordenar una obra física con `{type:"bridge"}`, iniciándola con 8 de madera, 3 de piedra y tiempo de constructores.
+- La obra es intencionalmente breve: con al menos un constructor disponible, normalmente necesita 2 turnos manuales de 6 horas. Si hay rechazos de trabajo o faltan recursos no empieza o no progresa.
+- Las civilizaciones pueden aportar materiales a una obra ya iniciada. Solo se habilitan relaciones y migración cuando el puente se termina realmente. El visor muestra tablones parciales y luego barandillas.
+- El diálogo real se presenta en una sección **Puente y primeras conversaciones**. Solo registra el campo `message` que la IA decidió enviar; el motor NO inventa un saludo, una respuesta ni un acuerdo. Un texto enviado después del contacto se hace visible al otro pueblo en el turno siguiente. Guardar silencio también es posible.
+- Cada gobierno recibe en su JSON información pública del puente y mensajes realmente emitidos, pero no datos privados del otro pueblo antes del contacto.
+- Las partidas anteriores a la actualización que ya estaban en contacto (día 21 o posterior) mantienen ese vínculo; las que todavía estaban aisladas no sufrirán un contacto por calendario.
+- Nueva opción rápida **+ Construir puente** en el editor manual. La decisión sigue siendo de la IA (o del usuario si decide ayudar a probarlo).

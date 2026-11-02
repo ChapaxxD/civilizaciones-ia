@@ -10,6 +10,7 @@ import {availableWeeks,weekBounds,buildWeeklyReport,weeklyMarkdown,archiveComple
 import {OPTIONS,LABELS,parseManualJSON,validateManualDecision,pendingManual,manualNeeded,buildManualPrompt,continuation} from './manual.js';
 import {frontierStatus} from './frontier.js';
 import {settlementCapacity} from './settlement.js';
+import {ensureBridge,hasContact,bridgeSummary,dialogueSummary} from './contact.js';
 const $=id=>document.getElementById(id);
 // Visible only on Netlify's PR preview aliases; never in production.
 const previewDeploy=/^deploy-preview-\d+--/.test(window.location.hostname);
@@ -160,9 +161,26 @@ function render(){
  if(state.day>=7&&state.day%7===0&&Number(state.hour||0)===0)archiveCompletedWeek(state);
  $('day-number').textContent=state.mode==='manual'?state.day+1:state.day;
  $('day-hour').textContent=state.mode==='manual'?(String(state.hour||0).padStart(2,'0')+':00'):(state.hour?String(state.hour).padStart(2,'0')+':00':'');
- $('contact-day-text').textContent=state.contactDay;
- const remaining=state.contactDay-state.day;const hasContact=state.mode==='manual'?state.day+1>=state.contactDay:remaining<=0;
- $('bridge-counter').textContent=hasContact?'Puente habilitado · contacto posible':`Puente disponible en ${remaining} día${remaining!==1?'s':''}`;
+ const crossing=bridgeSummary(state),connected=hasContact(state);
+ $('contact-day-text').textContent=connected?'Puente construido':crossing.status==='building'?'En construcción':'Requiere decisión de una IA';
+ $('bridge-counter').textContent=connected?'Puente construido · contacto habilitado':crossing.status==='building'?'Puente en construcción · '+crossing.percent+'%':'Contacto pendiente de una construcción';
+ $('contact-state').textContent=connected?'CONTACTO HABILITADO':crossing.status==='building'?'EN CONSTRUCCIÓN':'SIN CONTACTO';
+ $('contact-description').textContent=connected?'Ya pueden hablar o mantener silencio. Solo se registrarán mensajes enviados realmente por los gobiernos.':crossing.status==='building'?'La construcción está en marcha; todavía no se revelan datos del otro gobierno.':'Una IA puede ordenar construir el puente usando materiales y trabajadores reales.';
+ $('contact-progress-fill').style.width=crossing.percent+'%';
+ $('contact-progress').setAttribute('aria-valuenow',String(crossing.percent));
+ $('contact-progress-label').textContent=(connected?'Puente terminado':crossing.status==='building'?'Construcción en curso':'Puente no iniciado')+' · '+crossing.percent+'%';
+ $('contact-contributors').textContent=crossing.status==='idle'?'Materiales para iniciar: 8 madera · 3 piedra':'Civilizaciones participantes: '+(ensureBridge(state).contributors.map(id=>id==='openai'?'ChatGPT':'Gemini').join(' y ')||'—');
+ const conversation=dialogueSummary(state);
+ $('contact-messages').replaceChildren();
+ if(!conversation.length){
+  const p=document.createElement('p');p.textContent=connected?'Las IA todavía no enviaron mensajes. Consultalas para decidir cómo iniciar el diálogo.':'Los mensajes aparecerán aquí únicamente después del contacto físico.';
+  $('contact-messages').appendChild(p);
+ }else for(const msg of conversation){
+  const item=document.createElement('article');item.className='contact-message '+(msg.from==='openai'?'contact-chatgpt':'contact-gemini');
+  const meta=document.createElement('div');meta.className='contact-message-meta';meta.textContent=msg.fromName+' · Día '+msg.day;
+  const body=document.createElement('p');body.textContent=msg.text;item.append(meta,body);$('contact-messages').appendChild(item);
+ }
+ const hasContact=connected;
  $('contact-badge').textContent=hasContact?'CONTACTO HABILITADO':'SIN CONTACTO';
  $('world-phase').textContent=hasContact?'FASE 2 · ENCUENTRO ENTRE CIVILIZACIONES':'FASE 1 · DESARROLLO AISLADO';
  $('weather').textContent='☀ Clima: '+state.weather;
@@ -248,7 +266,7 @@ function createManualFields(){
    try{await navigator.clipboard.writeText(buildManualPrompt(state,id));toast('Situación de '+(id==='openai'?'ChatGPT':'Gemini')+' copiada.');}
    catch(err){toast('No se pudo copiar automáticamente. Comprobá permisos del portapapeles.');}
   });
-  const shortcuts={construct:ACTION_EXAMPLES[0],survey:ACTION_EXAMPLES[1],harvest:ACTION_EXAMPLES[2],ration:ACTION_EXAMPLES[3]};
+  const shortcuts={construct:ACTION_EXAMPLES[0],survey:ACTION_EXAMPLES[1],harvest:ACTION_EXAMPLES[2],ration:ACTION_EXAMPLES[3],bridge:ACTION_EXAMPLES[4]};
   for(const [type,sample] of Object.entries(shortcuts)){
    $('action-'+type+'-'+id).addEventListener('click',()=>{
     try{
