@@ -138,3 +138,12 @@ test('la primera propuesta puede ejecutarse desde una partida antigua sin migrar
  assert.equal(c.buildings.length,prior.length);
  assert.ok(c.buildings.at(-1).progress>.4);
 });
+
+test('priorizar la misma obra no gasta nuevos materiales frente a un turno equivalente',()=>{
+ const x=createWorld(755),y=createWorld(755);x.mode=y.mode='manual';
+ for(const s of [x,y])s.civilizations[0].buildings.push({kind:'farm',progress:.25,x:-29,z:9});
+ advanceShift(x,{openai:decision([{type:'work_on',buildingId:3}],'builder'),gemini:decision()},'manual');
+ advanceShift(y,{openai:decision([],'builder'),gemini:decision()},'manual');
+ assert.deepEqual(x.civilizations[0].resources,y.civilizations[0].resources);
+ assert.equal(x.civilizations[0].buildings.length,y.civilizations[0].buildings.length);
+});

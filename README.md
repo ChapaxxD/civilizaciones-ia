@@ -206,3 +206,11 @@ El motor físico no depende del medio que entregue una decisión. En modo manual
 - Cada nota queda en `state.developerInbox` con autor, día, hora y revisión. No es un mensaje diplomático ni una orden física, no cambia el mundo y nunca aparece en el resumen de la otra civilización. El autor puede ver el estado y una respuesta humana en `developerMailbox.reviewReceipts`.
 - No se crean notas por una descripción libre de la IA o por la simulación automática por reglas; debe venir un campo estructurado y válido. Las partidas anteriores migran sin reiniciar.
 - El usuario puede filtrar, revisar, dejar respuesta, descargar JSON y exportar el buzón para analizarlo fuera del simulador. Cambios de estado no implementan características automáticamente.
+
+
+## Primera mejora nacida del buzón: priorizar construcciones
+- La sugerencia de ChatGPT sobre granjas incompletas se convirtió en la orden `{type:"work_on",buildingId:3}`: los constructores pueden concentrarse durante un turno en una obra existente usando el ID exacto de `own.buildings` o del panel **Obras y proyectos**.
+- `construct` continúa creando una obra **nueva** con gasto de madera y piedra; `work_on` **no crea ni vuelve a cobrar** materiales por una obra ya iniciada.
+- Los incrementos del progreso de la construcción se guardan con cinco decimales. Antes, redondear a una décima podía eliminar el avance repartido entre varias obras.
+- El editor manual permite seleccionar una obra del mismo pueblo y pulsar **+ Priorizar obra**, y la IA recibe los datos estructurados de cada obra con identificador y porcentaje. La simulación muestra a los constructores en el sitio correspondiente.
+- No cambia `version:2`, las construcciones existentes, el guardado ni la partida. Al evaluar la mejora, marcá su nota `Implementada` desde el buzón, con respuesta explicativa para que la IA la lea en el próximo JSON.

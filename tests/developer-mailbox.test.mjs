@@ -103,3 +103,15 @@ test('un gobierno que mantiene su estrategia no repite sus sugerencias anteriore
  advanceShift(s,{openai:order(null),gemini:order(null)},'manual');
  assert.equal(s.developerInbox.length,n);
 });
+
+test('el desarrollador puede marcar la primera mejora como implementada sin modificar recursos',()=>{
+ const s=createWorld(756),c=s.civilizations[0];
+ const entry=submitDeveloperNote(s,c,{type:'improvement',title:'Priorizar obras',
+  detail:'Quiero terminar una granja antes que las demás.',proposal:'Acción work_on'});
+ const before={...c.resources};
+ const out=reviewDeveloperNote(s,entry.id,'implemented','Se habilitó work_on con buildingId y se corrigió el progreso fraccionario.');
+ assert.equal(out.status,'implemented');
+ assert.equal(developerReceipts(s,'openai')[0].status,'implemented');
+ assert.equal(developerReceipts(s,'gemini').length,0);
+ assert.deepEqual(c.resources,before);
+});
