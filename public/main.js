@@ -11,6 +11,7 @@ import {OPTIONS,LABELS,parseManualJSON,validateManualDecision,pendingManual,manu
 import {frontierStatus} from './frontier.js';
 import {settlementCapacity} from './settlement.js';
 import {ensureBridge,hasContact,bridgeSummary,dialogueSummary,MESSAGE_LIMIT} from './contact.js';
+import {NOTE_TYPES,NOTE_STATUS,NOTE_LIMITS,ensureMailbox,reviewDeveloperNote,mailboxSummary} from './developer-mailbox.js';
 const $=id=>document.getElementById(id);
 // Visible only on Netlify's PR preview aliases; never in production.
 const previewDeploy=/^deploy-preview-\d+--/.test(window.location.hostname);
@@ -156,6 +157,87 @@ for(const button of document.querySelectorAll('[data-weekly]')){
   }catch(e){toast('No se pudo copiar o descargar: '+e.message);}
  });
 }
+
+const developerTypeNames={limitation:'Limitación',bug:'Posible fallo',improvement:'Mejora',question:'Consulta'};
+const developerStatusNames={pending:'Nueva',reviewing:'En revisión',considering:'Para estudiar',declined:'Descartada'};
+function renderDeveloperMailbox(){
+ const all=ensureMailbox(state),stats=mailboxSummary(state);
+ $('developer-count').textContent=stats.total+' propuesta'+(stats.total===1?'':'s')+' · '+stats.pending+' nueva'+(stats.pending===1?'':'s');
+ const origin=$('developer-filter-origin').value,status=$('developer-filter-status').value;
+ const selected=all.filter(note=>(origin==='all'||origin===note.from)&&(status==='all'||status===(note.status||'pending')));
+ $('developer-filter-count').textContent=selected.length+' resultado'+(selected.length===1?'':'s');
+ const host=$('developer-items');host.replaceChildren();
+ if(!selected.length){
+  const p=document.createElement('p');p.className='developer-empty';
+  p.textContent=all.length?'No hay propuestas que coincidan con los filtros.':'Todavía no hay propuestas. Aparecerán cuando ChatGPT o Gemini decidan enviar una.';
+  host.appendChild(p);return;
+ }
+ for(const entry of selected.slice(-100).reverse()){
+  const item=document.createElement('article');item.className='developer-item '+(entry.from==='openai'?'developer-openai':'developer-gemini');
+  const header=document.createElement('div');header.className='developer-item-header';
+  const left=document.createElement('div'),originLabel=document.createElement('strong'),meta=document.createElement('span');
+  originLabel.textContent=entry.fromName||entry.from;
+  meta.textContent=' · Día '+entry.day+' · '+String(entry.hour??0).padStart(2,'0')+':00 · '+(developerTypeNames[entry.type]||entry.type);
+  left.append(originLabel,meta);
+  const statusLabel=document.createElement('span');statusLabel.className='developer-status';
+  statusLabel.textContent=developerStatusNames[entry.status]||'Nueva';
+  header.append(left,statusLabel);item.appendChild(header);
+  const title=document.createElement('h3');title.textContent=entry.title;item.appendChild(title);
+  const detail=document.createElement('p');detail.className='developer-detail';detail.textContent=entry.detail;item.appendChild(detail);
+  if(entry.proposal){
+   const proposal=document.createElement('div');proposal.className='developer-proposal';
+   const caption=document.createElement('strong');caption.textContent='Propuesta de la IA';
+   const text=document.createElement('p');text.textContent=entry.proposal;proposal.append(caption,text);item.appendChild(proposal);
+  }
+  const review=document.createElement('details');review.className='developer-review';
+  const toggle=document.createElement('summary');toggle.textContent='Revisar propuesta y responder';review.appendChild(toggle);
+  const row=document.createElement('div');row.className='developer-review-controls';
+  const label=document.createElement('label');label.textContent='Estado de revisión';
+  const choose=document.createElement('select');choose.setAttribute('aria-label','Estado de la propuesta '+entry.title);
+  for(const option of NOTE_STATUS){
+   const o=document.createElement('option');o.value=option;o.textContent=developerStatusNames[option];choose.appendChild(o);
+  }
+  choose.value=entry.status||'pending';label.appendChild(choose);row.appendChild(label);
+  const response=document.createElement('label');response.textContent='Respuesta privada para '+(entry.fromName||entry.from);
+  const textarea=document.createElement('textarea');textarea.maxLength=NOTE_LIMITS.reply;textarea.rows=3;
+  textarea.value=entry.reply||'';textarea.placeholder='Opcional. Se incluirá en la próxima consulta de esta IA, no se enviará al otro pueblo.';
+  response.appendChild(textarea);row.appendChild(response);
+  const saveReview=document.createElement('button');saveReview.type='button';saveReview.className='developer-review-save';
+  saveReview.textContent='Guardar revisión';saveReview.addEventListener('click',()=>{
+   try{
+    reviewDeveloperNote(state,entry.id,choose.value,textarea.value);
+    render();toast('Revisión guardada. La verá '+(entry.fromName||entry.from)+' en su próxima consulta.');
+   }catch(e){toast(e.message);}
+  });row.appendChild(saveReview);review.appendChild(row);item.appendChild(review);host.appendChild(item);
+ }
+ if(selected.length>100){
+  const notice=document.createElement('p');notice.className='developer-empty';
+  notice.textContent='Mostrando las últimas 100 propuestas. Exportá el JSON para consultar todo el historial.';
+  host.appendChild(notice);
+ }
+}
+$('developer-filter-origin').addEventListener('change',renderDeveloperMailbox);
+$('developer-filter-status').addEventListener('change',renderDeveloperMailbox);
+$('developer-export-json').addEventListener('click',()=>{
+ const all=ensureMailbox(state);
+ downloadWeekly('civitas-buzon-desarrollador.json',JSON.stringify({schema:'civitas-developer-inbox-v1',entries:all},null,2),'application/json;charset=utf-8');
+ toast('Se exportaron '+all.length+' propuestas con su revisión.');
+});
+$('developer-export-md').addEventListener('click',()=>{
+ const all=ensureMailbox(state);
+ const output=['# CIVITAS LAB — Buzón del desarrollador','','Propuestas hechas voluntariamente por los gobiernos de IA. No son funcionalidades implementadas.',''];
+ for(const note of all){
+  output.push('## '+note.id+' — '+note.title,
+   '- Autor: '+(note.fromName||note.from)+' · Día '+note.day+' '+String(note.hour??0).padStart(2,'0')+':00',
+   '- Tipo: '+(developerTypeNames[note.type]||note.type),
+   '- Estado: '+(developerStatusNames[note.status]||'Nueva'),'',
+   '**Situación observada**',note.detail,'','**Mejora propuesta**',note.proposal||'No indicó propuesta concreta.','',
+   '**Respuesta del desarrollador**',note.reply||'Sin respuesta.','');
+ }
+ downloadWeekly('civitas-buzon-desarrollador.md',output.join('\n'),'text/markdown;charset=utf-8');
+ toast('Informe del buzón descargado.');
+});
+
 function render(){
  // Si se carga una partida antigua justo al cerrar un múltiplo de 7 días, archivarla antes del siguiente turno.
  if(state.day>=7&&state.day%7===0&&Number(state.hour||0)===0)archiveCompletedWeek(state);
@@ -210,7 +292,7 @@ function render(){
  $('event-count').textContent=state.events.length+' eventos recientes';
  const nameOf={openai:'ChatGPT',gemini:'Gemini',world:'Mundo'};
  $('events').innerHTML=state.events.slice(0,90).map(e=>`<div class="event ${e.who==='openai'?'green':e.who==='gemini'?'violet':e.type==='danger'?'danger':''}"><span class="eventday">DÍA ${e.day}${e.hour!==undefined?' · '+String(e.hour).padStart(2,'0')+'H':''}</span><div><strong>${escapeHTML(nameOf[e.who]||e.who)}</strong><p>${escapeHTML(e.text)}</p></div></div>`).join('');
- drawChart();renderWeekly();view?.sync(state);save();
+ drawChart();renderWeekly();renderDeveloperMailbox();view?.sync(state);save();
 }
 async function apiDecision(id){const response=await fetch('/.netlify/functions/decide',{method:'POST',headers:{'Content-Type':'application/json','X-Sim-Pin':accessPin},body:JSON.stringify({civilization:id,state:summaryForAI(state,id)})});const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||'La API no respondió correctamente');if(!data.decision)throw Error('La IA devolvió una respuesta incompleta');return data.decision;}
 async function step(){if(busy)return;busy=true;$('step-btn').disabled=true;
@@ -319,6 +401,24 @@ function createManualFields(){
   });
  }
 }
+
+function developerNoteFromFields(id){
+ const type=$('manual-dev-type-'+id).value;
+ const title=$('manual-dev-title-'+id).value.trim();
+ const detail=$('manual-dev-detail-'+id).value.trim();
+ const proposal=$('manual-dev-proposal-'+id).value.trim();
+ if(!type&&!title&&!detail&&!proposal)return null;
+ if(!type)throw Error('Seleccioná la categoría de la nota al desarrollador o borrá sus campos.');
+ return {type,title,detail,proposal};
+}
+function fillDeveloperNote(id,note){
+ $('manual-dev-type-'+id).value=note?.type||'';
+ $('manual-dev-title-'+id).value=note?.title||'';
+ $('manual-dev-detail-'+id).value=note?.detail||'';
+ $('manual-dev-proposal-'+id).value=note?.proposal||'';
+ $('manual-dev-details-'+id).open=!!note;
+}
+
 function fillManualFields(id,d){
  for(const [key] of fieldOpts)$('manual-'+id+'-'+key).value=d[key]||'none';
  for(const [key] of numOpts)$('manual-'+id+'-'+key).value=d[key]??0;
@@ -327,6 +427,7 @@ function fillManualFields(id,d){
  $('manual-reason-'+id).value=d.reason||'';
  $('manual-message-'+id).value=d.message||'';
  updateMessageCount(id);
+ fillDeveloperNote(id,d.developerNote);
  $('manual-objective-'+id).value=d.objective||'';
 }
 function readManualFields(id){
@@ -336,7 +437,7 @@ function readManualFields(id){
   try{actions=JSON.parse(actionText)}catch{throw Error('Las órdenes físicas deben ser una lista JSON válida.')}
  }
  actions=validateActions(actions);
- const obj={actions,reason:$('manual-reason-'+id).value.trim(),message:$('manual-message-'+id).value.trim(),objective:$('manual-objective-'+id).value.trim(),
+ const obj={actions,reason:$('manual-reason-'+id).value.trim(),message:$('manual-message-'+id).value.trim(),objective:$('manual-objective-'+id).value.trim(),developerNote:developerNoteFromFields(id),
  acceptAid:$('manual-'+id+'-acceptAid').checked};
  for(const [key] of fieldOpts)obj[key]=$('manual-'+id+'-'+key).value;
  for(const [key] of numOpts)obj[key]=Number($('manual-'+id+'-'+key).value);
@@ -398,7 +499,7 @@ $('manual-execute').addEventListener('click',()=>{
   advanceShift(state,{...pending.decisions},'manual');
   completeTurn(state,before,'manual');archiveCompletedWeek(state);
   state.manual={day:state.day+1,hour:Number(state.hour||0),decisions:{}};
-  for(const id of manualIDs){$('manual-raw-'+id).value='';$('manual-reason-'+id).value='';$('manual-message-'+id).value='';updateMessageCount(id);$('manual-objective-'+id).value='';$('manual-actions-'+id).value='';
+  for(const id of manualIDs){$('manual-raw-'+id).value='';$('manual-reason-'+id).value='';$('manual-message-'+id).value='';updateMessageCount(id);fillDeveloperNote(id,null);$('manual-objective-'+id).value='';$('manual-actions-'+id).value='';
    for(const [key] of fieldOpts)$('manual-'+id+'-'+key).value='';
    for(const [key] of numOpts)$('manual-'+id+'-'+key).value='0';
   }
