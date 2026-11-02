@@ -69,6 +69,8 @@ export function buildManualPrompt(state,id){
   'Este turno representa las próximas 6 horas, no un día completo. Podés mantener tu plan o cambiarlo.',
   'Podés explorar indefinidamente: {type:"survey",direction:"inland"} o dirección "north"/"south". Las regiones descubiertas son finitas por sector, pero la frontera se puede seguir ampliando.',
   'Construcciones pueden elegir zona conocida: {type:"construct",kind:"house",zone:"exp-1-p0"}; no existe máximo global fijo de edificios, pero se necesita suelo libre y materiales.',
+  'Si deseás encontrar a la otra comunidad pronto, podés ordenar {type:"bridge"}; requiere 8 unidades de madera y 3 de piedra, y trabajadores constructores. Un pequeño puente puede completarse en 2 turnos de 6 horas. No es obligatorio construirlo.',
+  'Antes de terminar el puente no podés conocer ni enviar mensajes a la otra civilización. Una vez construido, podés escribir libremente en message para iniciar una conversación; las palabras que elijas serán las que realmente aparezcan en el registro.',
   'Podés agregar hasta CUATRO acciones combinables en actions: [{type:"construct",kind:"farm"},{type:"survey"},{type:"harvest",resource:"water",zone:"river"},{type:"ration",food:0.8,water:0.9}].',
   'También podés elegir una acción con animales: {type:"animal",animalId:"ID_VISTO_EN_own.fauna.individuals",verb:"observe"}. Verbos: observe,feed,help,tend,hunt,capture,release,scare.',
   'Los animales son individuos persistentes: ayuda y captura pueden fallar, el lobo puede herir, caza puede fallar, confianza y miedo importan. No hay domesticación automática. Solo podés intervenir sobre animales conocidos y necesitás exploradores libres.',

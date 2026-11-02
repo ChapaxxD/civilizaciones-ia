@@ -4,8 +4,9 @@
 import {ensureEcology} from './ecology.js';
 import {DIRECTIONS,ensureFrontier} from './frontier.js';
 import {constructionSite} from './settlement.js';
+import {beginBridge,bridgeSummary} from './contact.js';
 
-const TYPES=['construct','survey','harvest','ration','animal'];
+const TYPES=['construct','survey','harvest','ration','animal','bridge'];
 const RESOURCES=['food','water','wood','stone'];
 const KINDS=['farm','house','well','lumberyard','store','watchtower'];
 const ZONE_ID=/^[a-z][a-z0-9_-]{0,70}$/;
@@ -18,6 +19,7 @@ export const ACTION_TYPES=TYPES;
 export const ACTION_EXAMPLES=[
  {type:'construct',kind:'farm'},
  {type:'survey'},
+ {type:'bridge'},
  {type:'harvest',resource:'water',zone:'river'},
  {type:'ration',food:0.8,water:0.9}
 ];
@@ -38,6 +40,7 @@ export function validateActions(raw){
    if(item.zone!==undefined&&(typeof item.zone!=='string'||!ZONE_ID.test(item.zone)))throw Error('Zona de construcción no válida.');
    return {type:'construct',kind:item.kind,...(item.zone?{zone:item.zone}:{})};
   }
+  if(item.type==='bridge')return {type:'bridge'};
   if(item.type==='survey'){
    if(item.direction!==undefined&&!DIRECTIONS.includes(item.direction))throw Error('Dirección de exploración no válida.');
    return {type:'survey',...(item.direction?{direction:item.direction}:{})};
@@ -67,6 +70,8 @@ export function prepareActions(s,c,buildings,log){
   } else if(action.type==='ration'){
    c.ration={food:action.food,water:action.water};
    log(c.id,'Racionamiento: alimentos al '+Math.round(action.food*100)+'%, agua al '+Math.round(action.water*100)+'%.','decision');
+  } else if(action.type==='bridge'){
+   beginBridge(s,c,log);
   } else if(action.type==='animal'){
    c.animalOperations.push(action);
   } else if(action.type==='harvest'){
@@ -106,6 +111,7 @@ export function executeHarvest(c,workers,productive,fraction,log){
 export function actionSummary(c){
  return {allowedTypes:TYPES,maxPerTurn:4,knownZones:ensureEcology(c).zones.filter(z=>z.discovered).map(z=>z.id),
  examples:ACTION_EXAMPLES.filter(a=>a.type!=='harvest'||ensureEcology(c).zones.find(z=>z.id===a.zone)?.discovered),
+ bridge:{action:{type:'bridge'},cost:{wood:8,stone:3},requiresBuilder:true},
  survey:{directions:DIRECTIONS,frontier:ensureFrontier(c).direction},canConstructInDiscoveredZones:true,extendedZoneIds:true,
  ration:{min:0.5,max:1},animalVerbs:ANIMAL_VERBS,animalActionRequiresExplorer:true,workRequiresAvailableCitizens:true,resourceCostsAreReal:true};
 }
