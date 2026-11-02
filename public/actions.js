@@ -6,7 +6,7 @@ import {DIRECTIONS,ensureFrontier} from './frontier.js';
 import {constructionSite} from './settlement.js';
 import {beginBridge,bridgeSummary} from './contact.js';
 
-const TYPES=['construct','survey','harvest','ration','animal','bridge'];
+const TYPES=['construct','work_on','survey','harvest','ration','animal','bridge'];
 const RESOURCES=['food','water','wood','stone'];
 const KINDS=['farm','house','well','lumberyard','store','watchtower'];
 const ZONE_ID=/^[a-z][a-z0-9_-]{0,70}$/;
@@ -34,6 +34,10 @@ export function validateActions(raw){
    if(!ANIMAL_VERBS.includes(item.verb))throw Error('Interacción animal no reconocida.');
    return {type:'animal',animalId:item.animalId,verb:item.verb};
   }
+  if(item.type==='work_on'){
+   if(!Number.isSafeInteger(item.buildingId)||item.buildingId<1)throw Error('work_on requiere buildingId entero positivo de una obra existente.');
+   return {type:'work_on',buildingId:item.buildingId};
+  }
   if(item.type==='construct'){
    if(!KINDS.includes(item.kind))throw Error('Construcción no permitida: '+String(item.kind).slice(0,60));
    if(item.zone!==undefined&&(typeof item.zone!=='string'||!ZONE_ID.test(item.zone)))throw Error('Zona de construcción no válida.');
@@ -57,7 +61,7 @@ export function validateActions(raw){
 export function prepareActions(s,c,buildings,log){
  const actions=validateActions(c.policy.actions||[]);
  c.ration={food:1,water:1};
- c.operations=[];c.animalOperations=[];
+ c.operations=[];c.animalOperations=[];c.focusProjectId=null;
  c.hasExplicitConstruction=actions.some(a=>a.type==='construct');
  for(const action of actions){
   if(action.type==='survey'){
@@ -66,6 +70,16 @@ export function prepareActions(s,c,buildings,log){
    frontier.direction=action.direction||frontier.direction;
    c.policy.surveyDirection=frontier.direction;
    log(c.id,'El gobierno envió exploradores hacia '+({inland:'el interior',north:'el norte',south:'el sur'})[frontier.direction]+'.','decision');
+  } else if(action.type==='work_on'){
+   const b=c.buildings[action.buildingId-1];
+   if(!b||b.progress>=1){
+    log(c.id,'No se puede priorizar la obra #'+action.buildingId+': no existe o ya está terminada.','danger');continue;
+   }
+   if(c.focusProjectId){
+    log(c.id,'Ya existe una obra prioritaria para este turno; no se aplicó una segunda selección.','info');continue;
+   }
+   c.focusProjectId=action.buildingId;
+   log(c.id,'Se asignará el trabajo de construcción a '+(buildings[b.kind]?.label||b.kind)+' #'+action.buildingId+' hasta terminar el turno.','decision');
   } else if(action.type==='ration'){
    c.ration={food:action.food,water:action.water};
    log(c.id,'Racionamiento: alimentos al '+Math.round(action.food*100)+'%, agua al '+Math.round(action.water*100)+'%.','decision');
@@ -110,6 +124,8 @@ export function executeHarvest(c,workers,productive,fraction,log){
 export function actionSummary(c){
  return {allowedTypes:TYPES,maxPerTurn:4,knownZones:ensureEcology(c).zones.filter(z=>z.discovered).map(z=>z.id),
  examples:ACTION_EXAMPLES.filter(a=>a.type!=='harvest'||ensureEcology(c).zones.find(z=>z.id===a.zone)?.discovered),
+ workOn:{type:'work_on',field:'buildingId',usesAlreadyReservedMaterials:true,requiresBuilder:true,
+  activeBuildings:c.buildings.map((b,i)=>({buildingId:i+1,kind:b.kind,progressPercent:Math.round(Math.min(1,b.progress)*100)})).filter((b)=>b.progressPercent<100)},
  bridge:{action:{type:'bridge'},cost:{wood:8,stone:3},requiresBuilder:true},
  survey:{directions:DIRECTIONS,frontier:ensureFrontier(c).direction},canConstructInDiscoveredZones:true,extendedZoneIds:true,
  ration:{min:0.5,max:1},animalVerbs:ANIMAL_VERBS,animalActionRequiresExplorer:true,workRequiresAvailableCitizens:true,resourceCostsAreReal:true};

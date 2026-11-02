@@ -25,7 +25,8 @@ export function citizenActivity(c,p){
   if(!projects.length)return {...center,name:'builder',source:'no-project'};
   const builders=(c.people||[]).filter(x=>x.age>=16&&x.health>10&&x.role==='builder'&&!x.refusesWork&&x.civicAction!=='refuse'&&x.civicAction!=='protest');
   const index=Math.max(0,builders.findIndex(x=>x.id===p.id));
-  const b=projects[index%projects.length];
+  const focused=c.focusProjectId&&c.buildings[c.focusProjectId-1];
+  const b=focused&&focused.progress<1?focused:projects[index%projects.length];
   return {name:'builder',x:Math.abs(b.x),z:b.z,work:true,source:'construction'};
  }
  if(role==='farmer'){

@@ -10,7 +10,7 @@ const progress=b=>Math.max(0,Math.min(100,Math.round((Number(b.progress)||0)*100
 export function projectPortfolio(c){
  const active=[],complete=[];
  (c.buildings||[]).forEach((b,index)=>{
-  const v={id:index+1,kind:b.kind,name:BUILDINGS[b.kind]?.label||'Edificio',progress:progress(b),
+  const v={id:index+1,kind:b.kind,name:BUILDINGS[b.kind]?.label||'Edificio',progress:progress(b),prioritized:c.focusProjectId===index+1,
   status:b.progress>=1?'Completado':'En construcción',startedDay:Number.isInteger(b.startedDay)?b.startedDay:null,
   startedHour:Number.isInteger(b.startedHour)?b.startedHour:null};
   (v.progress>=100?complete:active).push(v);
