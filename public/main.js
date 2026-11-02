@@ -180,9 +180,8 @@ function render(){
   const meta=document.createElement('div');meta.className='contact-message-meta';meta.textContent=msg.fromName+' · Día '+msg.day;
   const body=document.createElement('p');body.textContent=msg.text;item.append(meta,body);$('contact-messages').appendChild(item);
  }
- const hasContact=connected;
- $('contact-badge').textContent=hasContact?'CONTACTO HABILITADO':'SIN CONTACTO';
- $('world-phase').textContent=hasContact?'FASE 2 · ENCUENTRO ENTRE CIVILIZACIONES':'FASE 1 · DESARROLLO AISLADO';
+ $('contact-badge').textContent=connected?'CONTACTO HABILITADO':'SIN CONTACTO';
+ $('world-phase').textContent=connected?'FASE 2 · ENCUENTRO ENTRE CIVILIZACIONES':'FASE 1 · DESARROLLO AISLADO';
  $('weather').textContent='☀ Clima: '+state.weather;
  const activeJobs=state.civilizations.map(c=>{
   const facts=sceneFacts(c),roles=facts.assignments,abs=facts.inactive;
