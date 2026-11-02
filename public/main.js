@@ -28,8 +28,8 @@ function escapeHTML(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 function renderProjects(c){
  const id=c.id, portfolio=projectPortfolio(c), list=$(id+'-projects');
  $(id+'-project-count').textContent=portfolio.active.length+' en obra · '+portfolio.completedTotal+' completadas';
- const active=portfolio.active.map(p=>`<div class="project-item">
-  <div class="project-top"><span class="project-name">${escapeHTML(p.name)} #${p.id}</span><span class="project-state">${p.progress}% · En construcción</span></div>
+ const active=portfolio.active.map(p=>`<div class="project-item${p.prioritized?' project-focused':''}">
+  <div class="project-top"><span class="project-name">${escapeHTML(p.name)} #${p.id}</span><span class="project-state">${p.progress}% · ${p.prioritized?'Prioridad del turno':'En construcción'}</span></div>
   <div class="project-bar"><div style="width:${p.progress}%"></div></div>
   <div class="project-note">Progreso real registrado por el motor${p.startedDay!==null?' · Iniciada día '+p.startedDay:''}</div>
  </div>`).join('');
@@ -355,14 +355,15 @@ function createManualFields(){
    try{await navigator.clipboard.writeText(buildManualPrompt(state,id));toast('Situación de '+(id==='openai'?'ChatGPT':'Gemini')+' copiada.');}
    catch(err){toast('No se pudo copiar automáticamente. Comprobá permisos del portapapeles.');}
   });
-  const shortcuts={construct:ACTION_EXAMPLES[0],survey:ACTION_EXAMPLES[1],harvest:ACTION_EXAMPLES[2],ration:ACTION_EXAMPLES[3],bridge:{type:'bridge'}};
+  const shortcuts={construct:ACTION_EXAMPLES[0],survey:ACTION_EXAMPLES[1],harvest:ACTION_EXAMPLES[2],ration:ACTION_EXAMPLES[3],bridge:{type:'bridge'},work_on:{type:'work_on'}};
   for(const [type,sample] of Object.entries(shortcuts)){
    $('action-'+type+'-'+id).addEventListener('click',()=>{
     try{
      const current=$('manual-actions-'+id).value.trim();
      const actions=current?JSON.parse(current):[];
      if(!Array.isArray(actions))throw Error('Las acciones deben ser una lista.');
-     const selected=type==='survey'?{type:'survey',direction:$('survey-direction-'+id).value}:sample;
+     const selected=type==='survey'?{type:'survey',direction:$('survey-direction-'+id).value}:type==='work_on'?{type:'work_on',buildingId:Number($('work-project-'+id).value)}:sample;
+     if(type==='work_on'&&!$('work-project-'+id).value)throw Error('Primero elegí una obra pendiente.');
      const updated=validateActions([...actions,selected]);
      $('manual-actions-'+id).value=JSON.stringify(updated,null,2);
      toast('Orden '+type+' agregada. Podés editar sus datos antes de guardarla.');
@@ -447,6 +448,18 @@ function renderManualProgress(){
  const pending=pendingManual(state),needed=manualNeeded(state);
  for(const id of manualIDs){
   const c=state.civilizations.find(x=>x.id===id);
+  const selectProject=$('work-project-'+id),previousProject=selectProject.value;
+  const ongoingProjects=projectPortfolio(c).active;
+  selectProject.replaceChildren();
+  const placeholder=document.createElement('option');placeholder.value='';
+  placeholder.textContent=ongoingProjects.length?'Seleccioná obra pendiente':'Sin obras pendientes';
+  selectProject.appendChild(placeholder);
+  for(const item of ongoingProjects){
+   const option=document.createElement('option');option.value=String(item.id);
+   option.textContent=item.name+' #'+item.id+' · '+item.progress+'%';selectProject.appendChild(option);
+  }
+  if(ongoingProjects.some(x=>String(x.id)===previousProject))selectProject.value=previousProject;
+  $('action-work-on-'+id).disabled=!ongoingProjects.length;
   const select=$('animal-target-'+id),previous=select.value;
   const animals=animalSummary(c,state.seed).individuals;
   select.replaceChildren();
