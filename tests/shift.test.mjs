@@ -51,17 +51,15 @@ test('cada intervalo requiere decisiones nuevas sin adelantar el reloj al guarda
  assert.equal(pendingManual(s).hour,6);
  assert.deepEqual(pendingManual(s).decisions,{});
 });
-test('el puente solo aparece al llegar al día 21; nunca se filtran datos antes',()=>{
+test('no aparece un puente automático al llegar al día 21',()=>{
  const s=createWorld(333);
- for(let i=0;i<20;i++)advanceDay(s);
- assert.equal(s.day,20);assert.equal(s.hour,0);
- const before=summaryForAI(s,'openai');
- assert.equal(before.day,21);
- assert.equal(before.contactEnabled,true);
- advanceShift(s,{openai:{...order(),stance:'cooperate'},gemini:{...order(),stance:'cooperate'}},'manual');
- assert.equal(s.day,20);
- assert.equal(s.hour,6);
- assert.ok(s.events.some(e=>e.text.includes('puente central')));
+ for(let i=0;i<21;i++)advanceDay(s);
+ assert.equal(s.day,21);assert.equal(s.hour,0);
+ const current=summaryForAI(s,'openai');
+ assert.equal(current.contactEnabled,false);
+ assert.equal(current.other,null);
+ assert.equal(s.bridge.status,'idle');
+ assert.ok(!s.events.some(e=>e.text.includes('puente central')));
 });
 test('una partida previa diaria puede continuar en fracciones de 6 horas',()=>{
  const s=createWorld(618);
