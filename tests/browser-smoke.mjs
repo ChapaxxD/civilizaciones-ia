@@ -19,11 +19,12 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
 const base='http://127.0.0.1:'+server.address().port;
+const imported=process.env.CIVITAS_SCENARIO==='imported';
 const chrome=spawn(process.env.CHROME||'google-chrome',[
  '--headless=new','--no-sandbox','--disable-dev-shm-usage',
  '--enable-unsafe-swiftshader','--use-angle=swiftshader',
  '--remote-allow-origins=*','--remote-debugging-port=0',
- '--user-data-dir='+tmp,'--no-first-run','--no-default-browser-check',base
+ '--user-data-dir='+tmp,'--no-first-run','--no-default-browser-check',imported?'about:blank':base
 ],{stdio:['ignore','ignore','pipe']});
 let stderr='';chrome.stderr.on('data',buf=>{stderr+=buf.toString().slice(0,4000);});
 let ws=null,exceptions=[],messages=[],chromeStopped=false;
@@ -39,7 +40,7 @@ try{
  let target;
  for(let i=0;i<40;i++){
   const tabs=await (await fetch('http://127.0.0.1:'+debuggerPort+'/json')).json();
-  target=tabs.find(t=>t.type==='page'&&t.url.startsWith(base));
+  target=tabs.find(t=>t.type==='page'&&(imported?t.url==='about:blank':t.url.startsWith(base)));
   if(target)break;
   await delay(150);
  }
@@ -54,30 +55,27 @@ try{
   if(p.method==='Runtime.consoleAPICalled'&&['error','warning'].includes(p.params.type))messages.push(p.params.args.map(a=>a.value||a.description).join(' '));
  });
  const send=(method,params={})=>new Promise(ok=>{const id=++seq;pending.set(id,ok);ws.send(JSON.stringify({id,method,params}));});
- await send('Runtime.enable');await send('Page.enable');await send('Page.reload',{ignoreCache:true});
+ await send('Runtime.enable');await send('Page.enable');
+ if(imported){
+  const saved=createWorld(798);saved.mode='manual';saved.day=12;saved.hour=6;
+  saved.bridge.status='complete';saved.bridge.progress=1;
+  for(const c of saved.civilizations){
+   for(let i=0;i<3;i++)c.buildings.push({kind:'farm',progress:.15+i*.23,x:c.side*(28+i*4.3),z:9});
+   c.lastDecision={priority:'builder',build:'farm',stance:'cooperate',reason:'Priorizar obras pendientes',actions:[{type:'work_on',buildingId:4}],message:'Nos gustaría conversar'};
+  }
+  await send('Page.addScriptToEvaluateOnNewDocument',{source:'localStorage.setItem("civitas-save-v2",'+JSON.stringify(JSON.stringify(saved))+')'});
+  await send('Page.navigate',{url:base});
+ }else await send('Page.reload',{ignoreCache:true});
  await delay(8000);
  const expression='JSON.stringify({canvas:!!document.querySelector("#scene canvas"),loader:!!document.querySelector(".scene-loading"),headline:document.querySelector(".scene-loading")?.textContent,body:document.body?.innerText?.slice(0,180)})';
  const result=await send('Runtime.evaluate',{expression,returnByValue:true});
  const output=result.result?.result?.value||'null';
- console.log('BROWSER_SMOKE:',output);
+ console.log(imported?'BROWSER_IMPORTED_SAVE:':'BROWSER_SMOKE:',output);
  if(messages.length)console.log('BROWSER_CONSOLE:',messages.slice(-12));
  if(exceptions.length)console.log('BROWSER_EXCEPTIONS:',exceptions.slice(-8));
  const info=JSON.parse(output);
- if(!info.canvas||info.loader||exceptions.length)throw Error('3D world failed to initialize. '+JSON.stringify({info,exceptions,messages}));
- const saved=createWorld(798);saved.mode='manual';saved.day=12;saved.hour=6;
- saved.bridge.status='complete';saved.bridge.progress=1;
- for(const c of saved.civilizations){
-  for(let i=0;i<3;i++)c.buildings.push({kind:'farm',progress:.15+i*.23,x:c.side*(28+i*4.3),z:9});
-  c.lastDecision={priority:'builder',build:'farm',stance:'cooperate',reason:'Priorizar obras pendientes',actions:[{type:'work_on',buildingId:4}],message:'Nos gustaría conversar'};
- }
- await send('Runtime.evaluate',{expression:'localStorage.setItem("civitas-save-v2",'+JSON.stringify(JSON.stringify(saved))+')'});
- exceptions=[];messages=[];
- await send('Page.reload',{ignoreCache:true});await delay(6500);
- const savedResult=await send('Runtime.evaluate',{expression,returnByValue:true});
- const savedInfo=JSON.parse(savedResult.result?.result?.value||'null');
- console.log('BROWSER_IMPORTED_SAVE:',JSON.stringify(savedInfo));
- if(exceptions.length)console.log('BROWSER_IMPORTED_EXCEPTIONS:',exceptions);
- if(!savedInfo.canvas||savedInfo.loader||exceptions.length)throw Error('Imported 3D save failed. '+JSON.stringify({savedInfo,exceptions,messages}));
+ if(!info.canvas||info.loader||exceptions.length)throw Error((imported?'Imported':'New')+' 3D world failed to initialize. '+JSON.stringify({info,exceptions,messages}));
+
 
 }finally{
  ws?.close();chrome.kill('SIGTERM');server.close();
