@@ -34,11 +34,11 @@
       <p class="manual-help">Podés introducir varias acciones en una misma decisión. Solo se ejecutarán si existen trabajadores, materiales y condiciones necesarias.</p>
       <textarea id="manual-actions-openai" rows="3" placeholder='[{"type":"construct","kind":"farm"},{"type":"survey"}]'></textarea>
       <div class="manual-action-shortcuts">
-        <button type="button" id="action-construct-openai">+ Construir</button>
+        <button type="button" id="action-construct-openai">+ Construir</button><button type="button" id="action-work-on-openai" class="work-priority-button">+ Priorizar obra</button>
         <button type="button" id="action-survey-openai">+ Explorar</button><button type="button" id="action-bridge-openai" class="bridge-order">+ Construir puente</button>
         <button type="button" id="action-harvest-openai">+ Recolectar</button>
         <button type="button" id="action-ration-openai">+ Racionar</button></div>
-    <div class="exploration-shortcut"><label for="survey-direction-openai">Dirección para la expedición</label><select id="survey-direction-openai" aria-label="Dirección para explorar"><option value="inland">Hacia el interior</option><option value="north">Hacia el norte</option><option value="south">Hacia el sur</option></select><span>La IA puede elegir su rumbo. Descubrir una región exige trabajo real de exploración.</span></div>
+    <div class="work-priority-shortcut"><label for="work-project-openai">Elegir obra existente</label><select id="work-project-openai" aria-label="Obra existente"><option value="">Seleccioná una obra pendiente</option></select><span>Esta orden concentra constructores durante un turno sin crear otro edificio ni cobrar materiales de nuevo.</span></div><div class="exploration-shortcut"><label for="survey-direction-openai">Dirección para la expedición</label><select id="survey-direction-openai" aria-label="Dirección para explorar"><option value="inland">Hacia el interior</option><option value="north">Hacia el norte</option><option value="south">Hacia el sur</option></select><span>La IA puede elegir su rumbo. Descubrir una región exige trabajo real de exploración.</span></div>
     <div class="animal-shortcut"><select id="animal-target-openai" aria-label="Animal conocido">
     <option value="">Seleccioná un animal conocido</option></select><select id="animal-verb-openai" aria-label="Acción con animal">
     <option value="observe">Observar</option><option value="feed">Alimentar</option><option value="help">Ayudar</option>
@@ -80,11 +80,11 @@
       <p class="manual-help">Podés introducir varias acciones en una misma decisión. Solo se ejecutarán si existen trabajadores, materiales y condiciones necesarias.</p>
       <textarea id="manual-actions-gemini" rows="3" placeholder='[{"type":"construct","kind":"farm"},{"type":"survey"}]'></textarea>
       <div class="manual-action-shortcuts">
-        <button type="button" id="action-construct-gemini">+ Construir</button>
+        <button type="button" id="action-construct-gemini">+ Construir</button><button type="button" id="action-work-on-gemini" class="work-priority-button">+ Priorizar obra</button>
         <button type="button" id="action-survey-gemini">+ Explorar</button><button type="button" id="action-bridge-gemini" class="bridge-order">+ Construir puente</button>
         <button type="button" id="action-harvest-gemini">+ Recolectar</button>
         <button type="button" id="action-ration-gemini">+ Racionar</button></div>
-    <div class="exploration-shortcut"><label for="survey-direction-gemini">Dirección para la expedición</label><select id="survey-direction-gemini" aria-label="Dirección para explorar"><option value="inland">Hacia el interior</option><option value="north">Hacia el norte</option><option value="south">Hacia el sur</option></select><span>La IA puede elegir su rumbo. Descubrir una región exige trabajo real de exploración.</span></div>
+    <div class="work-priority-shortcut"><label for="work-project-gemini">Elegir obra existente</label><select id="work-project-gemini" aria-label="Obra existente"><option value="">Seleccioná una obra pendiente</option></select><span>Esta orden concentra constructores durante un turno sin crear otro edificio ni cobrar materiales de nuevo.</span></div><div class="exploration-shortcut"><label for="survey-direction-gemini">Dirección para la expedición</label><select id="survey-direction-gemini" aria-label="Dirección para explorar"><option value="inland">Hacia el interior</option><option value="north">Hacia el norte</option><option value="south">Hacia el sur</option></select><span>La IA puede elegir su rumbo. Descubrir una región exige trabajo real de exploración.</span></div>
     <div class="animal-shortcut"><select id="animal-target-gemini" aria-label="Animal conocido">
     <option value="">Seleccioná un animal conocido</option></select><select id="animal-verb-gemini" aria-label="Acción con animal">
     <option value="observe">Observar</option><option value="feed">Alimentar</option><option value="help">Ayudar</option>
