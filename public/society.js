@@ -1,6 +1,7 @@
 /* CIVITAS — ciudadanos autónomos: necesidades, confianza, protesta, migración y autogobierno.
    Las decisiones son agentes basados en estado y probabilidades; NO son llamadas LLM.
    Ningún evento social está programado para suceder en un día concreto. */
+import {hasContact} from './contact.js';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const round=n=>Math.round(n*10)/10;
 const traitPrecision=n=>Math.round(n*1000)/1000;
@@ -37,7 +38,7 @@ export function citizenCouncilDecision(c,state,base){
  const hungry=c.people.filter(p=>p.hunger>30).length;
  const thirsty=c.people.filter(p=>p.thirst>30).length;
  const priority=thirsty>hungry?'water':hungry>0?'farmer':base.priority;
- return {...base,priority,civicPolicy:'dialogue',stance:state.day+1<state.contactDay?'isolation':base.stance,
+ return {...base,priority,civicPolicy:'dialogue',stance:!hasContact(state)?'isolation':base.stance,
   reason:'El consejo ciudadano priorizó '+(priority==='water'?'el acceso al agua':priority==='farmer'?'la alimentación':'las necesidades colectivas')+
   ' mediante una decisión participativa ('+society.averageTrust+'% de confianza media).'};
 }
@@ -93,7 +94,7 @@ export function socialDay(s,c,random,log,fraction=1){
  }
 }
 export function autonomousMigration(s,random,log,housingOf){
- if(s.day<s.contactDay)return;
+ if(!hasContact(s))return;
  const [a,b]=s.civilizations;
  for(const [from,to] of [[a,b],[b,a]]){
   ensureSociety(from);ensureSociety(to);
