@@ -64,5 +64,7 @@ try{
  const info=JSON.parse(output);
  if(!info.canvas||info.loader||exceptions.length)throw Error('3D world failed to initialize. '+JSON.stringify({info,exceptions,messages}));
 }finally{
- ws?.close();chrome.kill('SIGTERM');server.close();await rm(tmp,{recursive:true,force:true});
+ ws?.close();chrome.kill('SIGTERM');server.close();
+ await Promise.race([new Promise(ok=>chrome.once('exit',ok)),delay(1500)]);
+ await rm(tmp,{recursive:true,force:true,maxRetries:5,retryDelay:250});
 }

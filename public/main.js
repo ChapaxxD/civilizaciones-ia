@@ -357,7 +357,7 @@ function createManualFields(){
   });
   const shortcuts={construct:ACTION_EXAMPLES[0],survey:ACTION_EXAMPLES[1],harvest:ACTION_EXAMPLES[2],ration:ACTION_EXAMPLES[3],bridge:{type:'bridge'},work_on:{type:'work_on'}};
   for(const [type,sample] of Object.entries(shortcuts)){
-   $('action-'+type+'-'+id).addEventListener('click',()=>{
+   $(type==='work_on'?'action-work-on-'+id:'action-'+type+'-'+id).addEventListener('click',()=>{
     try{
      const current=$('manual-actions-'+id).value.trim();
      const actions=current?JSON.parse(current):[];
