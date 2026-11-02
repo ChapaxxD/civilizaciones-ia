@@ -98,7 +98,7 @@ test('work_on selecciona una granja existente, sin construir ni volver a cobrar 
  assert.ok(c.buildings[3].progress>buildings[1]);
  assert.equal(c.buildings[2].progress,buildings[0]);
  assert.equal(c.buildings[4].progress,buildings[2]);
- assert.ok(s.events.some(e=>e.who==='openai'&&e.text.includes('obra #4')));
+ assert.ok(s.events.some(e=>e.who==='openai'&&e.text.includes('Granja #4')));
  assert.equal(summaryForAI(s,'openai').own.buildings[3].prioritized,true);
  assert.equal(summaryForAI(s,'openai').own.buildings[3].buildingId,4);
  assert.ok(!s.events.some(e=>e.who==='openai'&&e.text.includes('Se reservaron los materiales')));
