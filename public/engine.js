@@ -126,17 +126,17 @@ function workDay(s,c,fraction=1,finishDay=true){
   if(b.progress>old){constructionPerformed=true;totalConstructionProgress+=(b.progress-old)*100;}
  }
  trainWorkers(c,{
-  farmer:nature.food>0&&workers.farmer>0,
-  water:nature.water>0&&workers.water>0,
-  wood:nature.wood>0&&workers.wood>0,
-  stone:nature.stone>0&&workers.stone>0,
+  farmer:(nature.foodFromFarms>0||targeted.food>0)&&worked.farmer>0,
+  water:(nature.water>0||targeted.water>0)&&worked.water>0,
+  wood:(nature.wood>0||targeted.wood>0)&&worked.wood>0,
+  stone:(nature.stone>0||targeted.stone>0)&&worked.stone>0,
   explorer:(c.ecology?.search||0)>priorSearch&&workers.explorer>0,
   builder:constructionPerformed
  },fraction);
  recordLaborShift(c,{
   day:s.day,hour:s.hour??0,worked,beforeSkills,efficiencies:effectiveness,
   constructionPoints:totalConstructionProgress,explorationPoints:Math.max(0,(c.ecology?.search||0)-priorSearch),
-  outputs:{farmer:nature.foodFromFarms||0,water:(nature.water||0)+targeted.water,
+  outputs:{farmer:(nature.foodFromFarms||0)+targeted.food,water:(nature.water||0)+targeted.water,
    wood:(nature.wood||0)+targeted.wood,stone:(nature.stone||0)+targeted.stone,
    builder:totalConstructionProgress,explorer:Math.max(0,(c.ecology?.search||0)-priorSearch)}
  });

@@ -37,6 +37,26 @@ function renderLabor(c){
    '/100 · Rendimiento '+Math.round(skill.efficiency*100)+'%">'+icons[role]+
    ' '+data.actual[role]+' <small>Exp. '+skill.meanExperience+'</small></span>';
  }).join('');
+ const report=data.lastProductivity;
+ const target=$(id+'-labor-productivity');
+ if(!report){target.textContent='Todavía no hay medición del turno. La primera aparecerá después de avanzar seis horas.';}
+ else{
+  const label=document.createElement('p');label.className='labor-report-intro';
+  label.textContent='Día '+report.day+' · Turno hasta '+String(report.hour).padStart(2,'0')+':00 · Valores medidos por el motor';
+  const grid=document.createElement('div');grid.className='labor-production-grid';
+  for(const role of LABOR_ROLES){
+   const row=report.roles?.[role];if(!row)continue;
+   const item=document.createElement('div');item.className='labor-productivity-item';
+   const heading=document.createElement('strong');heading.textContent=(icons[role]||'')+' '+row.label+' · '+row.workers+' trabajando';
+   const total=document.createElement('span');total.textContent='Producción: '+row.total+' '+row.unit;
+   const per=document.createElement('span');per.textContent='Por trabajador: '+row.perWorker+' · Eficiencia: '+Math.round(row.skillMultiplier*100)+'%';
+   const experience=document.createElement('span');experience.textContent='Experiencia ganada: +'+row.experienceEarned;
+   item.append(heading,total,per,experience);grid.appendChild(item);
+  }
+  const note=document.createElement('p');note.className='labor-report-note';
+  note.textContent='La producción no es igual al cambio neto de inventario: se excluyen consumo, intercambio, donaciones y caza. Construcción y exploración se miden como avance.';
+  target.replaceChildren(label,grid,note);
+ }
  const list=$(id+'-labor-roster');list.replaceChildren();
  for(const p of data.individuals){
   const line=document.createElement('span');
