@@ -5,7 +5,7 @@ import {societySummary} from './society.js';
 import {validateActions} from './actions.js';
 import {MESSAGE_LIMIT} from './contact.js';
 import {validateDeveloperNote,NOTE_TYPES,NOTE_LIMITS} from './developer-mailbox.js';
-import {validateLaborPlan,LABOR_ROLES} from './labor.js';
+import {validateLaborPlan,validateRestPlan,LABOR_ROLES} from './labor.js';
 export const OPTIONS={
  priority:['farmer','water','wood','stone','builder','explorer','build'],
  build:['farm','house','well','lumberyard','store','watchtower'],
@@ -35,7 +35,8 @@ export function validateManualDecision(obj){
  if((obj.message||'').length>MESSAGE_LIMIT)throw Error('El mensaje supera el máximo de '+MESSAGE_LIMIT+' caracteres ('+obj.message.length+'). Pedile a la IA que lo reduzca; no se cortará automáticamente.');
  const developerNote=validateDeveloperNote(obj.developerNote);
  const laborPlan=Object.hasOwn(obj,'laborPlan')?validateLaborPlan(obj.laborPlan):undefined;
- const d={actions:validateActions(obj.actions),developerNote,laborPlan,priority:obj.priority,build:obj.build,stance:obj.stance,civicPolicy:obj.civicPolicy||'none',reason:obj.reason.trim().slice(0,230),objective:String(obj.objective||'').slice(0,480),
+ const restPlan=Object.hasOwn(obj,'restPlan')?validateRestPlan(obj.restPlan):undefined;
+ const d={actions:validateActions(obj.actions),developerNote,laborPlan,restPlan,priority:obj.priority,build:obj.build,stance:obj.stance,civicPolicy:obj.civicPolicy||'none',reason:obj.reason.trim().slice(0,230),objective:String(obj.objective||'').slice(0,480),
    message:String(obj.message||''),acceptAid:obj.acceptAid!==false};
  for(const k of ['offerFood','offerWood','requestFood','requestWater','donateFood','donateWater']){
   const n=qty(obj[k]??0);
@@ -75,7 +76,8 @@ export function buildManualPrompt(state,id){
   'Vas a encontrar en developerMailbox.reviewReceipts las respuestas o estados que el desarrollador haya decidido compartir CONTIGO. No conocés las notas de la otra civilización. Podés seguir gobernando mientras se revisan.',
   'ETAPA LABORAL: ahora podés decidir el reparto de tus trabajadores adultos sanos con laborPlan:{farmer:3,water:2,wood:2,stone:1,builder:1,explorer:1}. Los seis campos son obligatorios si usás laborPlan; números enteros no negativos. Se interpretan como proporciones deseadas: si tu población cambia, el motor ajustará las cantidades sin inventar trabajadores. Consultá own.labor.eligible y own.labor.actual para conocer la distribución real.',
   'No hay mínimos obligatorios de agricultores o encargados de agua cuando elegís laborPlan. Podés asignar todo a construcción, pero el pueblo podría sufrir escasez y descontento. Si omitís laborPlan, conserva el último que elegiste; usá laborPlan:null para regresar al reparto automático.',
-  'El reporte own.labor.lastProductivity registra la PRODUCCIÓN REAL por oficio de las últimas 6 horas: trabajadores disponibles, producción total, producción por trabajador, multiplicador de habilidad aplicado y experiencia ganada. El historial breve own.labor.productivityHistory permite comparar turnos. Recursos netos pueden ser menores por consumo o mayores por comercio; NO confundas un cambio de inventario con producción.',
+  'DESCANSO Y FATIGA: restPlan:2 deja descansar a 2 adultos durante el siguiente turno de 6 horas. restPlan:0 significa ninguno; restPlan:null activa rotación automática por cansancio. Omitir el campo conserva la política anterior. El motor prioriza a quienes tienen más fatiga. Consultá own.labor.resting, averageFatigue e individuals (energy, fatigue, workStreak, secondarySkills). La vivienda y las necesidades básicas influyen en la recuperación; el agotamiento reduce la producción.',
+   'El reporte own.labor.lastProductivity registra la PRODUCCIÓN REAL por oficio de las últimas 6 horas: trabajadores disponibles, producción total, producción por trabajador, multiplicador de habilidad aplicado y experiencia ganada. El historial breve own.labor.productivityHistory permite comparar turnos. Recursos netos pueden ser menores por consumo o mayores por comercio; NO confundas un cambio de inventario con producción.',
   'Los habitantes acumulan experiencia solo al realizar trabajos productivos y la experiencia mejora modestamente su eficiencia. No controlás la voluntad individual: enfermedad y protestas pueden reducir la producción. El reparto de personas prioriza mantener sus oficios y habilidades previas. No inventes mano de obra.',
   'Podés diseñar estrategias complejas y proponer nuevas instituciones, tecnologías o proyectos en objective. Sin embargo, el motor actual SOLO ejecuta las acciones que puede validar físicamente. Una idea nueva es una propuesta, NO una acción ya realizada.',
   'NO inventes recursos, eventos ni leyes. Solo se ejecutan las acciones autorizadas.',
@@ -98,7 +100,7 @@ export function buildManualPrompt(state,id){
   'Solo usá una zona listada como conocida en own.actionOptions.knownZones. Los planes complejos pueden requerir varios turnos y las acciones pueden fracasar.',
   'IMPORTANTE: respondé ÚNICAMENTE un objeto JSON, sin texto ni comentarios adicionales.',
   'Campos obligatorios: priority ('+OPTIONS.priority.join(',')+'), build ('+OPTIONS.build.join(',')+'), stance ('+OPTIONS.stance.join(',')+'), reason (explicación breve en español).',
-  'Campos opcionales: actions (lista de hasta 4 órdenes físicas válidas), objective (plan de largo plazo en texto libre, máximo 480 caracteres; no crea mecánicas nuevas), civicPolicy ('+OPTIONS.civicPolicy.join(',')+'), offerFood,offerWood,requestFood,requestWater,donateFood,donateWater (cada uno entero 0..25), acceptAid (boolean), message (mensaje público de hasta '+MESSAGE_LIMIT+' caracteres), laborPlan (reparto opcional por seis oficios), developerNote (nota opcional y privada para el desarrollador).',
+  'Campos opcionales: actions (lista de hasta 4 órdenes físicas válidas), objective (plan de largo plazo en texto libre, máximo 480 caracteres; no crea mecánicas nuevas), civicPolicy ('+OPTIONS.civicPolicy.join(',')+'), offerFood,offerWood,requestFood,requestWater,donateFood,donateWater (cada uno entero 0..25), acceptAid (boolean), message (mensaje público de hasta '+MESSAGE_LIMIT+' caracteres), laborPlan (reparto opcional por seis oficios), restPlan (adultos que descansan o null), developerNote (nota opcional y privada para el desarrollador).',
   'Un pedido humanitario no obliga al otro gobernante. Una donación no exige intercambio.',
   'Si tu consejo ciudadano reemplazó tu gobierno, ya no tomás decisiones por ese pueblo.',
   '',
