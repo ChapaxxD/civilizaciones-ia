@@ -60,8 +60,11 @@ function renderLabor(c){
  const list=$(id+'-labor-roster');list.replaceChildren();
  for(const p of data.individuals){
   const line=document.createElement('span');
-  line.textContent=p.name+' · '+(p.resting?'Descanso':data.skills[p.role]?.label)+' · energía '+Math.round(p.energy)+'% · exp. '+p.experience+' (nivel '+p.level+')'+
-   (p.refusesWork?' · sin trabajar':'');
+  const secondary=p.secondarySkills?.length?' · otras: '+p.secondarySkills.map(x=>(data.skills[x.role]?.label||x.role)+' '+x.experience).join(', '):'';
+   const energyChange=p.fatigueDelta===null?'':p.resting?' · recuperó '+Math.abs(p.fatigueDelta)+' puntos':' · fatiga '+(p.fatigueDelta>0?'+':'')+p.fatigueDelta;
+   line.textContent=p.name+' · '+(p.resting?'Descanso':data.skills[p.role]?.label)+' · energía '+Math.round(p.energy)+'%'+energyChange+
+    ' · exp. '+p.experience+' (nivel '+p.level+', avance '+p.progressToNextLevel+'%)'+secondary+
+    (p.refusesWork?' · sin trabajar':'');
   list.appendChild(line);
  }
 }
@@ -573,7 +576,7 @@ $('manual-execute').addEventListener('click',()=>{
 });
 createManualFields();
 
-function inspectPerson({p,c}){$('person-name').textContent=p.name+' · '+c.name;const fields=[['Trabajo',{farmer:'Agricultura',water:'Recolecta agua',wood:'Tala de madera',stone:'Cantera',builder:'Construcción',explorer:'Exploración',child:'Menor de edad'}[p.role]||p.role],['Edad',Math.round(p.age)+' años'],['Salud',Math.round(p.health)+'%'],['Energía',Math.round(100-(p.fatigue||0))+'%'],['Fatiga',Math.round(p.fatigue||0)+'%'],['Situación laboral',p.resting?'En descanso':'Activo'],['Hambre',Math.round(p.hunger)+' / 100'],['Sed',Math.round(p.thirst)+' / 100'],['Felicidad',Math.round(p.happiness)+'%'],['Confianza en gobierno',Math.round(p.trust??75)+'%'],['Acción ciudadana',p.civicAction==='protest'?'Protestando':p.civicAction==='refuse'?'Se niega a trabajar':'Trabajando'],['Último recuerdo',p.memories?.at(-1)||'Sin eventos destacados']];$('person-info').innerHTML=fields.map(([k,v])=>`<div><span>${escapeHTML(k)}</span>${escapeHTML(v)}</div>`).join('');$('person-dialog').showModal()}
+function inspectPerson({p,c}){$('person-name').textContent=p.name+' · '+c.name;const fields=[['Trabajo',{farmer:'Agricultura',water:'Recolecta agua',wood:'Tala de madera',stone:'Cantera',builder:'Construcción',explorer:'Exploración',child:'Menor de edad'}[p.role]||p.role],['Edad',Math.round(p.age)+' años'],['Salud',Math.round(p.health)+'%'],['Energía',Math.round(100-(p.fatigue||0))+'%'],['Fatiga',Math.round(p.fatigue||0)+'%'],['Variación de fatiga',Number.isFinite(p.lastFatigueChange)?(p.lastFatigueChange>0?'+':'')+p.lastFatigueChange+' puntos':'Sin turno registrado'],['Situación laboral',p.resting?'En descanso':'Activo'],['Hambre',Math.round(p.hunger)+' / 100'],['Sed',Math.round(p.thirst)+' / 100'],['Felicidad',Math.round(p.happiness)+'%'],['Confianza en gobierno',Math.round(p.trust??75)+'%'],['Acción ciudadana',p.civicAction==='protest'?'Protestando':p.civicAction==='refuse'?'Se niega a trabajar':'Trabajando'],['Último recuerdo',p.memories?.at(-1)||'Sin eventos destacados']];$('person-info').innerHTML=fields.map(([k,v])=>`<div><span>${escapeHTML(k)}</span>${escapeHTML(v)}</div>`).join('');$('person-dialog').showModal()}
 function inspectAnimal({c,a}){
  const species=SPECIES[a.species];
  $('animal-name').textContent=(species?.label||a.species)+' · '+c.name;
