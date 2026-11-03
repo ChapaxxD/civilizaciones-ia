@@ -61,7 +61,8 @@ test('la planificación elegida persiste si la IA la omite y se borra con null e
  act(s,null,undefined);
  assert.equal(s.civilizations[0].laborPlan,null);
  assert.ok(s.civilizations[0].allocation.builder>0);
- assert.ok(s.civilizations[0].allocation.builder!==3);
+ assert.equal(s.civilizations[0].allocation.builder,3); // Reparto automático para 10 personas con prioridad de construcción.
+ assert.notEqual(s.civilizations[0].allocation.builder,5);
 });
 test('cada habitante conserva habilidad al ser reasignado y empieza sin dominar otro oficio',()=>{
  const c=createWorld(914).civilizations[0];
