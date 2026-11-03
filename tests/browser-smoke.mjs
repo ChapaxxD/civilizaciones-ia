@@ -4,7 +4,7 @@ import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve,extname} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
-import {createWorld} from '../public/engine.js';
+import {createWorld,advanceShift} from '../public/engine.js';
 const publicDir=resolve('public'),tmp=await mkdtemp(join(tmpdir(),'civitas-chrome-'));
 const mime={'.js':'text/javascript','.html':'text/html','.css':'text/css','.json':'application/json','.png':'image/png'};
 const server=createServer(async(req,res)=>{
@@ -63,11 +63,16 @@ try{
    for(let i=0;i<3;i++)c.buildings.push({kind:'farm',progress:.15+i*.23,x:c.side*(28+i*4.3),z:9});
    c.lastDecision={priority:'builder',build:'farm',stance:'cooperate',reason:'Priorizar obras pendientes',actions:[{type:'work_on',buildingId:4}],message:'Nos gustaría conversar'};
   }
+  const workingPlan={farmer:2,water:2,wood:1,stone:1,builder:3,explorer:1};
+  advanceShift(saved,{
+   openai:{priority:'builder',build:'farm',stance:'cooperate',reason:'Medir productividad',laborPlan:workingPlan,actions:[{type:'work_on',buildingId:4}]},
+   gemini:{priority:'farmer',build:'farm',stance:'cooperate',reason:'Comparar productividad',laborPlan:{farmer:4,water:2,wood:1,stone:1,builder:1,explorer:1}}
+  },'manual');
   await send('Page.addScriptToEvaluateOnNewDocument',{source:'localStorage.setItem("civitas-save-v2",'+JSON.stringify(JSON.stringify(saved))+')'});
   await send('Page.navigate',{url:base});
  }else await send('Page.reload',{ignoreCache:true});
  await delay(8000);
- const expression='JSON.stringify({canvas:!!document.querySelector("#scene canvas"),loader:!!document.querySelector(".scene-loading"),headline:document.querySelector(".scene-loading")?.textContent,body:document.body?.innerText?.slice(0,180)})';
+ const expression='JSON.stringify({canvas:!!document.querySelector("#scene canvas"),loader:!!document.querySelector(".scene-loading"),headline:document.querySelector(".scene-loading")?.textContent,body:document.body?.innerText?.slice(0,180),labor:document.querySelector("#openai-labor-productivity")?.textContent?.slice(0,300),labor2:document.querySelector("#gemini-labor-productivity")?.textContent?.slice(0,300)})';
  const result=await send('Runtime.evaluate',{expression,returnByValue:true});
  const output=result.result?.result?.value||'null';
  console.log(imported?'BROWSER_IMPORTED_SAVE:':'BROWSER_SMOKE:',output);
@@ -75,6 +80,8 @@ try{
  if(exceptions.length)console.log('BROWSER_EXCEPTIONS:',exceptions.slice(-8));
  const info=JSON.parse(output);
  if(!info.canvas||info.loader||exceptions.length)throw Error((imported?'Imported':'New')+' 3D world failed to initialize. '+JSON.stringify({info,exceptions,messages}));
+ if(imported&&(!info.labor?.includes('Producción')||!info.labor2?.includes('Experiencia ganada')))
+  throw Error('Imported world did not render measured productivity: '+JSON.stringify(info));
 
 
 }finally{
