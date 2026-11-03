@@ -52,11 +52,12 @@ test('el reparto se normaliza cuando disminuyen los trabajadores aptos',()=>{
 });
 test('la planificación elegida persiste si la IA la omite y se borra con null explícito',()=>{
  const s=createWorld(913);s.mode='manual';
- act(s,plan,undefined);
- assert.equal(s.civilizations[0].laborPlan.builder,3);
+ const deliberate={...plan,farmer:0,builder:5};
+ act(s,deliberate,undefined);
+ assert.equal(s.civilizations[0].laborPlan.builder,5);
  act(s,undefined,undefined);
- assert.equal(s.civilizations[0].laborPlan.builder,3);
- assert.equal(s.civilizations[0].allocation.builder,3);
+ assert.equal(s.civilizations[0].laborPlan.builder,5);
+ assert.equal(s.civilizations[0].allocation.builder,5);
  act(s,null,undefined);
  assert.equal(s.civilizations[0].laborPlan,null);
  assert.ok(s.civilizations[0].allocation.builder>0);
@@ -111,7 +112,7 @@ test('la IA conoce los trabajadores, roles y experiencias propios, no los del ot
  assert.equal(own.own.labor.eligible,10);
  assert.deepEqual(own.own.labor.actual,plan);
  assert.ok(own.own.labor.individuals.every(x=>Number.isFinite(x.experience)));
- assert.ok(!JSON.stringify(foreign).includes('governmentPlan'));
+ assert.equal(foreign.own.labor.governmentPlan,null);
  assert.equal(own.other,null);
 });
 test('el modo manual comunica a ambas IA los campos y valida sin borrar planes anteriores',()=>{
