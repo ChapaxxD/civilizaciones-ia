@@ -214,3 +214,12 @@ El motor físico no depende del medio que entregue una decisión. En modo manual
 - Los incrementos del progreso de la construcción se guardan con cinco decimales. Antes, redondear a una décima podía eliminar el avance repartido entre varias obras.
 - El editor manual permite seleccionar una obra del mismo pueblo y pulsar **+ Priorizar obra**, y la IA recibe los datos estructurados de cada obra con identificador y porcentaje. La simulación muestra a los constructores en el sitio correspondiente.
 - No cambia `version:2`, las construcciones existentes, el guardado ni la partida. Al evaluar la mejora, marcá su nota `Implementada` desde el buzón, con respuesta explicativa para que la IA la lea en el próximo JSON.
+
+
+## Etapa 1 — Gobierno laboral y especialización (Preview)
+- Los gobiernos pueden enviar `laborPlan` con las seis claves `farmer,water,wood,stone,builder,explorer` y números enteros >= 0. Son proporciones deseadas del personal apto; se normalizan si cambia la población. Sin plan nuevo se mantiene el elegido antes; `laborPlan:null` vuelve al reparto automático heredado.
+- **Sin mínimos impuestos** de comida y agua cuando el gobierno elige un reparto: retirar a todos los agricultores o recolectores afecta de verdad a los suministros, la salud y la confianza. Las personas pueden enfermar, negarse a trabajar o protestar.
+- Cada ciudadano conserva experiencia `skills[role]` 0..100; solo aumenta cuando trabaja efectivamente en su oficio. La mejora productiva es gradual y limitada a +20%. Si se lo reasigna, mantiene su conocimiento anterior pero comienza el nuevo oficio sin especialización.
+- El motor elige qué ciudadano pasa a cada trabajo procurando mantener los oficios actuales y aprovechar habilidades, sin inventar población. Las dos IA reciben `own.labor` con datos reales (aptos, cuotas aplicadas, experiencia, individuos). El panel de la aldea visualiza la distribución y la capacitación; el editor manual permite pegar el plan opcional.
+- **Esta etapa NO implementa todavía robos, homicidios, tribunales, economía procesada ni comercio bilateral contractual**. Se abordarán por sistemas causales y trazables, no como escenas prediseñadas, y sin imponer un resultado a los gobiernos.
+- Se conserva `civitas-save-v2` y la versión del guardado para partidas previas. No mergear a main sin aprobación.

@@ -10,6 +10,7 @@ import {availableWeeks,weekBounds,buildWeeklyReport,weeklyMarkdown,archiveComple
 import {OPTIONS,LABELS,parseManualJSON,validateManualDecision,pendingManual,manualNeeded,buildManualPrompt,continuation} from './manual.js';
 import {frontierStatus} from './frontier.js';
 import {settlementCapacity} from './settlement.js';
+import {laborSummary,LABOR_ROLES} from './labor.js';
 import {ensureBridge,hasContact,bridgeSummary,dialogueSummary,MESSAGE_LIMIT} from './contact.js';
 import {NOTE_TYPES,NOTE_STATUS,NOTE_LIMITS,ensureMailbox,reviewDeveloperNote,mailboxSummary} from './developer-mailbox.js';
 const $=id=>document.getElementById(id);
@@ -25,6 +26,26 @@ const describeStance={isolation:'Aislamiento',cooperate:'Cooperar',trade:'Comerc
 function toast(message){const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),5500)}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch{toast('Almacenamiento lleno: exportá la partida para conservarla.')}}
 function escapeHTML(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+function renderLabor(c){
+ const data=laborSummary(c),id=c.id;
+ $(id+'-labor-count').textContent=data.eligible+' aptos · '+(data.governmentPlan?'Plan del gobierno':'Reparto automático');
+ const icons={farmer:'🌾',water:'💧',wood:'🪵',stone:'🪨',builder:'🛠',explorer:'🧭'};
+ $(id+'-labor-roles').innerHTML=LABOR_ROLES.map(role=>{
+  const skill=data.skills[role];
+  return '<span class="labor-role" title="'+escapeHTML(skill.label)+' · Experiencia media '+skill.meanExperience+
+   '/100 · Rendimiento '+Math.round(skill.efficiency*100)+'%">'+icons[role]+
+   ' '+data.actual[role]+' <small>Exp. '+skill.meanExperience+'</small></span>';
+ }).join('');
+ const list=$(id+'-labor-roster');list.replaceChildren();
+ for(const p of data.individuals){
+  const line=document.createElement('span');
+  line.textContent=p.name+' · '+data.skills[p.role]?.label+' · exp. '+p.experience+
+   (p.refusesWork?' · sin trabajar':'');
+  list.appendChild(line);
+ }
+}
+
 function renderProjects(c){
  const id=c.id, portfolio=projectPortfolio(c), list=$(id+'-projects');
  $(id+'-project-count').textContent=portfolio.active.length+' en obra · '+portfolio.completedTotal+' completadas';
@@ -77,7 +98,7 @@ function renderFauna(c){
  }
 }
 function card(c){
- renderFauna(c);
+ renderFauna(c);renderLabor(c);
  renderProjects(c);renderOutcomes(c);
  const id=c.id,avg=c.people.length?Math.round(c.people.reduce((a,p)=>a+p.happiness,0)/c.people.length):0;
  $(id+'-pop').textContent=c.people.length;$(id+'-well').textContent=avg+'%';$(id+'-buildings').textContent=c.buildings.filter(b=>b.progress===1).length;
@@ -425,6 +446,7 @@ function fillManualFields(id,d){
  for(const [key] of numOpts)$('manual-'+id+'-'+key).value=d[key]??0;
  $('manual-'+id+'-acceptAid').checked=d.acceptAid!==false;
  $('manual-actions-'+id).value=d.actions?.length?JSON.stringify(d.actions,null,2):'';
+ $('manual-labor-'+id).value=d.laborPlan===undefined?'':JSON.stringify(d.laborPlan,null,2);
  $('manual-reason-'+id).value=d.reason||'';
  $('manual-message-'+id).value=d.message||'';
  updateMessageCount(id);
@@ -438,8 +460,14 @@ function readManualFields(id){
   try{actions=JSON.parse(actionText)}catch{throw Error('Las órdenes físicas deben ser una lista JSON válida.')}
  }
  actions=validateActions(actions);
+ const laborText=$('manual-labor-'+id).value.trim();
+ let laborPlan;
+ if(laborText){
+  try{laborPlan=JSON.parse(laborText)}catch{throw Error('laborPlan debe ser un objeto JSON válido con seis oficios.');}
+ }
  const obj={actions,reason:$('manual-reason-'+id).value.trim(),message:$('manual-message-'+id).value.trim(),objective:$('manual-objective-'+id).value.trim(),developerNote:developerNoteFromFields(id),
  acceptAid:$('manual-'+id+'-acceptAid').checked};
+ if(laborText)obj.laborPlan=laborPlan;
  for(const [key] of fieldOpts)obj[key]=$('manual-'+id+'-'+key).value;
  for(const [key] of numOpts)obj[key]=Number($('manual-'+id+'-'+key).value);
  return validateManualDecision(obj);
@@ -512,7 +540,7 @@ $('manual-execute').addEventListener('click',()=>{
   advanceShift(state,{...pending.decisions},'manual');
   completeTurn(state,before,'manual');archiveCompletedWeek(state);
   state.manual={day:state.day+1,hour:Number(state.hour||0),decisions:{}};
-  for(const id of manualIDs){$('manual-raw-'+id).value='';$('manual-reason-'+id).value='';$('manual-message-'+id).value='';updateMessageCount(id);fillDeveloperNote(id,null);$('manual-objective-'+id).value='';$('manual-actions-'+id).value='';
+  for(const id of manualIDs){$('manual-raw-'+id).value='';$('manual-reason-'+id).value='';$('manual-message-'+id).value='';updateMessageCount(id);fillDeveloperNote(id,null);$('manual-objective-'+id).value='';$('manual-actions-'+id).value='';$('manual-labor-'+id).value='';
    for(const [key] of fieldOpts)$('manual-'+id+'-'+key).value='';
    for(const [key] of numOpts)$('manual-'+id+'-'+key).value='0';
   }

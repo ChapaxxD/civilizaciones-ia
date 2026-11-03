@@ -48,6 +48,11 @@
       </div>
     </div>
     <div class="manual-fields" id="manual-fields-openai"></div>
+     <div class="labor-planner">
+       <label for="manual-labor-openai">Distribución laboral elegida por la IA (opcional)</label>
+       <p class="manual-help">Seis oficios. El reparto se adapta al número real de adultos aptos. Dejar vacío conserva el último plan; escribir <code>null</code> vuelve a la asignación automática.</p>
+       <textarea id="manual-labor-openai" rows="3" placeholder='{"farmer":3,"water":2,"wood":2,"stone":1,"builder":1,"explorer":1}'></textarea>
+     </div>
      <label for="manual-reason-openai">Motivo de la decisión</label><textarea id="manual-reason-openai" rows="2" maxlength="230" placeholder="Escribí aquí lo que decidió ChatGPT"></textarea>
      <label for="manual-objective-openai">Objetivo estratégico libre (no ejecuta acciones desconocidas)</label><textarea id="manual-objective-openai" maxlength="480" rows="2" placeholder="Ej.: establecer una red de transporte; queda registrado como plan, no se construye automáticamente."></textarea><label for="manual-message-openai">Mensaje público para el otro pueblo (opcional · máximo 1.200 caracteres)</label><textarea id="manual-message-openai" rows="4" maxlength="1200" aria-describedby="manual-message-help-openai manual-message-count-openai" placeholder="Disponible al terminar el puente"></textarea><div class="message-length"><span id="manual-message-help-openai">Se enviará el texto completo, sin recortes, después del contacto.</span><output id="manual-message-count-openai" for="manual-message-openai">0 / 1200</output></div>
      
@@ -94,6 +99,11 @@
       </div>
     </div>
     <div class="manual-fields" id="manual-fields-gemini"></div>
+     <div class="labor-planner">
+       <label for="manual-labor-gemini">Distribución laboral elegida por la IA (opcional)</label>
+       <p class="manual-help">Seis oficios. El reparto se adapta al número real de adultos aptos. Dejar vacío conserva el último plan; escribir <code>null</code> vuelve a la asignación automática.</p>
+       <textarea id="manual-labor-gemini" rows="3" placeholder='{"farmer":3,"water":2,"wood":2,"stone":1,"builder":1,"explorer":1}'></textarea>
+     </div>
      <label for="manual-reason-gemini">Motivo de la decisión</label><textarea id="manual-reason-gemini" rows="2" maxlength="230" placeholder="Escribí aquí lo que decidió Gemini"></textarea>
      <label for="manual-objective-gemini">Objetivo estratégico libre (no ejecuta acciones desconocidas)</label><textarea id="manual-objective-gemini" maxlength="480" rows="2" placeholder="Ej.: desarrollar ganadería; el plan queda registrado sin inventar mecánicas."></textarea><label for="manual-message-gemini">Mensaje público para el otro pueblo (opcional · máximo 1.200 caracteres)</label><textarea id="manual-message-gemini" rows="4" maxlength="1200" aria-describedby="manual-message-help-gemini manual-message-count-gemini" placeholder="Disponible al terminar el puente"></textarea><div class="message-length"><span id="manual-message-help-gemini">Se enviará el texto completo, sin recortes, después del contacto.</span><output id="manual-message-count-gemini" for="manual-message-gemini">0 / 1200</output></div>
      
@@ -130,7 +140,12 @@
  </div><div class="scenefoot"><span id="weather">☀ Clima: templado</span><span id="world-phase">FASE 1 · AISLAMIENTO</span></div></section>
   <div class="columns"><section class="civil card green-border" id="card-openai"><div class="cardtop"><div class="emblem greenbg">◉</div><div><span class="overline">CIVILIZACIÓN A</span><h2>ChatGPT</h2></div><span class="factiontag">TERRITORIO OESTE</span></div><div class="stats"><div><strong id="openai-pop">10</strong><span>HABITANTES</span></div><div><strong id="openai-well">75%</strong><span>BIENESTAR</span></div><div><strong id="openai-buildings">2</strong><span>EDIFICIOS</span></div></div><div class="resources" id="openai-resources"></div><div class="land-status" id="openai-land"></div><div class="frontier-status" id="openai-frontier" aria-label="Exploración de openai"></div><div class="land-status social-status" id="openai-society"></div>
   <section class="fauna-section" aria-label="Fauna de openai"><div class="fauna-head"><strong>FAUNA DEL TERRITORIO</strong><span id="openai-fauna-count">—</span></div>
-  <div class="fauna-entries" id="openai-fauna"></div><p class="fauna-hint">Cada animal es un individuo del mundo. Su salud, confianza y ubicación cambian con los turnos.</p></section><div class="decision"><div class="decision-header">ÚLTIMA DECISIÓN <small id="openai-source">—</small></div><p id="openai-decision">Aún no hay decisiones. La comunidad espera el inicio de la simulación.</p><div class="decision-tags" id="openai-tags"></div></div><section class="project-section" aria-labelledby="openai-project-title">
+  <div class="fauna-entries" id="openai-fauna"></div><p class="fauna-hint">Cada animal es un individuo del mundo. Su salud, confianza y ubicación cambian con los turnos.</p></section><div class="decision"><div class="decision-header">ÚLTIMA DECISIÓN <small id="openai-source">—</small></div><p id="openai-decision">Aún no hay decisiones. La comunidad espera el inicio de la simulación.</p><div class="decision-tags" id="openai-tags"></div></div><section class="labor-section" aria-label="Trabajadores de openai">
+      <div class="project-head"><h3>ORGANIZACIÓN LABORAL</h3><span id="openai-labor-count" class="labor-count">—</span></div>
+      <div id="openai-labor-roles" class="labor-roles"></div>
+      <details class="labor-details"><summary>Ver experiencia de habitantes</summary><div id="openai-labor-roster" class="labor-roster"></div></details>
+    </section>
+    <section class="project-section" aria-labelledby="openai-project-title">
     <div class="project-head"><h3 id="openai-project-title">OBRAS Y PROYECTOS</h3><span id="openai-project-count" class="project-count">—</span></div>
     <div id="openai-projects" class="project-list"></div>
    </section>
@@ -140,7 +155,12 @@
    </section></section>
   <section class="civil card violet-border" id="card-gemini"><div class="cardtop"><div class="emblem violetbg">✦</div><div><span class="overline">CIVILIZACIÓN B</span><h2>Gemini</h2></div><span class="factiontag">TERRITORIO ESTE</span></div><div class="stats"><div><strong id="gemini-pop">10</strong><span>HABITANTES</span></div><div><strong id="gemini-well">75%</strong><span>BIENESTAR</span></div><div><strong id="gemini-buildings">2</strong><span>EDIFICIOS</span></div></div><div class="resources" id="gemini-resources"></div><div class="land-status" id="gemini-land"></div><div class="frontier-status" id="gemini-frontier" aria-label="Exploración de gemini"></div><div class="land-status social-status" id="gemini-society"></div>
   <section class="fauna-section" aria-label="Fauna de gemini"><div class="fauna-head"><strong>FAUNA DEL TERRITORIO</strong><span id="gemini-fauna-count">—</span></div>
-  <div class="fauna-entries" id="gemini-fauna"></div><p class="fauna-hint">Cada animal es un individuo del mundo. Su salud, confianza y ubicación cambian con los turnos.</p></section><div class="decision"><div class="decision-header">ÚLTIMA DECISIÓN <small id="gemini-source">—</small></div><p id="gemini-decision">Aún no hay decisiones. La comunidad espera el inicio de la simulación.</p><div class="decision-tags" id="gemini-tags"></div></div><section class="project-section" aria-labelledby="gemini-project-title">
+  <div class="fauna-entries" id="gemini-fauna"></div><p class="fauna-hint">Cada animal es un individuo del mundo. Su salud, confianza y ubicación cambian con los turnos.</p></section><div class="decision"><div class="decision-header">ÚLTIMA DECISIÓN <small id="gemini-source">—</small></div><p id="gemini-decision">Aún no hay decisiones. La comunidad espera el inicio de la simulación.</p><div class="decision-tags" id="gemini-tags"></div></div><section class="labor-section" aria-label="Trabajadores de gemini">
+      <div class="project-head"><h3>ORGANIZACIÓN LABORAL</h3><span id="gemini-labor-count" class="labor-count">—</span></div>
+      <div id="gemini-labor-roles" class="labor-roles"></div>
+      <details class="labor-details"><summary>Ver experiencia de habitantes</summary><div id="gemini-labor-roster" class="labor-roster"></div></details>
+    </section>
+    <section class="project-section" aria-labelledby="gemini-project-title">
     <div class="project-head"><h3 id="gemini-project-title">OBRAS Y PROYECTOS</h3><span id="gemini-project-count" class="project-count">—</span></div>
     <div id="gemini-projects" class="project-list"></div>
    </section>

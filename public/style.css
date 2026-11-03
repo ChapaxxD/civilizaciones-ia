@@ -251,3 +251,18 @@ textarea[id^="manual-message-"]{min-height:92px;resize:vertical;line-height:1.55
 .work-priority-shortcut span{flex:1 1 220px;font-size:10px;line-height:1.5;color:#b7d8c8}
 .work-priority-button{border-color:#5eb694!important;color:#d4f8e7!important}
 .project-focused{border-color:#5fae8c!important;background:#1c3d34!important}
+
+/* Labor allocation is shown from the actual citizens, not decorative values. */
+.labor-section{border-top:1px solid #35565b;margin-top:16px;padding-top:15px}
+.labor-section .project-head{gap:9px;flex-wrap:wrap}
+.labor-count{font-size:10px;color:#a9c9c5}
+.labor-roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:7px;margin-top:10px}
+.labor-role{display:flex;gap:7px;align-items:center;justify-content:space-between;border:1px solid #3a6063;border-radius:8px;background:#18313b;color:#d0e8e1;padding:8px;font-size:12px;white-space:nowrap}
+.labor-role small{font-size:10px;color:#a3bcba}
+.labor-details{margin-top:9px;color:#b9d8d1;font-size:11px}
+.labor-details summary{cursor:pointer;padding:4px 0}
+.labor-roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:5px;padding-top:8px}
+.labor-roster span{border-radius:5px;background:#1a3840;padding:6px 9px;color:#cbdedb;font-size:11px}
+.labor-planner{border:1px solid #416c69;background:#193239;border-radius:9px;padding:12px;margin:12px 0}
+.labor-planner label{color:#c6e6de;font-weight:750;font-size:12px}
+.labor-planner textarea{display:block;width:100%;min-height:65px;margin-top:8px;border:1px solid #5b797b;border-radius:7px;padding:10px;color:#e7f3ee;background:#102630;font-family:monospace;font-size:12px;resize:vertical}

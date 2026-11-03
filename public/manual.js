@@ -34,7 +34,7 @@ export function validateManualDecision(obj){
  if(obj.message!==undefined&&typeof obj.message!=='string')throw Error('El campo message debe ser texto.');
  if((obj.message||'').length>MESSAGE_LIMIT)throw Error('El mensaje supera el máximo de '+MESSAGE_LIMIT+' caracteres ('+obj.message.length+'). Pedile a la IA que lo reduzca; no se cortará automáticamente.');
  const developerNote=validateDeveloperNote(obj.developerNote);
- const laborPlan=validateLaborPlan(obj.laborPlan);
+ const laborPlan=Object.hasOwn(obj,'laborPlan')?validateLaborPlan(obj.laborPlan):undefined;
  const d={actions:validateActions(obj.actions),developerNote,laborPlan,priority:obj.priority,build:obj.build,stance:obj.stance,civicPolicy:obj.civicPolicy||'none',reason:obj.reason.trim().slice(0,230),objective:String(obj.objective||'').slice(0,480),
    message:String(obj.message||''),acceptAid:obj.acceptAid!==false};
  for(const k of ['offerFood','offerWood','requestFood','requestWater','donateFood','donateWater']){
