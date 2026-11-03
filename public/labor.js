@@ -91,7 +91,7 @@ export function trainWorkers(c,performed,fraction=1){
  }
 }
 export function laborSummary(c){
- const available=eligiblePeople(c),allocation=c.allocation||legacyAllocation(available.length,c.policy?.priority);
+ const available=eligiblePeople(c),allocation=Object.fromEntries(LABOR_ROLES.map(role=>[role,available.filter(p=>p.role===role).length]));
  const skills=Object.fromEntries(LABOR_ROLES.map(role=>{
   const persons=available.filter(p=>p.role===role),avg=persons.reduce((sum,p)=>sum+(p.skills?.[role]||0),0)/Math.max(1,persons.length);
   return [role,{label:roleNames[role],workers:persons.length,meanExperience:round(avg),efficiency:roleEfficiency(c,role)}];

@@ -29,7 +29,8 @@ export function takeNatural(c,key,amount){
  }
  return rnd(Math.max(0,amount-left));
 }
-export function environmentDay(s,c,workers,productive,infra,random,log,fraction=1){
+export function environmentDay(s,c,workers,productive,infra,random,log,fraction=1,effectiveness={}){
+ const eff=role=>Math.max(1,Math.min(1.2,Number(effectiveness[role])||1));
  const eco=ensureEcology(c),rain=s.weather==='Lluvioso',drought=s.weather==='Sequía',storm=s.weather==='Tormenta';
  for(const z of eco.zones){
   for(const key of ['wood','water','food']){
@@ -38,7 +39,7 @@ export function environmentDay(s,c,workers,productive,infra,random,log,fraction=
   }
  }
  const orderedExplore=c.policy?.priority==='explorer'||(c.policy?.actions||[]).some(a=>a.type==='survey');
- const scouting=orderedExplore?workers.explorer*1.5*productive*(storm?.45:1):0;
+ const scouting=orderedExplore?workers.explorer*1.5*productive*eff('explorer')*(storm?.45:1):0;
  eco.search=rnd(eco.search+scouting*fraction);
  // Region discoveries are earned by workers, never appear merely because
  // a scripted calendar day has arrived.
@@ -55,12 +56,12 @@ export function environmentDay(s,c,workers,productive,infra,random,log,fraction=
  // Cultivated soil is renewable but overuse and weather reduce yields.
  eco.soil=clamp(eco.soil+((rain?2.1:drought?-1.9:1.0)-workers.farmer*.22)*fraction,8,100);
  const season=Math.max(.56,1+Math.sin(s.day/8)*.16);
- const foodYield=workers.farmer*(3.7+infra.farms*.95)*productive*season*(eco.soil/100)*(drought?.38:storm?.65:1)*fraction;
- const waterYield=takeNatural(c,'water',workers.water*(6.1+infra.wells*1.4)*productive*fraction);
- const woodYield=takeNatural(c,'wood',workers.wood*(3.1+infra.yards*1.1)*productive*fraction);
- const stoneYield=takeNatural(c,'stone',workers.stone*2.5*productive*fraction);
+ const foodYield=workers.farmer*(3.7+infra.farms*.95)*productive*eff('farmer')*season*(eco.soil/100)*(drought?.38:storm?.65:1)*fraction;
+ const waterYield=takeNatural(c,'water',workers.water*(6.1+infra.wells*1.4)*productive*eff('water')*fraction);
+ const woodYield=takeNatural(c,'wood',workers.wood*(3.1+infra.yards*1.1)*productive*eff('wood')*fraction);
+ const stoneYield=takeNatural(c,'stone',workers.stone*2.5*productive*eff('stone')*fraction);
  // Explorers can forage in discovered natural areas rather than spawning free resources.
- const forage=takeNatural(c,'food',workers.explorer*1.1*productive*fraction);
+ const forage=takeNatural(c,'food',workers.explorer*1.1*productive*eff('explorer')*fraction);
  // Los ataques ahora corresponden a lobos individuales en faunaStep, no a fauna invisible.
  if(storm&&random()<.14*fraction){
   const crops=Math.min(c.resources.food,2+Math.floor(random()*6));
