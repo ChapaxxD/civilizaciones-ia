@@ -30,7 +30,7 @@ export function takeNatural(c,key,amount){
  return rnd(Math.max(0,amount-left));
 }
 export function environmentDay(s,c,workers,productive,infra,random,log,fraction=1,effectiveness={}){
- const eff=role=>Math.max(1,Math.min(1.2,Number(effectiveness[role])||1));
+ const eff=role=>Math.max(.45,Math.min(1.2,Number(effectiveness[role])||1));
  const eco=ensureEcology(c),rain=s.weather==='Lluvioso',drought=s.weather==='Sequía',storm=s.weather==='Tormenta';
  for(const z of eco.zones){
   for(const key of ['wood','water','food']){
