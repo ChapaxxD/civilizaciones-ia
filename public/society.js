@@ -38,7 +38,7 @@ export function citizenCouncilDecision(c,state,base){
  const hungry=c.people.filter(p=>p.hunger>30).length;
  const thirsty=c.people.filter(p=>p.thirst>30).length;
  const priority=thirsty>hungry?'water':hungry>0?'farmer':base.priority;
- return {...base,priority,civicPolicy:'dialogue',stance:!hasContact(state)?'isolation':base.stance,
+ return {...base,priority,laborPlan:null,civicPolicy:'dialogue',stance:!hasContact(state)?'isolation':base.stance,
   reason:'El consejo ciudadano priorizó '+(priority==='water'?'el acceso al agua':priority==='farmer'?'la alimentación':'las necesidades colectivas')+
   ' mediante una decisión participativa ('+society.averageTrust+'% de confianza media).'};
 }
