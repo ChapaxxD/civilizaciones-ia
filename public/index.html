@@ -52,6 +52,9 @@
        <label for="manual-labor-openai">Distribución laboral elegida por la IA (opcional)</label>
        <p class="manual-help">Seis oficios. El reparto se adapta al número real de adultos aptos. Dejar vacío conserva el último plan; escribir <code>null</code> vuelve a la asignación automática.</p>
        <textarea id="manual-labor-openai" rows="3" placeholder='{"farmer":3,"water":2,"wood":2,"stone":1,"builder":1,"explorer":1}'></textarea>
+       <label for="manual-rest-openai">Descanso del próximo turno (opcional)</label>
+       <p class="manual-help">Adultos que descansan seis horas. Vacío: conservar criterio; 0: ninguno; null: descanso automático.</p>
+       <input id="manual-rest-openai" type="text" inputmode="numeric" placeholder="2 o null" />
      </div>
      <label for="manual-reason-openai">Motivo de la decisión</label><textarea id="manual-reason-openai" rows="2" maxlength="230" placeholder="Escribí aquí lo que decidió ChatGPT"></textarea>
      <label for="manual-objective-openai">Objetivo estratégico libre (no ejecuta acciones desconocidas)</label><textarea id="manual-objective-openai" maxlength="480" rows="2" placeholder="Ej.: establecer una red de transporte; queda registrado como plan, no se construye automáticamente."></textarea><label for="manual-message-openai">Mensaje público para el otro pueblo (opcional · máximo 1.200 caracteres)</label><textarea id="manual-message-openai" rows="4" maxlength="1200" aria-describedby="manual-message-help-openai manual-message-count-openai" placeholder="Disponible al terminar el puente"></textarea><div class="message-length"><span id="manual-message-help-openai">Se enviará el texto completo, sin recortes, después del contacto.</span><output id="manual-message-count-openai" for="manual-message-openai">0 / 1200</output></div>
@@ -103,6 +106,9 @@
        <label for="manual-labor-gemini">Distribución laboral elegida por la IA (opcional)</label>
        <p class="manual-help">Seis oficios. El reparto se adapta al número real de adultos aptos. Dejar vacío conserva el último plan; escribir <code>null</code> vuelve a la asignación automática.</p>
        <textarea id="manual-labor-gemini" rows="3" placeholder='{"farmer":3,"water":2,"wood":2,"stone":1,"builder":1,"explorer":1}'></textarea>
+       <label for="manual-rest-gemini">Descanso del próximo turno (opcional)</label>
+       <p class="manual-help">Adultos que descansan seis horas. Vacío: conservar criterio; 0: ninguno; null: descanso automático.</p>
+       <input id="manual-rest-gemini" type="text" inputmode="numeric" placeholder="2 o null" />
      </div>
      <label for="manual-reason-gemini">Motivo de la decisión</label><textarea id="manual-reason-gemini" rows="2" maxlength="230" placeholder="Escribí aquí lo que decidió Gemini"></textarea>
      <label for="manual-objective-gemini">Objetivo estratégico libre (no ejecuta acciones desconocidas)</label><textarea id="manual-objective-gemini" maxlength="480" rows="2" placeholder="Ej.: desarrollar ganadería; el plan queda registrado sin inventar mecánicas."></textarea><label for="manual-message-gemini">Mensaje público para el otro pueblo (opcional · máximo 1.200 caracteres)</label><textarea id="manual-message-gemini" rows="4" maxlength="1200" aria-describedby="manual-message-help-gemini manual-message-count-gemini" placeholder="Disponible al terminar el puente"></textarea><div class="message-length"><span id="manual-message-help-gemini">Se enviará el texto completo, sin recortes, después del contacto.</span><output id="manual-message-count-gemini" for="manual-message-gemini">0 / 1200</output></div>
