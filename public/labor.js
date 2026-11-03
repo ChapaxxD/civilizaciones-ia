@@ -130,6 +130,7 @@ export function updateFatigue(c,fraction=.25,housingCapacity=0){
    p.fatigue=round(clamp(fatigue+loads[p.role]*effort*difficultNeeds*scale,0,100));
    p.workStreak=(Number(p.workStreak)||0)+scale;
   }
+  p.lastFatigueChange=round(p.fatigue-fatigue);
  }
 }
 export function trainWorkers(c,performed,fraction=1){
@@ -187,6 +188,6 @@ export function laborSummary(c){
     progressToNextLevel:exp>=100?100:round(exp%20/20*100),
     secondarySkills:secondary,health:Math.round(p.health),
     fatigue:round(clamp(Number(p.fatigue)||0,0,100)),energy:round(100-clamp(Number(p.fatigue)||0,0,100)),
-    workStreak:Number(p.workStreak)||0,refusesWork:!!p.refusesWork||p.civicAction==='protest'};
+    workStreak:Number(p.workStreak)||0,fatigueDelta:Number.isFinite(p.lastFatigueChange)?p.lastFatigueChange:null,refusesWork:!!p.refusesWork||p.civicAction==='protest'};
   })};
 }
