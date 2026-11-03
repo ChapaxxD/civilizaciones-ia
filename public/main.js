@@ -29,7 +29,7 @@ function escapeHTML(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 
 function renderLabor(c){
  const data=laborSummary(c),id=c.id;
- $(id+'-labor-count').textContent=data.eligible+' aptos · '+(data.governmentPlan?'Plan del gobierno':'Reparto automático');
+ $(id+'-labor-count').textContent=data.assigned+' trabajando · '+data.resting+' descansando · fatiga media '+Math.round(data.averageFatigue)+'% · '+(data.governmentPlan?'Plan del gobierno':'Reparto automático');
  const icons={farmer:'🌾',water:'💧',wood:'🪵',stone:'🪨',builder:'🛠',explorer:'🧭'};
  $(id+'-labor-roles').innerHTML=LABOR_ROLES.map(role=>{
   const skill=data.skills[role];
@@ -49,7 +49,7 @@ function renderLabor(c){
    const item=document.createElement('div');item.className='labor-productivity-item';
    const heading=document.createElement('strong');heading.textContent=(icons[role]||'')+' '+row.label+' · '+row.workers+' trabajando';
    const total=document.createElement('span');total.textContent='Producción: '+row.total+' '+row.unit;
-   const per=document.createElement('span');per.textContent='Por trabajador: '+row.perWorker+' · Eficiencia: '+Math.round(row.skillMultiplier*100)+'%';
+   const per=document.createElement('span');per.textContent='Por trabajador: '+row.perWorker+' · Habilidad: '+Math.round((row.skillMultiplier??1)*100)+'% · Fatiga: '+Math.round((row.fatigueMultiplier??1)*100)+'%';
    const experience=document.createElement('span');experience.textContent='Experiencia ganada: +'+row.experienceEarned;
    item.append(heading,total,per,experience);grid.appendChild(item);
   }
@@ -60,7 +60,7 @@ function renderLabor(c){
  const list=$(id+'-labor-roster');list.replaceChildren();
  for(const p of data.individuals){
   const line=document.createElement('span');
-  line.textContent=p.name+' · '+data.skills[p.role]?.label+' · exp. '+p.experience+
+  line.textContent=p.name+' · '+(p.resting?'Descanso':data.skills[p.role]?.label)+' · energía '+Math.round(p.energy)+'% · exp. '+p.experience+' (nivel '+p.level+')'+
    (p.refusesWork?' · sin trabajar':'');
   list.appendChild(line);
  }
@@ -467,6 +467,7 @@ function fillManualFields(id,d){
  $('manual-'+id+'-acceptAid').checked=d.acceptAid!==false;
  $('manual-actions-'+id).value=d.actions?.length?JSON.stringify(d.actions,null,2):'';
  $('manual-labor-'+id).value=d.laborPlan===undefined?'':JSON.stringify(d.laborPlan,null,2);
+ $('manual-rest-'+id).value=d.restPlan===undefined?'':JSON.stringify(d.restPlan);
  $('manual-reason-'+id).value=d.reason||'';
  $('manual-message-'+id).value=d.message||'';
  updateMessageCount(id);
@@ -488,6 +489,8 @@ function readManualFields(id){
  const obj={actions,reason:$('manual-reason-'+id).value.trim(),message:$('manual-message-'+id).value.trim(),objective:$('manual-objective-'+id).value.trim(),developerNote:developerNoteFromFields(id),
  acceptAid:$('manual-'+id+'-acceptAid').checked};
  if(laborText)obj.laborPlan=laborPlan;
+ const restText=$('manual-rest-'+id).value.trim();
+ if(restText){let restPlan;try{restPlan=JSON.parse(restText)}catch{throw Error('restPlan debe ser un entero o null.');}obj.restPlan=restPlan;}
  for(const [key] of fieldOpts)obj[key]=$('manual-'+id+'-'+key).value;
  for(const [key] of numOpts)obj[key]=Number($('manual-'+id+'-'+key).value);
  return validateManualDecision(obj);
@@ -560,7 +563,7 @@ $('manual-execute').addEventListener('click',()=>{
   advanceShift(state,{...pending.decisions},'manual');
   completeTurn(state,before,'manual');archiveCompletedWeek(state);
   state.manual={day:state.day+1,hour:Number(state.hour||0),decisions:{}};
-  for(const id of manualIDs){$('manual-raw-'+id).value='';$('manual-reason-'+id).value='';$('manual-message-'+id).value='';updateMessageCount(id);fillDeveloperNote(id,null);$('manual-objective-'+id).value='';$('manual-actions-'+id).value='';$('manual-labor-'+id).value='';
+  for(const id of manualIDs){$('manual-raw-'+id).value='';$('manual-reason-'+id).value='';$('manual-message-'+id).value='';updateMessageCount(id);fillDeveloperNote(id,null);$('manual-objective-'+id).value='';$('manual-actions-'+id).value='';$('manual-labor-'+id).value='';$('manual-rest-'+id).value='';
    for(const [key] of fieldOpts)$('manual-'+id+'-'+key).value='';
    for(const [key] of numOpts)$('manual-'+id+'-'+key).value='0';
   }
@@ -570,7 +573,7 @@ $('manual-execute').addEventListener('click',()=>{
 });
 createManualFields();
 
-function inspectPerson({p,c}){$('person-name').textContent=p.name+' · '+c.name;const fields=[['Trabajo',{farmer:'Agricultura',water:'Recolecta agua',wood:'Tala de madera',stone:'Cantera',builder:'Construcción',explorer:'Exploración',child:'Menor de edad'}[p.role]||p.role],['Edad',Math.round(p.age)+' años'],['Salud',Math.round(p.health)+'%'],['Hambre',Math.round(p.hunger)+' / 100'],['Sed',Math.round(p.thirst)+' / 100'],['Felicidad',Math.round(p.happiness)+'%'],['Confianza en gobierno',Math.round(p.trust??75)+'%'],['Acción ciudadana',p.civicAction==='protest'?'Protestando':p.civicAction==='refuse'?'Se niega a trabajar':'Trabajando'],['Último recuerdo',p.memories?.at(-1)||'Sin eventos destacados']];$('person-info').innerHTML=fields.map(([k,v])=>`<div><span>${escapeHTML(k)}</span>${escapeHTML(v)}</div>`).join('');$('person-dialog').showModal()}
+function inspectPerson({p,c}){$('person-name').textContent=p.name+' · '+c.name;const fields=[['Trabajo',{farmer:'Agricultura',water:'Recolecta agua',wood:'Tala de madera',stone:'Cantera',builder:'Construcción',explorer:'Exploración',child:'Menor de edad'}[p.role]||p.role],['Edad',Math.round(p.age)+' años'],['Salud',Math.round(p.health)+'%'],['Energía',Math.round(100-(p.fatigue||0))+'%'],['Fatiga',Math.round(p.fatigue||0)+'%'],['Situación laboral',p.resting?'En descanso':'Activo'],['Hambre',Math.round(p.hunger)+' / 100'],['Sed',Math.round(p.thirst)+' / 100'],['Felicidad',Math.round(p.happiness)+'%'],['Confianza en gobierno',Math.round(p.trust??75)+'%'],['Acción ciudadana',p.civicAction==='protest'?'Protestando':p.civicAction==='refuse'?'Se niega a trabajar':'Trabajando'],['Último recuerdo',p.memories?.at(-1)||'Sin eventos destacados']];$('person-info').innerHTML=fields.map(([k,v])=>`<div><span>${escapeHTML(k)}</span>${escapeHTML(v)}</div>`).join('');$('person-dialog').showModal()}
 function inspectAnimal({c,a}){
  const species=SPECIES[a.species];
  $('animal-name').textContent=(species?.label||a.species)+' · '+c.name;
