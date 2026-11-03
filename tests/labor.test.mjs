@@ -138,3 +138,16 @@ test('partidas antiguas sin experiencia individual siguen cargando y evolucionan
  assert.equal(s.civilizations[0].people.length,10);
  assert.ok(s.civilizations[0].people.every(p=>p.skills&&LABOR_ROLES.every(role=>Number.isFinite(p.skills[role]))));
 });
+
+test('si el consejo ciudadano reemplaza a la IA deja de obedecer su antiguo plan laboral',()=>{
+ const s=createWorld(920),c=s.civilizations[0];s.mode='manual';
+ act(s,{farmer:0,water:0,wood:0,stone:0,builder:10,explorer:0},undefined);
+ assert.equal(c.allocation.builder,10);
+ c.government.system='council';
+ act(s,undefined,undefined);
+ assert.equal(c.lastDecision.source,'consejo');
+ assert.equal(c.laborPlan,null);
+ assert.ok(c.allocation.farmer>=1);
+ assert.ok(c.allocation.water>=1);
+ assert.ok(c.allocation.builder<10);
+});
