@@ -223,3 +223,8 @@ El motor físico no depende del medio que entregue una decisión. En modo manual
 - El motor elige qué ciudadano pasa a cada trabajo procurando mantener los oficios actuales y aprovechar habilidades, sin inventar población. Las dos IA reciben `own.labor` con datos reales (aptos, cuotas aplicadas, experiencia, individuos). El panel de la aldea visualiza la distribución y la capacitación; el editor manual permite pegar el plan opcional.
 - **Esta etapa NO implementa todavía robos, homicidios, tribunales, economía procesada ni comercio bilateral contractual**. Se abordarán por sistemas causales y trazables, no como escenas prediseñadas, y sin imponer un resultado a los gobiernos.
 - Se conserva `civitas-save-v2` y la versión del guardado para partidas previas. No mergear a main sin aprobación.
+
+## Medición del rendimiento por oficio (Preview)
+- Cada turno registra `c.lastLaborReport` y hasta 32 puntos en `c.laborHistory`. Por oficio incluye personal disponible tras negativas a trabajar, producción física real del turno, producción por trabajador, bonificación de experiencia aplicada y experiencia ganada.
+- Agricultura informa cosecha de granjas (forraje se distingue del cultivo); agua, madera y piedra incluyen producción habitual más recolecciones dirigidas. Construcción suma puntos porcentuales de obra, y exploración acumula progreso. Se excluyen del rendimiento laboral donaciones, intercambio, caza, consumo y reservas anteriores.
+- La información llega a cada IA mediante `own.labor.lastProductivity` y un historial reciente para contrastar estrategias; no revela datos privados del vecino. El panel ofrece valores trazables, no supuestos.

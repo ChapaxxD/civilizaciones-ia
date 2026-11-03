@@ -68,7 +68,7 @@ export function environmentDay(s,c,workers,productive,infra,random,log,fraction=
   c.resources.food=rnd(Math.max(0,c.resources.food-crops));
   log(c.id,'La tormenta dañó las cosechas y destruyó '+crops+' unidades de alimentos.','danger');
  }
- return {food:rnd(foodYield+forage),water:waterYield,wood:woodYield,stone:stoneYield};
+ return {food:rnd(foodYield+forage),foodFromFarms:rnd(foodYield),foodForaged:forage,water:waterYield,wood:woodYield,stone:stoneYield};
 }
 export function environmentSummary(c){
  const eco=ensureEcology(c);

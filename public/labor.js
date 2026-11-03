@@ -90,6 +90,28 @@ export function trainWorkers(c,performed,fraction=1){
   p.skills[p.role]=round(clamp(p.skills[p.role]+3*fraction,0,100));
  }
 }
+
+/* Register only measured production and construction outcomes. No estimation
+   from stock deltas: consumption, trade, wildlife and donations are separate. */
+export function recordLaborShift(c,params){
+ const {day,hour,worked,outputs,efficiencies,constructionPoints=0,explorationPoints=0,beforeSkills={}}=params;
+ const entries=Object.fromEntries(LABOR_ROLES.map(role=>{
+  const n=Math.max(0,Number(worked[role])||0);
+  const raw=Number(outputs[role])||0;
+  const total=round(Math.max(0,raw));
+  const workers=eligiblePeople(c).filter(p=>p.role===role&&!p.refusesWork&&p.civicAction!=='refuse'&&p.civicAction!=='protest');
+  const gain=round(workers.reduce((sum,p)=>sum+Math.max(0,(p.skills?.[role]||0)-(beforeSkills[p.id]?.[role]||0)),0));
+  return [role,{role,label:roleNames[role],workers:n,total,perWorker:n?round(total/n):0,
+   unit:role==='builder'?'puntos % de obra':role==='explorer'?'puntos de exploración':role==='farmer'?'alimentos':role==='water'?'agua':role==='wood'?'madera':'piedra',
+   skillMultiplier:Number(efficiencies[role])||1,experienceEarned:gain}];
+ }));
+ const report={day,hour,roles:entries,measured:true,notes:'Producción por actividad registrada en el turno; excluye intercambios, regalos, consumo y caza. Agricultura incluye cultivo, exploración incluye recolección natural de alimentos solo cuando corresponde. Las obras miden puntos porcentuales acumulados; no equivalen a unidades de materiales.'};
+ c.lastLaborReport=report;
+ if(!Array.isArray(c.laborHistory))c.laborHistory=[];
+ c.laborHistory.push(report);
+ if(c.laborHistory.length>32)c.laborHistory.splice(0,c.laborHistory.length-32);
+ return report;
+}
 export function laborSummary(c){
  const available=eligiblePeople(c),allocation=Object.fromEntries(LABOR_ROLES.map(role=>[role,available.filter(p=>p.role===role).length]));
  const skills=Object.fromEntries(LABOR_ROLES.map(role=>{
@@ -98,6 +120,7 @@ export function laborSummary(c){
  }));
  return {eligible:available.length,assigned:LABOR_ROLES.reduce((sum,role)=>sum+(allocation[role]||0),0),
   actual:{...allocation},governmentPlan:c.laborPlan?{...c.laborPlan}:null,
+  lastProductivity:c.lastLaborReport||null,productivityHistory:(c.laborHistory||[]).slice(-8),
   skills,unavailable:(c.people||[]).length-available.length,
   explanation:'Si el gobierno define laborPlan, se aplica su reparto relativo sin cupos obligatorios. Las cifras se ajustan proporcionalmente si cambia la población apta. La experiencia mejora la eficacia gradualmente; la protesta y la enfermedad pueden impedir trabajar.',
   individuals:available.slice(0,30).map(p=>({id:p.id,name:p.name,role:p.role,

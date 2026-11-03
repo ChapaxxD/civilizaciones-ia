@@ -6,7 +6,7 @@ import {ensureFauna,faunaStep,animalSummary,introduceSectorFauna} from './fauna.
 import {constructionSite,settlementCapacity} from './settlement.js';
 import {validateDeveloperNote,ensureMailbox,submitDeveloperNote,developerReceipts,NOTE_TYPES,NOTE_LIMITS} from './developer-mailbox.js';
 import {ensureBridge,hasContact,bridgeSummary,advanceBridge,recordMessages,dialogueSummary,MESSAGE_LIMIT} from './contact.js';
-import {validateLaborPlan,assignWorkforce,roleEfficiency,trainWorkers,laborSummary,LABOR_ROLES} from './labor.js';
+import {validateLaborPlan,assignWorkforce,roleEfficiency,trainWorkers,recordLaborShift,laborSummary,LABOR_ROLES} from './labor.js';
 export const FACTIONS = [{id:'openai',name:'ChatGPT',color:'#3dd6b5'},{id:'gemini',name:'Gemini',color:'#a49bff'}];
 export const ROLES = ['farmer','water','wood','stone','builder','explorer'];
 export const BUILDINGS = {
@@ -93,6 +93,9 @@ function workDay(s,c,fraction=1,finishDay=true){
  let p=c.policy;
  const onStrike=c.people.filter(p=>p.refusesWork);
  const workers={...c.allocation};for(const p of onStrike)workers[p.role]=Math.max(0,workers[p.role]-1);
+ const worked={...workers};
+ const beforeSkills=Object.fromEntries(c.people.map(p=>[p.id,{...(p.skills||{})}]));
+ const preHarvest=Object.fromEntries(['food','water','wood','stone'].map(k=>[k,Number(r[k])||0]));
  const adults=c.people.filter(h=>h.role!=='child');
  const productive=adults.reduce((v,h)=>v+Math.max(.15,h.health/100)*(h.hunger>75?.55:1)*(h.thirst>75?.5:1),0)/Math.max(1,adults.length);
  const effectiveness=Object.fromEntries(LABOR_ROLES.map(role=>[role,roleEfficiency(c,role)]));
@@ -101,6 +104,7 @@ function workDay(s,c,fraction=1,finishDay=true){
  const wells=c.buildings.filter(b=>b.kind==='well'&&b.progress===1).length;
  const yards=c.buildings.filter(b=>b.kind==='lumberyard'&&b.progress===1).length;
  executeHarvest(c,workers,productive,fraction,(who,message,type)=>record(s,who,message,type));
+ const targeted=Object.fromEntries(['food','water','wood','stone'].map(k=>[k,Math.max(0,(Number(r[k])||0)-preHarvest[k])]));
  faunaStep(s,c,workers,()=>seedRand(s),(who,message,type)=>record(s,who,message,type),fraction);
  const oldZones=new Set(c.ecology.zones.map(z=>z.id));
  const nature=environmentDay(s,c,workers,productive,{farms,wells,yards},()=>seedRand(s),(who,message,type)=>record(s,who,message,type),fraction,effectiveness);
@@ -110,6 +114,7 @@ function workDay(s,c,fraction=1,finishDay=true){
  }
  for(const key of ['food','water','wood','stone'])r[key]+=nature[key];
  const incomplete=c.buildings.filter(b=>b.progress<1);
+ let totalConstructionProgress=0;
  const focus=c.focusProjectId?c.buildings[c.focusProjectId-1]:null;
  const active=focus&&focus.progress<1?[focus]:incomplete;
  let constructionPerformed=false;
@@ -118,7 +123,7 @@ function workDay(s,c,fraction=1,finishDay=true){
   // erased valid increments when several structures were open.
   const delta=Math.max(0,workers.builder)*effectiveness.builder*.20*fraction/Math.max(1,active.length);
   const old=b.progress;b.progress=Math.min(1,roundConstruction(b.progress+delta));
-  if(b.progress>old)constructionPerformed=true;
+  if(b.progress>old){constructionPerformed=true;totalConstructionProgress+=(b.progress-old)*100;}
  }
  trainWorkers(c,{
   farmer:nature.food>0&&workers.farmer>0,
@@ -128,6 +133,13 @@ function workDay(s,c,fraction=1,finishDay=true){
   explorer:(c.ecology?.search||0)>priorSearch&&workers.explorer>0,
   builder:constructionPerformed
  },fraction);
+ recordLaborShift(c,{
+  day:s.day,hour:s.hour??0,worked,beforeSkills,efficiencies:effectiveness,
+  constructionPoints:totalConstructionProgress,explorationPoints:Math.max(0,(c.ecology?.search||0)-priorSearch),
+  outputs:{farmer:nature.foodFromFarms||0,water:(nature.water||0)+targeted.water,
+   wood:(nature.wood||0)+targeted.wood,stone:(nature.stone||0)+targeted.stone,
+   builder:totalConstructionProgress,explorer:Math.max(0,(c.ecology?.search||0)-priorSearch)}
+ });
  const ongoing=c.buildings.filter(b=>b.progress<1).length;
  if(!ongoing&&workers.builder>0&&!c.focusProjectId&&c.lastDecision?.source!=='manual') addBuilding(s,c,p.build);
  // People consume vital resources regardless of political decisions.
