@@ -34,8 +34,8 @@ test('reposo resta fatiga; trabajos pesados la elevan sin capacitar al que desca
  advance(s,decision(3,mining),decision(0));
  const rested=c.people.filter(p=>p.resting),worked=c.people.filter(p=>p.role==='stone');
  assert.equal(rested.length,3);assert.equal(worked.length,7);
- assert.ok(rested.every(p=>p.fatigue<before.get(p.id)&&p.skills.stone===0));
- assert.ok(worked.every(p=>p.fatigue>before.get(p.id)));
+ assert.ok(rested.every(p=>p.fatigue<before.get(p.id)&&p.lastFatigueChange<0&&p.skills.stone===0));
+ assert.ok(worked.every(p=>p.fatigue>before.get(p.id)&&p.lastFatigueChange>0));
 });
 test('la fatiga acumulada reduce producción física real en el mismo entorno',()=>{
  const alert=createWorld(1103),tired=createWorld(1103);
