@@ -8,6 +8,20 @@ function parseDecision(raw){let result=raw;
  if(!result||typeof result!=='object')throw Error('La decisión no es un objeto');
  return {priority:pick(result.priority,allowed.priority,'farmer'),build:pick(result.build,allowed.build,'farm'),stance:pick(result.stance,allowed.stance,'isolation'),offerFood:Math.min(25,Math.max(0,Math.floor(Number(result.offerFood)||0))),offerWood:Math.min(25,Math.max(0,Math.floor(Number(result.offerWood)||0))),message:String(result.message||'').slice(0,230),reason:String(result.reason||'Administrar los recursos disponibles.').slice(0,230)};
 }
+const finite=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max;
+const plain=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+function validModelState(s){
+ if(!plain(s)||!finite(s.day,1,20000)||typeof s.weather!=='string'||s.weather.length>40||typeof s.contactEnabled!=='boolean'||!plain(s.own))return false;
+ const o=s.own;
+ if(!Number.isInteger(o.people)||!finite(o.people,0,1500)||!finite(o.housing,0,10000)||!plain(o.resources)||!['food','water','wood','stone'].every(k=>finite(o.resources[k],0,10000)))return false;
+ if(!plain(o.workers)||!['farmer','water','wood','stone','builder','explorer'].every(k=>finite(o.workers[k],0,1500)))return false;
+ if(!Array.isArray(o.buildings)||o.buildings.length>24||!o.buildings.every(b=>plain(b)&&typeof b.kind==='string'&&b.kind.length<=30&&typeof b.complete==='boolean'))return false;
+ if(!finite(o.avgHealth,0,100)||!finite(o.avgHappiness,0,100)||!finite(o.relationship,-100,100))return false;
+ const e=o.environment;
+ if(!plain(e)||!finite(e.exploration,0,100000)||!finite(e.soil,0,100)||!finite(e.zonesDiscovered,0,6)||!finite(e.zonesTotal,1,6)||!plain(e.knownStocks)||!['wood','stone','water'].every(k=>finite(e.knownStocks[k],0,100000))||!Array.isArray(e.areas)||e.areas.length>6||!Array.isArray(o.previousDecisions)||o.previousDecisions.length>3)return false;
+ if(s.other!==null&&(!plain(s.other)||!finite(s.other.population,0,1500)||!Array.isArray(s.other.visibleBuildings)||s.other.visibleBuildings.length>24||typeof s.other.lastPublicStance!=='string'||s.other.lastPublicStance.length>30))return false;
+ return true;
+}
 async function callOpenAI(state){
  const resp=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${process.env.OPENAI_API_KEY}`},body:JSON.stringify({model:process.env.OPENAI_MODEL||'gpt-6-luna',instructions,input:JSON.stringify(state),max_output_tokens:320})});
  const data=await resp.json();if(!resp.ok)throw Error('OpenAI: '+(data.error?.message||resp.status));
@@ -25,12 +39,15 @@ export default async function handler(req){
  if(req.method!=='POST')return json({error:'Método no permitido'},405);
  const pin=process.env.SIM_ACCESS_PIN;
  if(!pin||!process.env.OPENAI_API_KEY||!process.env.GEMINI_API_KEY)return json({error:'Configurar SIM_ACCESS_PIN, OPENAI_API_KEY y GEMINI_API_KEY en Netlify (Functions).'},503);
- if(req.headers.get('X-Sim-Pin')!==pin)return json({error:'PIN incorrecto.'},401);
+ const suppliedPin=req.headers.get('X-Sim-Pin')||'';
+ if(suppliedPin.length>256||suppliedPin!==pin)return json({error:'PIN incorrecto.'},401);
  try{
-   if(Number(req.headers.get('content-length')||0)>13000)return json({error:'Solicitud demasiado grande.'},413);
-   const {civilization,state}=await req.json();if(!['openai','gemini'].includes(civilization)||!state||!Number.isInteger(state.day)||state.day<1||state.day>20000)return json({error:'Estado inválido.'},400);
-   if(JSON.stringify(state).length>13000)return json({error:'Estado demasiado grande.'},413);
-   if(state.own?.people<0||state.own?.people>1500)return json({error:'Datos inválidos.'},400);
+   // Check the actual body, not only Content-Length (which clients can omit).
+   const raw=await req.text();
+   if(raw.length>13000)return json({error:'Solicitud demasiado grande.'},413);
+   let payload;try{payload=JSON.parse(raw)}catch{return json({error:'JSON inválido.'},400)}
+   const {civilization,state}=payload||{};
+   if(!['openai','gemini'].includes(civilization)||!validModelState(state))return json({error:'Estado inválido o incompleto.'},400);
    const decision=await (civilization==='openai'?callOpenAI(state):callGemini(state));
    return json({decision,provider:civilization});
  }catch(e){console.error('Model request failed:',String(e).slice(0,280));return json({error:'No se pudo obtener la decisión. Comprobá los modelos, límites, configuración y registros del servidor.'},502)}
