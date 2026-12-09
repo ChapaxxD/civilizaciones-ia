@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createWorld,advanceShift} from '../public/engine.js';
-import {isValidSaveState} from '../public/save-validation.js';
+import {isValidSaveState,loadInitialSave} from '../public/save-validation.js';
 import {pendingManual,validateManualDecision} from '../public/manual.js';
 
 const decision=()=>validateManualDecision({
@@ -52,4 +52,17 @@ test('rejects malformed core state and invalid pending manual JSON without mutat
  const badMode=structuredClone(state);badMode.mode='unknown';
  const badPending=structuredClone(state);badPending.mode='manual';badPending.manual={day:1,hour:0,decisions:{openai:{priority:'hack',build:'farm',stance:'isolation',reason:'x'}}};
  for(const candidate of [null,{},badResource,badRole,badMode,badPending])assert.equal(isValidSaveState(candidate),false);
+});
+
+
+test('preserves an incompatible local save as a recovery copy',()=>{
+ const raw='{"version":2,"corrupt":true}';
+ const loaded=loadInitialSave(raw,()=>createWorld(77));
+ assert.equal(loaded.recovered,true);assert.equal(loaded.backup,raw);assert.equal(loaded.state.seed,77);
+});
+
+test('loads a valid local save without replacing it',()=>{
+ const saved=createWorld(88);
+ const loaded=loadInitialSave(JSON.stringify(saved),()=>{throw new Error('unexpected replacement');});
+ assert.equal(loaded.recovered,false);assert.equal(loaded.state.seed,88);assert.equal(loaded.backup,null);
 });
