@@ -7,7 +7,7 @@ test('accepts a fresh Civitas Lab save',()=>{
   assert.equal(isValidSaveState(createWorld()),true);
 });
 
-test('accepts a save after simulation advances',async()=>{
+test('accepts a save after simulation advances',()=>{
   const state=createWorld(123);
   for(let i=0;i<25;i++) {
     // Simulate ordinary daily decisions and generated history.
