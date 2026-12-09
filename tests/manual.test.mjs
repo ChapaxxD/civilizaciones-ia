@@ -68,3 +68,27 @@ test('el editor manual acepta exactamente 1200 caracteres y rechaza el exceso si
  assert.throws(()=>validateManualDecision({...d,message:'B'.repeat(1201)}),/supera el máximo de 1200 caracteres/);
  assert.throws(()=>parseManualJSON(JSON.stringify({...d,message:'C'.repeat(1201)})),/supera el máximo/);
 });
+
+
+test('el JSON manual no acepta coerciones de tipos en cantidades ni booleanos',()=>{
+ for(const value of ['9',true,false,null,9.5,-1,26]){
+  assert.throws(()=>validateManualDecision({...sample,requestFood:value}),/requestFood debe ser un entero/);
+ }
+ assert.throws(()=>validateManualDecision({...sample,acceptAid:'false'}),/acceptAid debe ser booleano/);
+ assert.throws(()=>validateManualDecision({...sample,acceptAid:0}),/acceptAid debe ser booleano/);
+});
+
+test('objective debe ser texto y respetar el límite sin truncamiento silencioso',()=>{
+ assert.throws(()=>validateManualDecision({...sample,objective:{plan:'expandir'}}),/objective debe ser texto/);
+ assert.throws(()=>validateManualDecision({...sample,objective:'x'.repeat(481)}),/objective supera el máximo/);
+ assert.equal(validateManualDecision({...sample,objective:'x'.repeat(480)}).objective.length,480);
+});
+
+test('la validación estricta conserva valores JSON válidos y aplica defaults solo a campos omitidos',()=>{
+ const d=validateManualDecision({...sample,requestFood:9,acceptAid:false,objective:'Plan de abastecimiento'});
+ assert.equal(d.requestFood,9);
+ assert.equal(d.acceptAid,false);
+ assert.equal(d.objective,'Plan de abastecimiento');
+ assert.equal(validateManualDecision(sample).requestFood,0);
+ assert.equal(validateManualDecision(sample).acceptAid,true);
+});
