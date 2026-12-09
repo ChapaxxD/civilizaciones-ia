@@ -2,6 +2,8 @@ name: Motor de simulación
 on:
   push:
     branches: [main, 'preview/**']
+  pull_request:
+    branches: [main, 'preview/**']
   workflow_dispatch:
 jobs:
   test:
