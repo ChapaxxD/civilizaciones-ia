@@ -1,5 +1,7 @@
 name: Motor de simulación
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
   workflow_dispatch:
@@ -14,3 +16,5 @@ jobs:
       - run: npm test
       - run: node --check public/world.js
       - run: node --check public/main.js
+      - run: node --check public/save-validation.js
+      - run: node --check netlify/functions/decide.mjs
