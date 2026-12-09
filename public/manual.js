@@ -18,7 +18,7 @@ export const LABELS={
  stance:{isolation:'Aislamiento',cooperate:'Cooperar',trade:'Comerciar',defend:'Defender',raid:'Incursionar'},
  civicPolicy:{none:'No intervenir',dialogue:'Diálogo',relief:'Asistencia social',coercion:'Medidas coercitivas'}
 };
-const qty=v=>Number.isInteger(Number(v))&&Number(v)>=0&&Number(v)<=25?Number(v):null;
+const qty=v=>Number.isSafeInteger(v)&&v>=0&&v<=25?v:null;
 export function parseManualJSON(raw){
  let str=String(raw||'').trim();
  if(str.startsWith('```'))str=str.replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'').trim();
@@ -32,14 +32,17 @@ export function validateManualDecision(obj){
  if(obj.civicPolicy!==undefined&&!OPTIONS.civicPolicy.includes(obj.civicPolicy))throw Error('civicPolicy no es válido.');
  if(typeof obj.reason!=='string'||!obj.reason.trim())throw Error('Falta explicar la decisión en reason.');
  if(obj.message!==undefined&&typeof obj.message!=='string')throw Error('El campo message debe ser texto.');
+ if(obj.objective!==undefined&&obj.objective!==null&&typeof obj.objective!=='string')throw Error('El campo objective debe ser texto.');
+ if(typeof obj.objective==='string'&&obj.objective.length>480)throw Error('El campo objective supera el máximo de 480 caracteres.');
+ if(obj.acceptAid!==undefined&&typeof obj.acceptAid!=='boolean')throw Error('El campo acceptAid debe ser booleano (true o false).');
  if((obj.message||'').length>MESSAGE_LIMIT)throw Error('El mensaje supera el máximo de '+MESSAGE_LIMIT+' caracteres ('+obj.message.length+'). Pedile a la IA que lo reduzca; no se cortará automáticamente.');
  const developerNote=validateDeveloperNote(obj.developerNote);
  const laborPlan=Object.hasOwn(obj,'laborPlan')?validateLaborPlan(obj.laborPlan):undefined;
  const restPlan=Object.hasOwn(obj,'restPlan')?validateRestPlan(obj.restPlan):undefined;
- const d={actions:validateActions(obj.actions),developerNote,laborPlan,restPlan,priority:obj.priority,build:obj.build,stance:obj.stance,civicPolicy:obj.civicPolicy||'none',reason:obj.reason.trim().slice(0,230),objective:String(obj.objective||'').slice(0,480),
-   message:String(obj.message||''),acceptAid:obj.acceptAid!==false};
+ const d={actions:validateActions(obj.actions),developerNote,laborPlan,restPlan,priority:obj.priority,build:obj.build,stance:obj.stance,civicPolicy:obj.civicPolicy||'none',reason:obj.reason.trim().slice(0,230),objective:obj.objective??'',
+   message:obj.message||'',acceptAid:obj.acceptAid??true};
  for(const k of ['offerFood','offerWood','requestFood','requestWater','donateFood','donateWater']){
-  const n=qty(obj[k]??0);
+  const n=qty(obj[k]===undefined?0:obj[k]);
   if(n===null)throw Error(k+' debe ser un entero de 0 a 25.');
   d[k]=n;
  }
@@ -62,7 +65,6 @@ export function buildManualPrompt(state,id){
  if(!c)throw Error('Civilización inexistente');
  if(!manualNeeded(state).includes(id))throw Error('El consejo ciudadano o una comunidad extinta no necesita instrucciones de la IA');
  const data=summaryForAI(state,id);
- // This describes the available government actions, not an invented response.
  const title=id==='openai'?'ChatGPT':'Gemini';
  return [
   'CIVITAS LAB — VOS GOBERNÁS LA CIVILIZACIÓN '+title.toUpperCase(),
@@ -77,7 +79,7 @@ export function buildManualPrompt(state,id){
   'ETAPA LABORAL: ahora podés decidir el reparto de tus trabajadores adultos sanos con laborPlan:{farmer:3,water:2,wood:2,stone:1,builder:1,explorer:1}. Los seis campos son obligatorios si usás laborPlan; números enteros no negativos. Se interpretan como proporciones deseadas: si tu población cambia, el motor ajustará las cantidades sin inventar trabajadores. Consultá own.labor.eligible y own.labor.actual para conocer la distribución real.',
   'No hay mínimos obligatorios de agricultores o encargados de agua cuando elegís laborPlan. Podés asignar todo a construcción, pero el pueblo podría sufrir escasez y descontento. Si omitís laborPlan, conserva el último que elegiste; usá laborPlan:null para regresar al reparto automático.',
   'DESCANSO Y FATIGA: restPlan:2 deja descansar a 2 adultos durante el siguiente turno de 6 horas. restPlan:0 significa ninguno; restPlan:null activa rotación automática por cansancio. Omitir el campo conserva la política anterior. El motor prioriza a quienes tienen más fatiga. Consultá own.labor.resting, averageFatigue e individuals (energy, fatigue, workStreak, secondarySkills). La vivienda y las necesidades básicas influyen en la recuperación; el agotamiento reduce la producción.',
-   'El reporte own.labor.lastProductivity registra la PRODUCCIÓN REAL por oficio de las últimas 6 horas: trabajadores disponibles, producción total, producción por trabajador, multiplicador de habilidad aplicado y experiencia ganada. El historial breve own.labor.productivityHistory permite comparar turnos. Recursos netos pueden ser menores por consumo o mayores por comercio; NO confundas un cambio de inventario con producción.',
+  'El reporte own.labor.lastProductivity registra la PRODUCCIÓN REAL por oficio de las últimas 6 horas: trabajadores disponibles, producción total, producción por trabajador, multiplicador de habilidad aplicado y experiencia ganada. El historial breve own.labor.productivityHistory permite comparar turnos. Recursos netos pueden ser menores por consumo o mayores por comercio; NO confundas un cambio de inventario con producción.',
   'Los habitantes acumulan experiencia solo al realizar trabajos productivos y la experiencia mejora modestamente su eficiencia. No controlás la voluntad individual: enfermedad y protestas pueden reducir la producción. El reparto de personas prioriza mantener sus oficios y habilidades previas. No inventes mano de obra.',
   'Podés diseñar estrategias complejas y proponer nuevas instituciones, tecnologías o proyectos en objective. Sin embargo, el motor actual SOLO ejecuta las acciones que puede validar físicamente. Una idea nueva es una propuesta, NO una acción ya realizada.',
   'NO inventes recursos, eventos ni leyes. Solo se ejecutan las acciones autorizadas.',
@@ -107,6 +109,6 @@ export function buildManualPrompt(state,id){
   'ESTADO DEL MUNDO PARA TU GOBIERNO — NO MODIFIQUES ESTOS DATOS:',
   JSON.stringify(data,null,2),
   '',
-  'Respondé solamente el JSON de tu decisión para el día '+data.day+', desde las '+String(data.hour).padStart(2,'0')+':00 hasta las '+String(data.hour+6).padStart(2,'0')+':00.'
+  'Respondé solamente el JSON de tu decisión para el día '+data.day+', desde las '+String(data.hour).padStart(2,'0')+':00 hasta las String(data.hour+6).padStart(2,'0')+':00.'
  ].join('\n');
 }
