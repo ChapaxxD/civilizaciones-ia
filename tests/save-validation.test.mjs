@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createWorld} from '../public/engine.js';
+import {createWorld,advanceDay} from '../public/engine.js';
 import {isValidSaveState} from '../public/save-validation.js';
 
 test('accepts a fresh Civitas Lab save',()=>{
@@ -12,7 +12,6 @@ test('accepts a save after simulation advances',async()=>{
   for(let i=0;i<25;i++) {
     // Simulate ordinary daily decisions and generated history.
     const decisions={openai:{priority:'farmer',build:'farm',stance:'cooperate'},gemini:{priority:'water',build:'well',stance:'trade'}};
-    const {advanceDay}=await import('../public/engine.js');
     advanceDay(state,decisions);
   }
   assert.equal(isValidSaveState(state),true);
