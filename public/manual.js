@@ -109,6 +109,6 @@ export function buildManualPrompt(state,id){
   'ESTADO DEL MUNDO PARA TU GOBIERNO — NO MODIFIQUES ESTOS DATOS:',
   JSON.stringify(data,null,2),
   '',
-  'Respondé solamente el JSON de tu decisión para el día '+data.day+', desde las '+String(data.hour).padStart(2,'0')+':00 hasta las String(data.hour+6).padStart(2,'0')+':00.'
+  'Respondé solamente el JSON de tu decisión para el día '+data.day+', desde las '+String(data.hour).padStart(2,'0')+':00 hasta las '+String(data.hour+6).padStart(2,'0')+':00.'
  ].join('\n');
 }
