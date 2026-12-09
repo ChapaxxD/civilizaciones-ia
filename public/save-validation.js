@@ -6,7 +6,7 @@ const keys=['food','water','wood','stone'];
 const roles=['farmer','water','wood','stone','builder','explorer'];
 const buildings=['farm','house','well','lumberyard','store','watchtower'];
 const stances=['isolation','cooperate','trade','defend','raid'];
-const priorities=[...roles,'build'];
+const priorities=[...roles,'food','build'];
 
 function validPerson(p){
  return object(p)&&text(p.id,100)&&text(p.name,80)&&
