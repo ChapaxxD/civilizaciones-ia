@@ -61,3 +61,10 @@ export function isValidSaveState(state){
  if(state.climate!==undefined&&(!object(state.climate)||!finite(state.climate.remaining,0,1e7)||!string(state.climate.type,100)))return false;
  return true;
 }
+
+
+export function loadInitialSave(raw,createWorld){
+ if(raw===null)return {state:createWorld(),recovered:false,backup:null};
+ try{const parsed=JSON.parse(raw);if(!isValidSaveState(parsed))throw Error('incompatible');return {state:parsed,recovered:false,backup:null};}
+ catch{return {state:createWorld(),recovered:true,backup:raw};}
+}
