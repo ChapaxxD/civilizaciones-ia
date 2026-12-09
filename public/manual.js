@@ -18,7 +18,7 @@ export const LABELS={
  stance:{isolation:'Aislamiento',cooperate:'Cooperar',trade:'Comerciar',defend:'Defender',raid:'Incursionar'},
  civicPolicy:{none:'No intervenir',dialogue:'Diálogo',relief:'Asistencia social',coercion:'Medidas coercitivas'}
 };
-const qty=v=>Number.isInteger(Number(v))&&Number(v)>=0&&Number(v)<=25?Number(v):null;
+const qty=v=>Number.isSafeInteger(v)&&v>=0&&v<=25?v:null;
 export function parseManualJSON(raw){
  let str=String(raw||'').trim();
  if(str.startsWith('```'))str=str.replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'').trim();
@@ -32,14 +32,17 @@ export function validateManualDecision(obj){
  if(obj.civicPolicy!==undefined&&!OPTIONS.civicPolicy.includes(obj.civicPolicy))throw Error('civicPolicy no es válido.');
  if(typeof obj.reason!=='string'||!obj.reason.trim())throw Error('Falta explicar la decisión en reason.');
  if(obj.message!==undefined&&typeof obj.message!=='string')throw Error('El campo message debe ser texto.');
+ if(obj.objective!==undefined&&obj.objective!==null&&typeof obj.objective!=='string')throw Error('El campo objective debe ser texto.');
+ if(typeof obj.objective==='string'&&obj.objective.length>480)throw Error('El campo objective supera el máximo de 480 caracteres.');
+ if(obj.acceptAid!==undefined&&typeof obj.acceptAid!=='boolean')throw Error('El campo acceptAid debe ser booleano (true o false).');
  if((obj.message||'').length>MESSAGE_LIMIT)throw Error('El mensaje supera el máximo de '+MESSAGE_LIMIT+' caracteres ('+obj.message.length+'). Pedile a la IA que lo reduzca; no se cortará automáticamente.');
  const developerNote=validateDeveloperNote(obj.developerNote);
  const laborPlan=Object.hasOwn(obj,'laborPlan')?validateLaborPlan(obj.laborPlan):undefined;
  const restPlan=Object.hasOwn(obj,'restPlan')?validateRestPlan(obj.restPlan):undefined;
- const d={actions:validateActions(obj.actions),developerNote,laborPlan,restPlan,priority:obj.priority,build:obj.build,stance:obj.stance,civicPolicy:obj.civicPolicy||'none',reason:obj.reason.trim().slice(0,230),objective:String(obj.objective||'').slice(0,480),
-   message:String(obj.message||''),acceptAid:obj.acceptAid!==false};
+ const d={actions:validateActions(obj.actions),developerNote,laborPlan,restPlan,priority:obj.priority,build:obj.build,stance:obj.stance,civicPolicy:obj.civicPolicy||'none',reason:obj.reason.trim().slice(0,230),objective:obj.objective??'',
+   message:obj.message||'',acceptAid:obj.acceptAid??true};
  for(const k of ['offerFood','offerWood','requestFood','requestWater','donateFood','donateWater']){
-  const n=qty(obj[k]??0);
+  const n=qty(obj[k]===undefined?0:obj[k]);
   if(n===null)throw Error(k+' debe ser un entero de 0 a 25.');
   d[k]=n;
  }
