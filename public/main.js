@@ -1,9 +1,10 @@
 import {createWorld,advanceDay,summaryForAI,FACTIONS,housing} from './engine.js';
 import {initWorld} from './world.js';
 import {environmentSummary} from './ecology.js';
+import {isValidSaveState} from './save-validation.js';
 const $=id=>document.getElementById(id);
 const KEY='civitas-save-v2';
-let state;try{state=JSON.parse(localStorage.getItem(KEY));if(!state||state.version!==2||!Array.isArray(state.civilizations))throw Error('incompatible');}catch{state=createWorld()}
+let state;try{state=JSON.parse(localStorage.getItem(KEY));if(!isValidSaveState(state))throw Error('incompatible');}catch{state=createWorld()}
 let playing=false,busy=false,timer=null;let accessPin=sessionStorage.getItem('civitas-access-pin')||'';
 let view;
 const describePriority={farmer:'Agricultura',food:'Agricultura',water:'Agua',wood:'Madera',stone:'Piedra',build:'Construcción',builder:'Construcción',explorer:'Exploración'};
@@ -57,7 +58,7 @@ $('play-btn').addEventListener('click',play);$('step-btn').addEventListener('cli
 $('speed').addEventListener('change',()=>{if(playing){pause();play()}});
 $('reset-btn').addEventListener('click',()=>{if(!confirm('¿Reiniciar el experimento? La partida anterior se perderá si no la exportás.'))return;pause();state=createWorld();render();toast('Nuevo mundo creado con las mismas reglas iniciales.');});
 $('export-btn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`civitas-dia-${state.day}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)});
-$('import-input').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const incoming=JSON.parse(await file.text());if(incoming.version!==2||!Array.isArray(incoming.civilizations)||incoming.civilizations.length!==2||!Array.isArray(incoming.events))throw Error('Archivo de partida incompatible');pause();state=incoming;render();toast('Partida restaurada.')}catch(err){toast(err.message)}finally{e.target.value=''}});
+$('import-input').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>2_000_000)throw Error('El archivo supera el límite de 2 MB.');const incoming=JSON.parse(await file.text());if(!isValidSaveState(incoming))throw Error('La partida no supera la validación. El archivo puede estar incompleto, dañado o haber sido manipulado.');pause();state=incoming;render();toast('Partida restaurada.')}catch(err){toast(err.message)}finally{e.target.value=''}});
 $('mode-btn').addEventListener('click',()=>{$('access-pin').value=accessPin;$('ai-dialog').showModal()});
 $('demo-mode').addEventListener('click',()=>{pause();state.mode='demo';render();$('ai-dialog').close();toast('Modo demostración activado: decisiones por reglas, no IA.');});
 $('real-mode').addEventListener('click',()=>{const pin=$('access-pin').value.trim();if(!pin){toast('El PIN de acceso es necesario para conectar las API.');return}accessPin=pin;sessionStorage.setItem('civitas-access-pin',pin);pause();state.mode='api';render();$('ai-dialog').close();toast('Modo API preparado. Se verificará la conexión al avanzar un día.');});
