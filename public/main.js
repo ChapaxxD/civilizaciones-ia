@@ -13,19 +13,25 @@ import {settlementCapacity} from './settlement.js';
 import {laborSummary,LABOR_ROLES} from './labor.js';
 import {ensureBridge,hasContact,bridgeSummary,dialogueSummary,MESSAGE_LIMIT} from './contact.js';
 import {NOTE_TYPES,NOTE_STATUS,NOTE_LIMITS,ensureMailbox,reviewDeveloperNote,mailboxSummary} from './developer-mailbox.js';
-import {isValidSaveState} from './save-validation.js';
+import {isValidSaveState,loadInitialSave} from './save-validation.js';
 const $=id=>document.getElementById(id);
 // Visible only on Netlify's PR preview aliases; never in production.
 const previewDeploy=/^deploy-preview-\d+--/.test(window.location.hostname);
 if(previewDeploy)$('preview-alert').hidden=false;
 const KEY='civitas-save-v2';
-let state;try{state=JSON.parse(localStorage.getItem(KEY));if(!isValidSaveState(state))throw Error('incompatible');}catch{state=createWorld()}
+const RECOVERY_KEY=KEY+'-recovery';
+const loadedSave=loadInitialSave(localStorage.getItem(KEY),createWorld);
+let state=loadedSave.state;
+let saveBlocked=false;
+if(loadedSave.recovered&&loadedSave.backup!==null){try{localStorage.setItem(RECOVERY_KEY,loadedSave.backup);}catch{saveBlocked=true;}}
+const recoveryButton=$('recovery-btn');
+if(loadedSave.recovered&&!saveBlocked&&recoveryButton)recoveryButton.hidden=false;
 let playing=false,busy=false,timer=null;let accessPin=sessionStorage.getItem('civitas-access-pin')||'';
 let view;
 const describePriority={farmer:'Agricultura',food:'Agricultura',water:'Agua',wood:'Madera',stone:'Piedra',build:'Construcción',builder:'Construcción',explorer:'Exploración'};
 const describeStance={isolation:'Aislamiento',cooperate:'Cooperar',trade:'Comerciar',defend:'Defender',raid:'Incursionar'};
 function toast(message){const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),5500)}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch{toast('Almacenamiento lleno: exportá la partida para conservarla.')}}
+function save(){if(saveBlocked){toast('No se guardaron cambios: importá una partida válida o reiniciá el experimento.');return;}try{localStorage.setItem(KEY,JSON.stringify(state))}catch{toast('Almacenamiento lleno: exportá la partida para conservarla.')}}
 function escapeHTML(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
 function renderLabor(c){
@@ -358,9 +364,10 @@ async function loop(){if(!playing)return;await step();if(playing)timer=setTimeou
 function play(){if(state.mode==='manual'){pause();openManualPanel();return;}if(playing){pause();return}playing=true;$('play-btn').innerHTML='Ⅱ <span>Pausar</span>';loop()}
 $('play-btn').addEventListener('click',play);$('step-btn').addEventListener('click',step);
 $('speed').addEventListener('change',()=>{if(playing){pause();play()}});
-$('reset-btn').addEventListener('click',()=>{if(!confirm('¿Reiniciar el experimento? La partida anterior se perderá si no la exportás.'))return;pause();state=createWorld();render();toast('Nuevo mundo creado con las mismas reglas iniciales.');});
+$('reset-btn').addEventListener('click',()=>{if(!confirm('¿Reiniciar el experimento? La partida anterior se perderá si no la exportás.'))return;pause();saveBlocked=false;state=createWorld();render();toast('Nuevo mundo creado con las mismas reglas iniciales.');});
 $('export-btn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`civitas-dia-${state.day}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)});
-$('import-input').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>10_000_000)throw Error('El archivo supera el límite de 10 MB.');const incoming=JSON.parse(await file.text());if(!isValidSaveState(incoming))throw Error('La partida no supera la validación. El archivo puede estar incompleto, dañado o ser incompatible con esta versión.');pause();state=incoming;save();render();toast('Partida restaurada.')}catch(err){toast(err.message)}finally{e.target.value=''}});
+$('recovery-btn').addEventListener('click',()=>{const raw=localStorage.getItem(RECOVERY_KEY);if(!raw){toast('No se encontró la copia anterior.');return;}const blob=new Blob([raw],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='civitas-respaldo-anterior.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)});
+$('import-input').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>10_000_000)throw Error('El archivo supera el límite de 10 MB.');const incoming=JSON.parse(await file.text());if(!isValidSaveState(incoming))throw Error('La partida no supera la validación. El archivo puede estar incompleto, dañado o ser incompatible con esta versión.');pause();saveBlocked=false;state=incoming;save();render();toast('Partida restaurada.')}catch(err){toast(err.message)}finally{e.target.value=''}});
 $('mode-btn').addEventListener('click',()=>{$('access-pin').value=accessPin;$('ai-dialog').showModal()});
 $('demo-mode').addEventListener('click',()=>{pause();state.mode='demo';render();$('ai-dialog').close();toast('Modo demostración activado: decisiones por reglas, no IA.');});
 $('real-mode').addEventListener('click',()=>{const pin=$('access-pin').value.trim();if(!pin){toast('El PIN de acceso es necesario para conectar las API.');return}accessPin=pin;sessionStorage.setItem('civitas-access-pin',pin);pause();state.mode='api';render();$('ai-dialog').close();toast('Modo API preparado. Se verificará la conexión al avanzar un día.');});
