@@ -34,7 +34,7 @@ test('a pending manual government decision survives JSON export and import, then
   assert.deepEqual(Object.keys(imported.manual.decisions).sort(),['gemini','openai']);
   const pending={...pendingManual(imported).decisions};
   advanceShift(imported,pending,'manual');
-  assert.equal(imported.day,1);
+  assert.equal(imported.day,0); // The day advances only after the fourth six-hour shift.
   assert.equal(imported.hour,6);
   assert.equal(imported.civilizations[0].lastDecision.source,'manual');
   assert.equal(imported.civilizations[1].lastDecision.source,'manual');
