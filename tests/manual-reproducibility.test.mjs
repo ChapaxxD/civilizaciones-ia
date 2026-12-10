@@ -70,5 +70,6 @@ test('identical initial JSON and identical validated decisions yield identical f
   }
   assert.equal(a.day,1);
   assert.equal(a.hour,0);
+  assert.ok(a.events.every(event=>event.hour>=0&&event.hour<24),'All emitted events must use valid 00–23 hours.');
   assert.equal(isValidSaveState(a),true);
 });
