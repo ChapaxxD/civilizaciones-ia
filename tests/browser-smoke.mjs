@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import {join,resolve,extname} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
 import {createWorld,advanceShift} from '../public/engine.js';
+import {validateManualDecision} from '../public/manual.js';
 const publicDir=resolve('public'),tmp=await mkdtemp(join(tmpdir(),'civitas-chrome-'));
 const mime={'.js':'text/javascript','.html':'text/html','.css':'text/css','.json':'application/json','.png':'image/png'};
 const server=createServer(async(req,res)=>{
@@ -19,7 +20,8 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
 const base='http://127.0.0.1:'+server.address().port;
-const imported=process.env.CIVITAS_SCENARIO==='imported';
+const manualFlow=process.env.CIVITAS_SCENARIO==='manual-flow';
+const imported=process.env.CIVITAS_SCENARIO==='imported'||manualFlow;
 const chrome=spawn(process.env.CHROME||'google-chrome',[
  '--headless=new','--no-sandbox','--disable-dev-shm-usage',
  '--enable-unsafe-swiftshader','--use-angle=swiftshader',
@@ -68,7 +70,12 @@ try{
    openai:{priority:'builder',build:'farm',stance:'cooperate',reason:'Medir productividad',laborPlan:workingPlan,actions:[{type:'work_on',buildingId:4}]},
    gemini:{priority:'farmer',build:'farm',stance:'cooperate',reason:'Comparar productividad',laborPlan:{farmer:4,water:2,wood:1,stone:1,builder:1,explorer:1}}
   },'manual');
-  await send('Page.addScriptToEvaluateOnNewDocument',{source:'localStorage.setItem("civitas-save-v2",'+JSON.stringify(JSON.stringify(saved))+')'});
+  const initial=manualFlow?createWorld(34791):saved;
+  if(manualFlow){
+   initial.mode='manual';
+   initial.manual={day:1,hour:0,decisions:{openai:validateManualDecision({priority:'water',build:'well',stance:'isolation',reason:'Preservar agua.'})}};
+  }
+  await send('Page.addScriptToEvaluateOnNewDocument',{source:'localStorage.setItem("civitas-save-v2",'+JSON.stringify(JSON.stringify(initial))+')'});
   await send('Page.navigate',{url:base});
  }else await send('Page.reload',{ignoreCache:true});
  await delay(8000);
@@ -80,9 +87,43 @@ try{
  if(exceptions.length)console.log('BROWSER_EXCEPTIONS:',exceptions.slice(-8));
  const info=JSON.parse(output);
  if(!info.canvas||info.loader||exceptions.length)throw Error((imported?'Imported':'New')+' 3D world failed to initialize. '+JSON.stringify({info,exceptions,messages}));
- if(imported&&(!info.labor?.includes('Producción')||!info.labor2?.includes('Experiencia ganada')))
+ if(imported&&!manualFlow&&(!info.labor?.includes('Producción')||!info.labor2?.includes('Experiencia ganada')))
   throw Error('Imported world did not render measured productivity: '+JSON.stringify(info));
 
+ if(manualFlow){
+  const scenario=String.raw`(async()=>{
+    const get=id=>document.getElementById(id);
+    const key='civitas-save-v2';
+    const first=JSON.parse(localStorage.getItem(key));
+    if(first.mode!=='manual'||!first.manual?.decisions?.openai)throw Error('Initial pending decision not loaded');
+    if(get('manual-status-openai').textContent!=='Lista ✓')throw Error('First government not marked ready');
+    if(get('manual-execute').disabled!==true)throw Error('Execution enabled prematurely');
+    const backup=localStorage.getItem(key);
+    get('manual-clear-openai').click();
+    if(JSON.parse(localStorage.getItem(key)).manual.decisions.openai)throw Error('Clear did not remove pending decision');
+    const file=new File([backup],'manual-pending.json',{type:'application/json'});
+    const transfer=new DataTransfer();transfer.items.add(file);
+    const input=get('import-input');input.files=transfer.files;
+    input.dispatchEvent(new Event('change',{bubbles:true}));
+    await new Promise(ok=>setTimeout(ok,450));
+    const restored=JSON.parse(localStorage.getItem(key));
+    if(!restored.manual?.decisions?.openai)throw Error('Imported pending decision not restored');
+    if(restored.manual.decisions.gemini)throw Error('Other government must still be pending');
+    get('manual-raw-gemini').value=JSON.stringify({priority:'farmer',build:'farm',stance:'isolation',reason:'Conservar alimentos.'});
+    get('manual-import-gemini').click();
+    get('manual-save-gemini').click();
+    if(get('manual-execute').disabled)throw Error('Both decisions not ready');
+    get('manual-execute').click();
+    const result=JSON.parse(localStorage.getItem(key));
+    if(result.mode!=='manual'||result.hour!==6||result.day!==0)throw Error('Invalid final clock '+result.day+'/'+result.hour);
+    if(result.civilizations.some(c=>c.lastDecision?.source!=='manual'))throw Error('Manual source was not recorded');
+    if(Object.keys(result.manual?.decisions||{}).length)throw Error('Pending decisions not cleared');
+    return {ok:true,day:result.day,hour:result.hour,firstRestored:true,manualSources:result.civilizations.map(c=>c.lastDecision.source)};
+  })()`;
+  const ui=await send('Runtime.evaluate',{expression:scenario,awaitPromise:true,returnByValue:true});
+  if(ui.result?.exceptionDetails||!ui.result?.result?.value?.ok)throw Error('Browser manual flow failed: '+JSON.stringify(ui.result));
+  console.log('BROWSER_MANUAL_FLOW:',JSON.stringify(ui.result.result.value));
+ }
 
 }finally{
  ws?.close();chrome.kill('SIGTERM');server.close();
