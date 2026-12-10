@@ -1,6 +1,8 @@
-# CIVITAS LAB — ChatGPT vs Gemini
+# Civitas Lab — laboratorio de simulación de civilizaciones e IA
 
-Prototipo de simulación emergente de **dos civilizaciones humanas**. Su mundo es compartido, pero al comienzo están aisladas. El puente se habilita en el día 21. El motor aplica reglas de supervivencia; no tiene un desenlace predeterminado.
+Entorno experimental de simulación emergente de **dos civilizaciones humanas**. Sus territorios comienzan aislados y el puente se habilita en el día 21. El motor aplica reglas de supervivencia; no existe un desenlace predeterminado. Los modelos proponen decisiones de gobierno, pero el motor decide qué efectos físicos son posibles. Los habitantes **no son agentes LLM individuales**.
+
+El proyecto permite comparar estrategias bajo condiciones observables; por sí solo no demuestra superioridad de un proveedor. Eventos aleatorios, condiciones iniciales y decisiones externas pueden influir en los resultados.
 
 ## Incluye (v0.2 — ecología y exploración)
 
@@ -12,14 +14,37 @@ Prototipo de simulación emergente de **dos civilizaciones humanas**. Su mundo e
 - El mapa 3D inicial se amplió: los exploradores se internan en bosques, cordilleras, lagunas y tierras salvajes. Las zonas aparecen cuando se descubren, y la reserva conocida se muestra por civilización.
 - Decisiones registradas y validadas, evolución día por día, velocidad ajustable, pausa, exportación e importación en JSON.
 - Persistencia local en el navegador y gráfico histórico de población.
-- Dos modos **claramente identificados**:
+- Tres modos disponibles:
   1. **Demostración**: decisiones por reglas, sin API ni atribución a modelos reales.
-  2. **IA real**: OpenAI + Gemini toman una decisión por día mediante Netlify Functions con API keys seguras, sin compartir decisiones previas al contacto.
+  2. **Por turnos/manual**: copiás el contexto de cada civilización a un modelo externo (ChatGPT, Claude, Gemini u otro), pegás las decisiones JSON y ejecutás el turno sin conectar una API. Las propuestas se validan antes de aplicarse; el simulador no puede verificar qué modelo generó cada JSON.
+  3. **IA mediante API (opcional)**: integración del servidor con OpenAI y Gemini a través de Netlify Functions. Requiere credenciales y controles de costos. Las decisiones son simultáneas y se basan en el mismo estado anterior al turno.
+
+## Inicio rápido (sin API)
+
+Requisitos: Node.js 20 o superior y Python 3 para iniciar el servidor local. La visualización necesita acceso a Internet para cargar Three.js desde jsDelivr.
+
+```bash
+git clone https://github.com/ChapaxxD/civilizaciones-ia.git
+cd civilizaciones-ia
+npm test
+npm run serve
+```
+
+Abrí http://localhost:8000, elegí **Modo por turnos** y generá la situación para cada gobierno. Pegá cada situación en una conversación externa, copiá la respuesta JSON al simulador y ejecutá el turno cuando estén listas las decisiones requeridas. Podés exportar e importar una partida JSON para continuar en otra sesión; el almacenamiento local no sincroniza navegadores.
+
+**No hace falta contratar ni configurar una API para usar el modo manual.**
+
+## Documentación para desarrolladores
+
+- [Arquitectura y límites de la simulación](docs/ARCHITECTURE.md)
+- [Guía de contribuciones](CONTRIBUTING.md)
+- [Política de seguridad](SECURITY.md)
+- [Licencia MIT](LICENSE)
 
 ## Publicación con Netlify
 
 1. Importar `ChapaxxD/civilizaciones-ia` como proyecto Netlify desde GitHub.
-2. Configuración del sitio: no hace falta comando de build, publicar carpeta `public` (configurada en `netlify.toml`).
+2. Configuración del sitio: `netlify.toml` ejecuta `npm test` como comando de build y publica la carpeta `public`.
 3. La vista 3D funciona sin claves API, pero requiere Internet para cargar Three.js desde jsDelivr.
 4. Para activar los modelos en Netlify, configurar estas variables de entorno **en el panel de Netlify** con alcance Functions:
    - `OPENAI_API_KEY` (secreto)
