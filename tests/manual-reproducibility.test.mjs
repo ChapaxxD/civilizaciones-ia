@@ -27,8 +27,8 @@ test('a pending manual government decision survives JSON export and import, then
   assert.equal(imported.day,0);
   assert.equal(imported.hour,0);
   assert.deepEqual(Object.keys(imported.manual.decisions),['openai']);
-  assert.deepEqual(imported.manual.decisions.openai,first);
-  assert.deepEqual(imported.manual.decisions,initial.manual.decisions);
+  assert.deepEqual(imported.manual.decisions.openai,JSON.parse(JSON.stringify(first)));
+  assert.deepEqual(imported.manual.decisions,JSON.parse(JSON.stringify(initial.manual.decisions)));
 
   imported.manual.decisions.gemini=decision('farmer','Mantener la producción de alimentos.');
   assert.deepEqual(Object.keys(imported.manual.decisions).sort(),['gemini','openai']);
