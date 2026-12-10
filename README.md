@@ -1,10 +1,10 @@
 # Civitas Lab — laboratorio de simulación de civilizaciones e IA
 
-Entorno experimental de simulación emergente de **dos civilizaciones humanas**. Sus territorios comienzan aislados y el puente se habilita en el día 21. El motor aplica reglas de supervivencia; no existe un desenlace predeterminado. Los modelos proponen decisiones de gobierno, pero el motor decide qué efectos físicos son posibles. Los habitantes **no son agentes LLM individuales**.
+Entorno experimental de simulación emergente de **dos civilizaciones humanas**. Sus territorios comienzan aislados. El contacto requiere construir físicamente un puente con recursos y trabajadores; no se activa automáticamente por llegar a un día específico. El motor aplica reglas de supervivencia; no existe un desenlace predeterminado. Los modelos proponen decisiones de gobierno, pero el motor decide qué efectos físicos son posibles. Los habitantes **no son agentes LLM individuales**.
 
 El proyecto permite comparar estrategias bajo condiciones observables; por sí solo no demuestra superioridad de un proveedor. Eventos aleatorios, condiciones iniciales y decisiones externas pueden influir en los resultados.
 
-## Incluye (v0.2 — ecología y exploración)
+## Funcionalidades de la rama de pruebas
 
 - Escenario isométrico **3D** interactivo con Three.js (cámara con órbita y zoom), dos territorios, río, puente, vegetación, viviendas, cultivos y personas animadas.
 - Habitantes con sed, hambre, salud, felicidad, envejecimiento, trabajos, nacimientos, mortalidad y construcción gradual.
@@ -40,6 +40,9 @@ Abrí http://localhost:8000, elegí **Modo por turnos** y generá la situación 
 - [Guía de contribuciones](CONTRIBUTING.md)
 - [Política de seguridad](SECURITY.md)
 - [Licencia MIT](LICENSE)
+- [Protocolo experimental manual](docs/EXPERIMENT_PROTOCOL.md)
+- [Revisión preliminar de seguridad y controles pendientes](docs/RELEASE_SECURITY_REVIEW.md)
+- [Criterios para la primera release](docs/RELEASE_CHECKLIST.md)
 
 ## Publicación con Netlify
 
@@ -60,7 +63,7 @@ Abrí http://localhost:8000, elegí **Modo por turnos** y generá la situación 
 
 - Decisiones del gobierno: asignación efectiva del trabajo, tipo de construcción, posición ante el otro pueblo, ofertas y mensajes diplomáticos tras el contacto. Ambas IA eligen sobre el **mismo estado preturno**, nunca una después de observar la decisión del otro.
 - Las personas se desplazan visualmente y realizan tareas asignadas. El motor calcula necesidades y productividad; no son agentes LLM individuales en esta fase.
-- La interacción solo se habilita al llegar el día 21. Comercio requiere consentimiento y recursos; incursiones pueden fallar y deterioran relaciones.
+- La interacción se habilita cuando la construcción del puente termina. Comercio requiere consentimiento y recursos; incursiones pueden fallar y deterioran relaciones.
 - No se programan alianzas, tratados ni resultados particulares. Las mecánicas de esta fase son limitadas: para que surjan tecnologías, instituciones o comportamientos más complejos necesitaremos ampliar las acciones físicas posibles del mundo. No afirmar lo contrario.
 - El modo demostración es **idéntico en lógica** para ambas civilizaciones; diferencias pueden surgir de eventos aleatorios, no de una personalidad simulada de ChatGPT o Gemini.
 
@@ -209,7 +212,7 @@ El motor físico no depende del medio que entregue una decisión. En modo manual
 - El visor 3D añade nuevos terrenos al descubrirse, con botones Frontera ChatGPT / Frontera Gemini. Los trabajadores ya no están limitados al rectángulo original.
 - La fauna de nuevos sectores se integra como individuos persistentes si el entorno permite vida silvestre. Guardado version 2 compatible.
 - Los gobiernos pueden incluir acciones de survey con direction north/south/inland. Las acciones harvest y construct aceptan IDs de zonas nuevas (por ejemplo exp-1-p0).
-- Limitaciones todavía existentes: las primeras seis zonas iniciales son fijas por compatibilidad, el puente continúa sujeto a la regla anterior del día 21 y no existe logística real a distancia. Ningún crecimiento está garantizado.
+- Limitaciones todavía existentes: las primeras seis zonas iniciales son fijas por compatibilidad y no existe logística real a distancia. El contacto exige construir el puente; ningún crecimiento está garantizado.
 
 ## Puente físico y primeras conversaciones (Preview)
 
