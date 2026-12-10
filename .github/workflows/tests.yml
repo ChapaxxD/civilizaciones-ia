@@ -19,6 +19,8 @@ jobs:
         run: node tests/browser-smoke.mjs
       - name: Smoke test imported saved world in Chrome
         run: CIVITAS_SCENARIO=imported node tests/browser-smoke.mjs
+      - name: Smoke test manual decision recovery and execution in Chrome
+        run: CIVITAS_SCENARIO=manual-flow node tests/browser-smoke.mjs
       - run: node --check public/visuals.js
       - run: node --check public/visual-state.js
       - run: node --check public/fauna.js
