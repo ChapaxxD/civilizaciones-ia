@@ -23,7 +23,7 @@ const rand=(s,a,b)=>a+(b-a)*seedRand(s);
 const round=x=>Math.round(x*10)/10;
 const roundConstruction=x=>Math.round(x*100000)/100000;
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
-const record=(s,who,text,type='info')=>s.events.unshift({day:s.day, hour:Number(s.hour??0),who,text,type,id:s.eventId++});
+const record=(s,who,text,type='info')=>s.events.unshift({day:s.day, hour:Number(s.hour??0)===24?0:Number(s.hour??0),who,text,type,id:s.eventId++});
 export const housing=c=>c.buildings.reduce((n,b)=>n+(b.progress===1?(BUILDINGS[b.kind]?.housing||0):0),0);
 export function createWorld(seed=34791){
  const s={version:2,seed,rng:seed>>>0,day:0,hour:0,contactDay:null,eventId:1,weather:'Templado',events:[], mode:'demo',civilizations:[]};
