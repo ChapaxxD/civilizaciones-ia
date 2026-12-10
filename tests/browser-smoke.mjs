@@ -33,12 +33,12 @@ let ws=null,exceptions=[],messages=[],chromeStopped=false;
 chrome.once('exit',()=>{chromeStopped=true;});
 try{
  let debuggerPort;
- for(let i=0;i<65;i++){
+ for(let i=0;i<160;i++){
   try{debuggerPort=Number((await readFile(join(tmp,'DevToolsActivePort'),'utf8')).split('\n')[0]);if(debuggerPort)break;}catch{}
   if(chromeStopped)throw Error('Chrome exited: '+stderr.slice(-3500));
   await delay(150);
  }
- if(!debuggerPort)throw Error('Chrome debugger did not start: '+stderr.slice(-3500));
+ if(!debuggerPort)throw Error('Chrome debugger did not start within 24s. Chrome exit='+chromeStopped+' stderr='+stderr.slice(-3500));
  let target;
  for(let i=0;i<40;i++){
   const tabs=await (await fetch('http://127.0.0.1:'+debuggerPort+'/json')).json();
