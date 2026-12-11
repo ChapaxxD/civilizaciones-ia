@@ -1,0 +1,44 @@
+name: Verificar acceso público anónimo
+
+on:
+  push:
+    branches: [main, 'preview/**', 'test/**']
+  pull_request:
+    branches: [main, 'preview/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  anonymous-public-site:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch production without login, cookies or session
+        shell: bash
+        run: |
+          set -euo pipefail
+          url="https://civilizaciones-ia.netlify.app/"
+          file="$RUNNER_TEMP/civitas-public.html"
+          status=$(curl --silent --show-error --location --max-redirs 4 --retry 2 --retry-delay 2 \
+            --connect-timeout 15 --max-time 40 --output "$file" --write-out "%{http_code}" "$url")
+          test "$status" = "200" || { echo "Public site returned HTTP $status"; exit 1; }
+          if ! grep -Eqi 'CIVITAS' "$file"; then
+            echo "Public URL did not serve Civitas Lab content; it may require login or have a routing issue."
+            exit 1
+          fi
+          if grep -Eqi 'Netlify team login|Log in to Netlify|password-protected site' "$file"; then
+            echo "Public URL appears to require authentication."
+            exit 1
+          fi
+          script="$RUNNER_TEMP/civitas-public-main.js"
+          scriptStatus=$(curl --silent --show-error --location --max-redirs 4 --retry 2 --retry-delay 2 \
+            --connect-timeout 15 --max-time 40 --output "$script" --write-out "%{http_code}" \
+            "https://civilizaciones-ia.netlify.app/main.js")
+          test "$scriptStatus" = "200" || { echo "Public JS returned HTTP $scriptStatus"; exit 1; }
+          if ! grep -Eq '(createWorld|main\.js|\.\/engine\.js)' "$script"; then
+            echo "Public URL did not serve the expected JavaScript application entrypoint."
+            exit 1
+          fi
+          echo "Anonymous HTTP check passed: production HTML and JavaScript available."
+          echo "Note: This check does not validate the full browser interaction or current release version."

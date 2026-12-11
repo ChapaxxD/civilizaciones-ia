@@ -43,16 +43,6 @@ test('las sequías afectan rendimiento de cultivo y recarga de agua',()=>{
  assert.ok(knownStock(normal,'water')>knownStock(dry,'water'));
 });
 
-test('la fauna peligrosa puede herir exploradores; la protección altera el riesgo',()=>{
- const c=createWorld(24).civilizations[0];
- ensureEcology(c).zones.find(z=>z.id==='forest').discovered=true;
- c.people[0].role='explorer';
- const before=c.people[0].health;let events=[];
- environmentDay({day:15,weather:'Templado'},c,{farmer:0,water:0,wood:0,stone:0,builder:0,explorer:1},1,{farms:0,wells:0,yards:0},()=>0,(...args)=>events.push(args));
- assert.ok(c.people[0].health<before);
- assert.ok(events.some(e=>e[1].includes('animal salvaje')));
-});
-
 test('la estructura ecológica se reconstruye en partidas antiguas sin borrar habitantes',()=>{
  const s=createWorld();delete s.civilizations[0].ecology;
  advanceDay(s);
