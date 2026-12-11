@@ -3,7 +3,7 @@
  * Sends the SAME PRIVATE GOVERNMENT PROMPTS as manual mode to Ollama on loopback.
  * Never calls a paid API, hosted chat website, or Netlify endpoint.
  */
-import {readFile,writeFile,rename,mkdir,access} from 'node:fs/promises';
+import {readFile,writeFile,rename,mkdir,access,open,unlink} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createWorld,advanceShift} from '../public/engine.js';
@@ -144,6 +144,16 @@ async function setupRun(options){
 export async function runLocalExperiment(options,{fetchImpl=fetch,onProgress=()=>{},geminiApiKey=process.env.GEMINI_API_KEY,geminiPause=ms=>pause(ms)}={}){
  if(!options||!options.out||!Number.isSafeInteger(options.turns)||options.turns<1||options.turns>100)
   throw Error('Configuración del experimento inválida.');
+ await mkdir(options.out,{recursive:true});
+ const lockPath=join(options.out,'.civitas-run.lock');
+ let lock;
+ try{lock=await open(lockPath,'wx');}
+ catch(error){
+  if(error.code==='EEXIST')throw Error('Otra ejecución tiene bloqueada esta carpeta. Si quedó de un fallo anterior, verificá que no exista un agente activo antes de borrar .civitas-run.lock.');
+  throw error;
+ }
+ try{
+ await lock.writeFile(JSON.stringify({pid:process.pid,startedAt:stamp()})+'\n');
  const {config,state:initialState}=await setupRun(options);
  let state=initialState;
  const providerById={openai:config.providerA||'ollama',gemini:config.providerB||'ollama'};
@@ -235,6 +245,10 @@ export async function runLocalExperiment(options,{fetchImpl=fetch,onProgress=()=
  await atomicJson(join(options.out,'summary.json'),{...config,geminiRequestsReserved:geminiUsage.requestsReserved,
   completedShifts:progress(state),lastRunAt:stamp(),final:metrics(state)});
  return {state,completed:options.turns,out:options.out,config};
+ }finally{
+  await lock.close();
+  await unlink(lockPath);
+ }
 }
 async function main(){
  const options=parseOptions(process.argv.slice(2));
