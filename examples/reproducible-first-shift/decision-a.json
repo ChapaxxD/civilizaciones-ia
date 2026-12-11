@@ -1,0 +1,10 @@
+{
+  "priority": "farmer",
+  "build": "farm",
+  "stance": "isolation",
+  "civicPolicy": "dialogue",
+  "reason": "Priorizar alimentos y observar la estabilidad de la comunidad.",
+  "objective": "Mejorar la producción alimentaria y el bienestar sin iniciar contacto con el otro pueblo.",
+  "actions": [],
+  "restPlan": null
+}
