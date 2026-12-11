@@ -4,7 +4,7 @@ Entorno experimental de simulación emergente de **dos civilizaciones humanas**.
 
 El proyecto permite comparar estrategias bajo condiciones observables; por sí solo no demuestra superioridad de un proveedor. Eventos aleatorios, condiciones iniciales y decisiones externas pueden influir en los resultados.
 
-## Funcionalidades de la rama de pruebas
+## Funcionalidades de Civitas Lab v0.1
 
 - Escenario isométrico **3D** interactivo con Three.js (cámara con órbita y zoom), dos territorios, río, puente, vegetación, viviendas, cultivos y personas animadas.
 - Habitantes con sed, hambre, salud, felicidad, envejecimiento, trabajos, nacimientos, mortalidad y construcción gradual.
@@ -33,6 +33,19 @@ npm run serve
 Abrí http://localhost:8000, elegí cómo llamar a los dos gobiernos (el primer acceso muestra la configuración, sin imponer modelos concretos), activá **Modo por turnos** y generá la situación para cada gobierno. Pegá cada situación en una conversación externa, copiá la respuesta JSON al simulador y ejecutá el turno cuando estén listas las decisiones requeridas. Podés exportar e importar una partida JSON para continuar en otra sesión; el almacenamiento local no sincroniza navegadores.
 
 **No hace falta contratar ni configurar una API para usar el modo manual.** Los nombres son etiquetas de gobierno: el modo automático por API, cuando se habilita expresamente, sigue limitado a OpenAI y Gemini y no se conecta a otros proveedores por cambiar el nombre.
+
+## Experimento reproducible de referencia
+
+Para comprobar el motor sin inventar resultados de IA, incluimos un ejemplo del **primer turno de seis horas** con la semilla `34791`, dos decisiones humanas de prueba, estados exportables y hashes verificables:
+
+```bash
+npm run demo:generate
+npm run demo:verify
+```
+
+Seguí la [guía paso a paso del ejemplo](examples/reproducible-first-shift/README.md) para importar la partida, guardar una decisión pendiente y observar el primer turno. La [plantilla de bitácora](examples/reproducible-first-shift/EXPERIMENT_LOG_TEMPLATE.md) permite después realizar una **comparación real** entre modelos externos, conservando sus prompts y respuestas.
+
+**Los archivos de decisiones incluidas en el ejemplo son pruebas redactadas por humanos, no salidas de Claude, ChatGPT ni Gemini.**
 
 ## Documentación para desarrolladores
 
