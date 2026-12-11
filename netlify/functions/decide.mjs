@@ -24,6 +24,8 @@ async function callGemini(state){
 }
 export default async function handler(req){
  if(req.method!=='POST')return json({error:'Método no permitido'},405);
+ // Explicit server-side opt-in. Merely setting provider keys never exposes a billable endpoint.
+ if(process.env.SIM_ENABLE_API!=='true')return json({error:'Modo API deshabilitado por el administrador. Usá el modo manual sin API.'},503);
  const pin=process.env.SIM_ACCESS_PIN;
  if(!pin||!process.env.OPENAI_API_KEY||!process.env.GEMINI_API_KEY)return json({error:'Configurar SIM_ACCESS_PIN, OPENAI_API_KEY y GEMINI_API_KEY en Netlify (Functions).'},503);
  if(req.headers.get('X-Sim-Pin')!==pin)return json({error:'PIN incorrecto.'},401);
