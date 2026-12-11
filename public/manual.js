@@ -65,7 +65,7 @@ export function buildManualPrompt(state,id){
  if(!c)throw Error('Civilización inexistente');
  if(!manualNeeded(state).includes(id))throw Error('El consejo ciudadano o una comunidad extinta no necesita instrucciones de la IA');
  const data=summaryForAI(state,id);
- const title=id==='openai'?'ChatGPT':'Gemini';
+ const title=c.name;
  return [
   'CIVITAS LAB — VOS GOBERNÁS LA CIVILIZACIÓN '+title.toUpperCase(),
   'Este es un experimento de simulación, no una historia con resultados escritos.',
