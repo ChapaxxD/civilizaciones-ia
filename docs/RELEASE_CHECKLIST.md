@@ -21,9 +21,10 @@ Se propone lanzar primero el **modo demostración y el modo manual por turnos**,
 ## Bloqueos de lanzamiento aún abiertos
 
 - [ ] Revisar finalmente el amplio [PR #1](https://github.com/ChapaxxD/civilizaciones-ia/pull/1) para `main`; mantenerlo sin fusionar hasta aprobación expresa.
-- [ ] Verificar que una persona sin acceso al equipo puede abrir la demo: Netlify informa SSO solamente para `non_production`, no para producción. Falta verificar la URL definitiva desde una sesión anónima y completar el flujo manual de extremo a extremo.
-- [ ] Confirmar autoría y permisos de redistribución de **todos** los recursos, imágenes, código y materiales externos, no solo Three.js.
-- [ ] Examinar historial completo Git y configuración real de secretos/variables (sin copiar valores confidenciales al PR).
+- [x] **Acceso HTTP anónimo de producción comprobado:** [Actions #48789227589](https://github.com/ChapaxxD/civilizaciones-ia/actions/runs/48789227589), página principal y JavaScript accesibles sin credenciales; Netlify exige SSO solo en `non_production`. **No equivale a una prueba completa del navegador.**
+- [ ] Conservar la declaración previa del mantenedor sobre titularidad y derechos de recursos, y hacer una última comprobación del árbol publicado/avisos MIT de Three.js antes de etiquetar; no confundir la declaración con auditoría legal independiente.
+- [x] **Historial Git revisado con Gitleaks:** [Actions #48788985504](https://github.com/ChapaxxD/civilizaciones-ia/actions/runs/48788985504), **218 commits**, sin coincidencias detectadas; escaneo automático sensible a patrones, no auditoría exhaustiva.
+- [ ] Verificar configuración real de variables/secrets de producción y confirmar que `SIM_ENABLE_API` no está activado; no exponer sus valores.
 - [ ] Completar una prueba manual externa en navegador limpio del flujo de gobierno, exportación, importación y recuperación, sin claves API.
 - [ ] Revisar compatibilidad con partidas antiguas y cómo volver atrás ante un problema de despliegue.
 - [ ] Verificar ajustes de seguridad del repositorio (protección de `main` y reporte privado de vulnerabilidades).
@@ -42,4 +43,4 @@ Los puntos anteriores bloquean **habilitar un servicio API público**; no bloque
 
 ## Decisión
 
-**NO-GO** por ahora. El modo manual está técnicamente probado en la rama candidata, pero aún faltan la comprobación humana de acceso anónimo, revisión de derechos/secretos y autorización de publicación. El detalle de cada evidencia y bloqueo está en [RELEASE_READINESS_REPORT.md](RELEASE_READINESS_REPORT.md).
+**NO-GO para etiqueta/release oficial** hasta completar prueba humana del flujo final, comprobación de variables de producción, revisión de recursos y aprobación expresa de integración a `main`. El acceso HTTP anónimo y la revisión automática de historial ya tienen evidencia positiva. El detalle de cada evidencia y bloqueo está en [RELEASE_READINESS_REPORT.md](RELEASE_READINESS_REPORT.md).
