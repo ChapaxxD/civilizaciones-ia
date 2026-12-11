@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {makeDemo,DEMO_SEED} from '../scripts/reproducible-demo.mjs';
+import {isValidSaveState} from '../public/save-validation.js';
+
+test('public first-shift demo produces a real importable, valid and reproducible scenario',async()=>{
+ const first=await makeDemo(),second=await makeDemo();
+ assert.deepEqual(first,second);
+ const initial=JSON.parse(first.initial);
+ const pending=JSON.parse(first.afterFirstDecision);
+ const final=JSON.parse(first.afterFirstShift);
+ assert.ok(isValidSaveState(initial));
+ assert.ok(isValidSaveState(pending));
+ assert.ok(isValidSaveState(final));
+ assert.equal(initial.seed,DEMO_SEED);
+ assert.equal(initial.day,0);assert.equal(initial.hour,0);
+ assert.equal(pending.day,0);assert.equal(pending.hour,0);
+ assert.ok(pending.manual.decisions.openai);
+ assert.equal(pending.manual.decisions.gemini,undefined);
+ assert.deepEqual(initial.civilizations.map(c=>c.id),['openai','gemini']);
+ assert.deepEqual(initial.civilizations.map(c=>c.name),['Modelo A (ejemplo)','Modelo B (ejemplo)']);
+ assert.equal(final.day,0);assert.equal(final.hour,6);
+ assert.equal(final.mode,'manual');
+ assert.deepEqual(final.civilizations.map(c=>c.lastDecision?.source),['manual','manual']);
+ assert.deepEqual(final.manual.decisions,{});
+ assert.equal(first.manifest.exampleAuthorship.includes('NOT real'),true);
+ const digest=s=>createHash('sha256').update(s).digest('hex');
+ assert.equal(first.manifest.sha256.initialState,digest(first.initial));
+ assert.equal(first.manifest.sha256.pendingFirstDecision,digest(first.afterFirstDecision));
+ assert.equal(first.manifest.sha256.afterFirstShift,digest(first.afterFirstShift));
+ assert.ok(first.promptA.includes('MODELO A (EJEMPLO)'));
+ assert.ok(first.promptB.includes('MODELO B (EJEMPLO)'));
+ assert.ok(first.promptA.includes('"other": null'));
+ assert.ok(first.promptB.includes('"other": null'));
+});
