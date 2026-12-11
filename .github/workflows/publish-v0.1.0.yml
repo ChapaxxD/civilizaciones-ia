@@ -38,7 +38,9 @@ jobs:
   publish-release:
     name: Create immutable v0.1.0 tag and GitHub Release
     needs: verify-release
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'release: publish Civitas Lab v0.1.0')
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      startsWith(github.event.head_commit.message, 'release: publish Civitas Lab v0.1.0')
     runs-on: ubuntu-latest
     permissions:
       contents: write
