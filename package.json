@@ -7,7 +7,8 @@
     "test": "node --test tests/*.test.mjs",
     "serve": "python -m http.server 8000 --directory public",
     "demo:generate": "node scripts/reproducible-demo.mjs",
-    "demo:verify": "node --test tests/reproducible-demo.test.mjs"
+    "demo:verify": "node --test tests/reproducible-demo.test.mjs",
+    "experiment:local": "node scripts/local-ai-runner.mjs"
   },
   "engines": {
     "node": ">=20"

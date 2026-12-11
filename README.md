@@ -47,6 +47,18 @@ Seguí la [guía paso a paso del ejemplo](examples/reproducible-first-shift/READ
 
 **Los archivos de decisiones incluidas en el ejemplo son pruebas redactadas por humanos, no salidas de Claude, ChatGPT ni Gemini.**
 
+## Experimentos automáticos sin API comercial
+
+Además de la modalidad manual, existe un **agente local** que consulta a dos modelos de Ollama (por ejemplo Qwen3 4B contra Gemma3 4B), valida las respuestas con las reglas de Civitas Lab, ejecuta automáticamente turnos de seis horas y guarda partidas e informes para importar al simulador. No automatiza servicios web de ChatGPT, Claude o Gemini.
+
+```bash
+ollama pull qwen3:4b
+ollama pull gemma3:4b
+npm run experiment:local -- --model-a qwen3:4b --model-b gemma3:4b --turns 4 --out experiments/ensayo-001
+```
+
+Consultá la [guía del agente local para Windows](docs/LOCAL_AI_AGENT.md) para instalación, reanudación, limitaciones y cómo ver la partida resultante. Requiere descargar los modelos y usar recursos de la PC, pero no incurre en consumo de APIs comerciales.
+
 ## Documentación para desarrolladores
 
 - [Arquitectura y límites de la simulación](docs/ARCHITECTURE.md)
