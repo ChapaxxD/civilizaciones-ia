@@ -1,0 +1,86 @@
+name: Publicar Civitas Lab v0.1.0
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Node regression tests (including reproducible scenario)
+        run: npm test
+      - name: Generate downloadable reference experiment
+        run: |
+          npm run demo:generate
+          test -s examples/reproducible-first-shift/generated/initial-state.json
+          test -s examples/reproducible-first-shift/generated/after-first-decision.json
+          test -s examples/reproducible-first-shift/generated/after-first-shift.json
+          test -s examples/reproducible-first-shift/generated/manifest.json
+      - name: Browser smoke — world, imported save and first-visit model selection
+        run: node tests/browser-smoke.mjs
+      - name: Browser smoke — imported saved state
+        run: CIVITAS_SCENARIO=imported node tests/browser-smoke.mjs
+      - name: Browser smoke — manual six-hour turn and recovery
+        run: CIVITAS_SCENARIO=manual-flow node tests/browser-smoke.mjs
+      - name: Ensure billable API is opt-in
+        run: grep -Fq "process.env.SIM_ENABLE_API!=='true'" netlify/functions/decide.mjs
+
+  publish-release:
+    name: Create immutable v0.1.0 tag and GitHub Release
+    needs: verify-release
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'release: publish Civitas Lab v0.1.0')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Generate all reproducible reference assets
+        run: npm run demo:generate
+      - name: Create release only if the v0.1.0 tag does not exist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="v0.1.0"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; no duplicate created."
+            exit 0
+          fi
+          if git ls-remote --tags origin "refs/tags/$tag" | grep -q .; then
+            echo "Tag exists without a GitHub Release; refusing to move or recreate it."
+            exit 1
+          fi
+          dir="examples/reproducible-first-shift/generated"
+          gh release create "$tag" \
+            "$dir/initial-state.json" \
+            "$dir/after-first-decision.json" \
+            "$dir/after-first-shift.json" \
+            "$dir/manifest.json" \
+            "$dir/prompt-a.txt" \
+            "$dir/prompt-b.txt" \
+            examples/reproducible-first-shift/decision-a.json \
+            examples/reproducible-first-shift/decision-b.json \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Civitas Lab v0.1.0 — First Public Release" \
+            --notes-file docs/RELEASE_NOTES_v0.1.0.md \
+            --latest
+          echo "Created official GitHub Release $tag for commit $GITHUB_SHA."
