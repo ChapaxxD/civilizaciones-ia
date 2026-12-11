@@ -75,6 +75,8 @@ Aquí **no hay llamadas a Gemini** ni se necesita clave. El agente local anterio
 npm run experiment:coordinate -- --resume experiments/qwen-gemini-001 --turns 2 --allow-gemini
 ```
 
+La carpeta queda bloqueada mientras un agente está activo, de modo que dos procesos no pueden superar el tope al ejecutar sobre la misma partida. Tras un cierre abrupto puede quedar un archivo `.civitas-run.lock`: comprobá que ya no exista un proceso activo antes de eliminarlo manualmente.
+
 La configuración de semilla, modelos y número máximo de llamadas permanece fija. Si agotás ese límite, el coordinador no lo reinicia por reanudar. Para iniciar otro experimento, elegí una carpeta nueva. La partida no se ejecuta si faltan decisiones o hay un error.
 
 ## Archivos guardados
