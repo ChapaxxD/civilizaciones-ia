@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,readFile,rm} from 'node:fs/promises';
+import {mkdtemp,readFile,rm,mkdir,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {parseCoordinatorOptions,runCoordinator} from '../scripts/experiment-coordinator.mjs';
@@ -136,4 +136,16 @@ test('Gemini adapter does not pass key through URLs and handles unavailable resp
  }});
  assert.equal(JSON.parse(result.raw).priority,'water');
  assert.equal(result.stats.totalTokens,1000);
+});
+
+test('same experiment output folder cannot run in parallel or bypass quotas with multiple processes',async()=>{
+ const folder=await mkdtemp(join(tmpdir(),'civitas-lock-'));
+ try{
+  const out=join(folder,'case');
+  await mkdir(out);
+  await writeFile(join(out,'.civitas-run.lock'),'{"pid":9999}');
+  const mock=mockProviders();
+  await assert.rejects(runCoordinator(config(out),deps(mock)),/bloqueada/);
+  assert.equal(mock.calls.length,0,'Blocked before any remote request');
+ }finally{await rm(folder,{recursive:true,force:true})}
 });
