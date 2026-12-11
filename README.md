@@ -1,8 +1,10 @@
-# CIVITAS LAB — ChatGPT vs Gemini
+# Civitas Lab — laboratorio de simulación de civilizaciones e IA
 
-Prototipo de simulación emergente de **dos civilizaciones humanas**. Su mundo es compartido, pero al comienzo están aisladas. El puente se habilita en el día 21. El motor aplica reglas de supervivencia; no tiene un desenlace predeterminado.
+Entorno experimental de simulación emergente de **dos civilizaciones humanas**. Sus territorios comienzan aislados. El contacto requiere construir físicamente un puente con recursos y trabajadores; no se activa automáticamente por llegar a un día específico. El motor aplica reglas de supervivencia; no existe un desenlace predeterminado. Los modelos proponen decisiones de gobierno, pero el motor decide qué efectos físicos son posibles. Los habitantes **no son agentes LLM individuales**.
 
-## Incluye (v0.2 — ecología y exploración)
+El proyecto permite comparar estrategias bajo condiciones observables; por sí solo no demuestra superioridad de un proveedor. Eventos aleatorios, condiciones iniciales y decisiones externas pueden influir en los resultados.
+
+## Funcionalidades de la rama de pruebas
 
 - Escenario isométrico **3D** interactivo con Three.js (cámara con órbita y zoom), dos territorios, río, puente, vegetación, viviendas, cultivos y personas animadas.
 - Habitantes con sed, hambre, salud, felicidad, envejecimiento, trabajos, nacimientos, mortalidad y construcción gradual.
@@ -12,14 +14,42 @@ Prototipo de simulación emergente de **dos civilizaciones humanas**. Su mundo e
 - El mapa 3D inicial se amplió: los exploradores se internan en bosques, cordilleras, lagunas y tierras salvajes. Las zonas aparecen cuando se descubren, y la reserva conocida se muestra por civilización.
 - Decisiones registradas y validadas, evolución día por día, velocidad ajustable, pausa, exportación e importación en JSON.
 - Persistencia local en el navegador y gráfico histórico de población.
-- Dos modos **claramente identificados**:
+- Tres modos disponibles:
   1. **Demostración**: decisiones por reglas, sin API ni atribución a modelos reales.
-  2. **IA real**: OpenAI + Gemini toman una decisión por día mediante Netlify Functions con API keys seguras, sin compartir decisiones previas al contacto.
+  2. **Por turnos/manual**: copiás el contexto de cada civilización a un modelo externo (ChatGPT, Claude, Gemini u otro), pegás las decisiones JSON y ejecutás el turno sin conectar una API. Las propuestas se validan antes de aplicarse; el simulador no puede verificar qué modelo generó cada JSON.
+  3. **IA mediante API (opcional)**: integración del servidor con OpenAI y Gemini a través de Netlify Functions. Requiere credenciales y controles de costos. Las decisiones son simultáneas y se basan en el mismo estado anterior al turno.
+
+## Inicio rápido (sin API)
+
+Requisitos: Node.js 20 o superior y Python 3 para iniciar el servidor local. La visualización necesita acceso a Internet para cargar Three.js desde jsDelivr.
+
+```bash
+git clone https://github.com/ChapaxxD/civilizaciones-ia.git
+cd civilizaciones-ia
+npm test
+npm run serve
+```
+
+Abrí http://localhost:8000, elegí **Modo por turnos** y generá la situación para cada gobierno. Pegá cada situación en una conversación externa, copiá la respuesta JSON al simulador y ejecutá el turno cuando estén listas las decisiones requeridas. Podés exportar e importar una partida JSON para continuar en otra sesión; el almacenamiento local no sincroniza navegadores.
+
+**No hace falta contratar ni configurar una API para usar el modo manual.**
+
+## Documentación para desarrolladores
+
+- [Arquitectura y límites de la simulación](docs/ARCHITECTURE.md)
+- [Guía de contribuciones](CONTRIBUTING.md)
+- [Política de seguridad](SECURITY.md)
+- [Licencia MIT](LICENSE)
+- [Protocolo experimental manual](docs/EXPERIMENT_PROTOCOL.md)
+- [Revisión preliminar de seguridad y controles pendientes](docs/RELEASE_SECURITY_REVIEW.md)
+- [Criterios para la primera release](docs/RELEASE_CHECKLIST.md)
+- [Dependencias y atribuciones de terceros](docs/THIRD_PARTY_NOTICES.md)
+- [Candidatura Anthropic — criterios oficiales y evidencias](docs/ANTHROPIC_APPLICATION_READINESS.md)
 
 ## Publicación con Netlify
 
 1. Importar `ChapaxxD/civilizaciones-ia` como proyecto Netlify desde GitHub.
-2. Configuración del sitio: no hace falta comando de build, publicar carpeta `public` (configurada en `netlify.toml`).
+2. Configuración del sitio: `netlify.toml` ejecuta `npm test` como comando de build y publica la carpeta `public`.
 3. La vista 3D funciona sin claves API, pero requiere Internet para cargar Three.js desde jsDelivr.
 4. Para activar los modelos en Netlify, configurar estas variables de entorno **en el panel de Netlify** con alcance Functions:
    - `OPENAI_API_KEY` (secreto)
@@ -35,7 +65,7 @@ Prototipo de simulación emergente de **dos civilizaciones humanas**. Su mundo e
 
 - Decisiones del gobierno: asignación efectiva del trabajo, tipo de construcción, posición ante el otro pueblo, ofertas y mensajes diplomáticos tras el contacto. Ambas IA eligen sobre el **mismo estado preturno**, nunca una después de observar la decisión del otro.
 - Las personas se desplazan visualmente y realizan tareas asignadas. El motor calcula necesidades y productividad; no son agentes LLM individuales en esta fase.
-- La interacción solo se habilita al llegar el día 21. Comercio requiere consentimiento y recursos; incursiones pueden fallar y deterioran relaciones.
+- La interacción se habilita cuando la construcción del puente termina. Comercio requiere consentimiento y recursos; incursiones pueden fallar y deterioran relaciones.
 - No se programan alianzas, tratados ni resultados particulares. Las mecánicas de esta fase son limitadas: para que surjan tecnologías, instituciones o comportamientos más complejos necesitaremos ampliar las acciones físicas posibles del mundo. No afirmar lo contrario.
 - El modo demostración es **idéntico en lógica** para ambas civilizaciones; diferencias pueden surgir de eventos aleatorios, no de una personalidad simulada de ChatGPT o Gemini.
 
@@ -184,7 +214,7 @@ El motor físico no depende del medio que entregue una decisión. En modo manual
 - El visor 3D añade nuevos terrenos al descubrirse, con botones Frontera ChatGPT / Frontera Gemini. Los trabajadores ya no están limitados al rectángulo original.
 - La fauna de nuevos sectores se integra como individuos persistentes si el entorno permite vida silvestre. Guardado version 2 compatible.
 - Los gobiernos pueden incluir acciones de survey con direction north/south/inland. Las acciones harvest y construct aceptan IDs de zonas nuevas (por ejemplo exp-1-p0).
-- Limitaciones todavía existentes: las primeras seis zonas iniciales son fijas por compatibilidad, el puente continúa sujeto a la regla anterior del día 21 y no existe logística real a distancia. Ningún crecimiento está garantizado.
+- Limitaciones todavía existentes: las primeras seis zonas iniciales son fijas por compatibilidad y no existe logística real a distancia. El contacto exige construir el puente; ningún crecimiento está garantizado.
 
 ## Puente físico y primeras conversaciones (Preview)
 
