@@ -3,13 +3,15 @@
  * Sends the SAME PRIVATE GOVERNMENT PROMPTS as manual mode to Ollama on loopback.
  * Never calls a paid API, hosted chat website, or Netlify endpoint.
  */
-import {readFile,writeFile,rename,mkdir,access} from 'node:fs/promises';
+import {readFile,writeFile,rename,mkdir,access,open,unlink} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createWorld,advanceShift} from '../public/engine.js';
 import {buildManualPrompt,manualNeeded,pendingManual,parseManualJSON} from '../public/manual.js';
 import {renameGovernors} from '../public/governor-names.js';
 import {isValidSaveState} from '../public/save-validation.js';
+import {setTimeout as pause} from 'node:timers/promises';
+import {isSafeModelId,isProvider,installedOllamaModels,requestOllama,requestGemini} from './model-providers.mjs';
 
 export const OLLAMA_URL='http://127.0.0.1:11434';
 export const DEFAULT_MODELS={openai:'qwen3:4b',gemini:'gemma3:4b'};
@@ -36,7 +38,7 @@ const usage=()=>[
 const json=value=>JSON.stringify(value,null,2)+'\n';
 const exists=async file=>{try{await access(file);return true}catch{return false}};
 const stamp=()=>new Date().toISOString();
-const modelOkay=value=>typeof value==='string'&&value.length<=96&&/^[a-z0-9][a-z0-9_.-]*(?:\/[a-z0-9][a-z0-9_.-]*)?(?::[a-z0-9][a-z0-9_.-]*)?$/i.test(value);
+const modelOkay=isSafeModelId;
 export function parseOptions(args){
  const options={turns:4,seed:34791,modelA:DEFAULT_MODELS.openai,modelB:DEFAULT_MODELS.gemini,out:'experiments/local-001',resume:null};
  const known=new Set(['--turns','--seed','--model-a','--model-b','--out','--resume']);
@@ -78,64 +80,92 @@ export function metrics(state){
    resources:{food:c.resources.food,water:c.resources.water,wood:c.resources.wood,stone:c.resources.stone},
    avgHappiness:c.people.length?Number((c.people.reduce((n,p)=>n+p.happiness,0)/c.people.length).toFixed(2)):0}))};
 }
-async function checkInstalledModels(fetchImpl,models){
- let response;
- try{response=await fetchImpl(OLLAMA_URL+'/api/tags',{signal:AbortSignal.timeout(10000),redirect:'error'})}
- catch(error){throw Error('Ollama local no responde en 127.0.0.1:11434. Abrí Ollama e intentá de nuevo. '+error.message)}
- if(!response.ok)throw Error('Ollama devolvió HTTP '+response.status+' al consultar modelos.');
- const body=await response.json();
- const installed=new Set((body.models||[]).flatMap(x=>[x.name,x.model]).filter(Boolean));
- for(const name of models)if(!installed.has(name))throw Error('Modelo Ollama no instalado: '+name+'. Ejecutá: ollama pull '+name);
-}
-async function queryOllama(fetchImpl,model,prompt,repair=''){
- const userPrompt=repair?prompt+'\n\nCORRECCIÓN DE FORMATO: '+repair+'\nDevolvé ÚNICAMENTE JSON válido que cumpla las reglas anteriores.':prompt;
- const response=await fetchImpl(OLLAMA_URL+'/api/chat',{
-  method:'POST',redirect:'error',
-  headers:{'Content-Type':'application/json'},
-  body:JSON.stringify({
-   model,
-   messages:[{role:'system',content:'Actuá únicamente como el gobernante de la civilización indicada en el mensaje. Entregá solo un objeto JSON que cumpla el esquema de Civitas Lab. No agregues Markdown ni textos externos.'},{role:'user',content:userPrompt}],
-   format:'json',stream:false,think:false,keep_alive:'0',
-   options:{temperature:0.7,num_ctx:16384,num_predict:1200}
-  }),
-  signal:AbortSignal.timeout(15*60*1000)
- });
- if(!response.ok)throw Error('Ollama '+model+' devolvió HTTP '+response.status);
- const data=await response.json();
- const raw=data.message?.content;
- if(typeof raw!=='string'||!raw.trim()||raw.length>MAX_OUTPUT)throw Error('Respuesta vacía o demasiado extensa ('+model+').');
- return {raw,stats:{model:data.model||model,promptEvalCount:data.prompt_eval_count??null,evalCount:data.eval_count??null,totalDurationNs:data.total_duration??null}};
+async function reserveGeminiRequest(out,config){
+ const path=join(out,'gemini-usage.json');
+ const usage=await exists(path)?await readJson(path):{version:1,requestsReserved:0};
+ if(usage.version!==1||!Number.isSafeInteger(usage.requestsReserved)||usage.requestsReserved<0)
+  throw Error('Contador de solicitudes Gemini dañado. No se harán llamadas.');
+ if(usage.requestsReserved>=config.maxGeminiCalls)
+  throw Error('Límite de Gemini alcanzado ('+config.maxGeminiCalls+' solicitudes reservadas). El motor no avanzó.');
+ usage.requestsReserved++;
+ // Reserve BEFORE sending the request, so a crash cannot reset budget accounting.
+ await atomicJson(path,usage);
+ return usage.requestsReserved;
 }
 async function setupRun(options){
  const statePath=join(options.out,'state.json');
  const configPath=join(options.out,'run-config.json');
  if(options.resume){
   const config=await readJson(configPath),state=await readJson(statePath);
-  if(config.version!==1||config.provider!=='ollama-local')throw Error('Configuración de reanudación incompatible.');
-  if(!modelOkay(config.modelA)||!modelOkay(config.modelB))throw Error('El registro contiene nombres de modelos inválidos.');
+  const oldConfig=config.version===1&&config.provider==='ollama-local';
+  const mixedConfig=config.version===2&&config.provider==='multi-provider';
+  if(!oldConfig&&!mixedConfig)throw Error('Configuración de reanudación incompatible.');
+  if(!modelOkay(config.modelA)||!modelOkay(config.modelB))throw Error('Nombres de modelos inválidos.');
+  if(mixedConfig){
+   if(!isProvider(config.providerA)||!isProvider(config.providerB))throw Error('Proveedores guardados inválidos.');
+   if(!Number.isSafeInteger(config.maxGeminiCalls)||config.maxGeminiCalls<1||config.maxGeminiCalls>200)
+    throw Error('Presupuesto Gemini guardado inválido.');
+   if((config.providerA==='gemini'||config.providerB==='gemini')&&!options.allowGemini)
+    throw Error('Para reanudar solicitudes remotas volvé a usar --allow-gemini.');
+  }
   if(!isValidSaveState(state)||state.mode!=='manual')throw Error('state.json no es una partida manual válida.');
   if(state.civilizations[0].name!==config.modelA||state.civilizations[1].name!==config.modelB)
-   throw Error('Los modelos de la partida no coinciden con la configuración. No se puede reanudar de forma segura.');
+   throw Error('Los modelos de la partida no coinciden con la configuración. No se puede reanudar.');
   return {config,state};
  }
- if(await exists(statePath)||await exists(configPath))throw Error('La carpeta contiene una partida. Usá --resume o una carpeta --out diferente.');
+ const providerA=options.providerA||'ollama',providerB=options.providerB||'ollama';
+ if(!isProvider(providerA)||!isProvider(providerB))throw Error('Proveedor desconocido: solo ollama y gemini.');
+ if(!modelOkay(options.modelA)||!modelOkay(options.modelB))throw Error('Identificador de modelo inválido.');
+ const usesGemini=providerA==='gemini'||providerB==='gemini';
+ if(usesGemini&&!options.allowGemini)
+  throw Error('Gemini requiere consentimiento explícito (--allow-gemini) y verificación de cuota/facturación.');
+ if(usesGemini&&(!Number.isSafeInteger(options.maxGeminiCalls)||options.maxGeminiCalls<1||options.maxGeminiCalls>200))
+  throw Error('Configurá un límite entre 1 y 200 para --max-gemini-calls.');
+ if(providerA==='gemini'&&!options.modelA.startsWith('gemini-')||providerB==='gemini'&&!options.modelB.startsWith('gemini-'))
+  throw Error('El identificador Gemini debe empezar por gemini-.');
+ if(providerA===providerB&&options.modelA===options.modelB)throw Error('Elegí dos modelos distintos para una comparación.');
+ if(await exists(statePath)||await exists(configPath))
+  throw Error('La carpeta contiene una partida. Usá --resume o una carpeta --out diferente.');
  await mkdir(options.out,{recursive:true});
  const state=createWorld(options.seed);
  state.mode='manual';
  renameGovernors(state,{openai:options.modelA,gemini:options.modelB});
  if(!isValidSaveState(state))throw Error('La partida inicial no pasó validación.');
- const config={version:1,provider:'ollama-local',endpoint:OLLAMA_URL,seed:options.seed,
-  modelA:options.modelA,modelB:options.modelB,createdAt:stamp(),source:'Civitas Lab engine, manual rules, 6-hour turns'};
+ const common={seed:options.seed,modelA:options.modelA,modelB:options.modelB,
+  createdAt:stamp(),source:'Civitas Lab engine, manual rules, 6-hour turns'};
+ const config=usesGemini
+  ?{...common,version:2,provider:'multi-provider',providerA,providerB,
+    maxGeminiCalls:options.maxGeminiCalls,remoteApiRiskAcknowledged:true}
+  :{...common,version:1,provider:'ollama-local',endpoint:OLLAMA_URL};
  await atomicJson(configPath,config);
  await atomicJson(statePath,state);
  return {config,state};
 }
-export async function runLocalExperiment(options,{fetchImpl=fetch,onProgress=()=>{}}={}){
+export async function runLocalExperiment(options,{fetchImpl=fetch,onProgress=()=>{},geminiApiKey=process.env.GEMINI_API_KEY,geminiPause=ms=>pause(ms)}={}){
  if(!options||!options.out||!Number.isSafeInteger(options.turns)||options.turns<1||options.turns>100)
   throw Error('Configuración del experimento inválida.');
+ await mkdir(options.out,{recursive:true});
+ const lockPath=join(options.out,'.civitas-run.lock');
+ let lock;
+ try{lock=await open(lockPath,'wx');}
+ catch(error){
+  if(error.code==='EEXIST')throw Error('Otra ejecución tiene bloqueada esta carpeta. Si quedó de un fallo anterior, verificá que no exista un agente activo antes de borrar .civitas-run.lock.');
+  throw error;
+ }
+ try{
+ await lock.writeFile(JSON.stringify({pid:process.pid,startedAt:stamp()})+'\n');
  const {config,state:initialState}=await setupRun(options);
  let state=initialState;
- await checkInstalledModels(fetchImpl,[config.modelA,config.modelB]);
+ const providerById={openai:config.providerA||'ollama',gemini:config.providerB||'ollama'};
+ const localModels=GOVERNMENTS.filter(id=>providerById[id]==='ollama').map(id=>id==='openai'?config.modelA:config.modelB);
+ if(localModels.length){
+  const installed=await installedOllamaModels(fetchImpl);
+  for(const model of localModels)if(!installed.has(model))
+   throw Error('Modelo Ollama no instalado: '+model+'. Ejecutá: ollama pull '+model);
+ }
+ if(GOVERNMENTS.some(id=>providerById[id]==='gemini')&&(!geminiApiKey||!geminiApiKey.trim()))
+  throw Error('Falta GEMINI_API_KEY. La clave debe definirse únicamente en tu entorno local.');
+
  for(let n=0;n<options.turns;n++){
   const turn=progress(state)+1;
   const file=join(options.out,'turn-'+String(turn).padStart(5,'0')+'.json');
@@ -148,9 +178,10 @@ export async function runLocalExperiment(options,{fetchImpl=fetch,onProgress=()=
   for(const id of GOVERNMENTS){
    if(!needed.includes(id))continue;
    const model=id==='openai'?config.modelA:config.modelB;
+   const provider=providerById[id];
    const prompt=buildManualPrompt(snapshot,id);
-   const item=record.governments[id]||{model,prompt,attempts:[],status:'pending'};
-   if(item.model!==model||item.prompt!==prompt)throw Error('La partida no coincide con el prompt previo en '+file);
+   const item=record.governments[id]||{provider,model,prompt,attempts:[],status:'pending'};
+   if(item.model!==model||item.prompt!==prompt||(item.provider&&item.provider!==provider))throw Error('La partida no coincide con el prompt previo en '+file);
    record.governments[id]=item;
    if(pending.decisions[id]){
     item.status='accepted';item.decision=pending.decisions[id];
@@ -159,7 +190,16 @@ export async function runLocalExperiment(options,{fetchImpl=fetch,onProgress=()=
    let problem='',accepted=null;
    for(let attempt=0;attempt<3;attempt++){
     let result;
-    try{result=await queryOllama(fetchImpl,model,prompt,problem)}
+    try{
+     if(provider==='gemini'){
+      await reserveGeminiRequest(options.out,config);
+      // A pause helps avoid hitting the per-minute project quota. Tests inject a no-op pause.
+      await geminiPause(2500);
+      result=await requestGemini({fetchImpl,model,prompt,repair:problem,apiKey:geminiApiKey});
+     }else{
+      result=await requestOllama({fetchImpl,model,prompt,repair:problem});
+     }
+    }
     catch(error){
      item.attempts.push({at:stamp(),error:'transport: '+error.message});
      await atomicJson(file,record);
@@ -180,7 +220,7 @@ export async function runLocalExperiment(options,{fetchImpl=fetch,onProgress=()=
     await atomicJson(file,record);
     throw Error('El modelo '+model+' no entregó un JSON válido tras 3 intentos. El simulador NO avanzó.');
    }
-   item.status='accepted';item.decision=accepted;
+   item.provider=provider;item.status='accepted';item.decision=accepted;
    pending.decisions[id]=accepted;
    if(!isValidSaveState(state))throw Error('Estado intermedio incompatible; se detuvo el experimento.');
    await atomicJson(file,record);
@@ -200,8 +240,15 @@ export async function runLocalExperiment(options,{fetchImpl=fetch,onProgress=()=
   state=next;
   onProgress({turn,status:'completed',day:state.day,hour:state.hour});
  }
- await atomicJson(join(options.out,'summary.json'),{...config,completedShifts:progress(state),lastRunAt:stamp(),final:metrics(state)});
+ const usagePath=join(options.out,'gemini-usage.json');
+ const geminiUsage=await exists(usagePath)?await readJson(usagePath):{requestsReserved:0};
+ await atomicJson(join(options.out,'summary.json'),{...config,geminiRequestsReserved:geminiUsage.requestsReserved,
+  completedShifts:progress(state),lastRunAt:stamp(),final:metrics(state)});
  return {state,completed:options.turns,out:options.out,config};
+ }finally{
+  await lock.close();
+  await unlink(lockPath);
+ }
 }
 async function main(){
  const options=parseOptions(process.argv.slice(2));
