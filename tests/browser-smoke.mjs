@@ -90,6 +90,35 @@ try{
  if(imported&&!manualFlow&&(!info.labor?.includes('Producción')||!info.labor2?.includes('Experiencia ganada')))
   throw Error('Imported world did not render measured productivity: '+JSON.stringify(info));
 
+ if(!imported){
+  const scenario=String.raw`(async()=>{
+    const get=id=>document.getElementById(id);
+    if(!get('governor-dialog')?.open)throw Error('First visit did not offer governor setup');
+    if(get('card-openai').querySelector('h2').textContent!=='Civilización A')throw Error('Hardcoded model in default card');
+    get('governor-name-openai').value='Claude Sonnet';
+    get('governor-name-gemini').value='DeepSeek R1';
+    get('governor-save').click();
+    if(get('governor-dialog').open)throw Error('Setup did not close');
+    const state=JSON.parse(localStorage.getItem('civitas-save-v2'));
+    if(state.civilizations[0].id!=='openai'||state.civilizations[0].name!=='Claude Sonnet'||state.civilizations[1].name!=='DeepSeek R1')throw Error('Names not saved with stable IDs');
+    if(get('card-openai').querySelector('h2').textContent!=='Claude Sonnet'||get('card-gemini').querySelector('h2').textContent!=='DeepSeek R1')throw Error('Card names not updated');
+    if(get('camera-west').textContent!=='Claude Sonnet'||!get('contact-dialogue-title').textContent.includes('DeepSeek R1'))throw Error('Secondary UI did not update');
+    if(get('manual-link-openai').hidden||!get('manual-link-openai').href.startsWith('https://claude.ai/'))throw Error('Claude shortcut missing');
+    get('configure-governors').click();
+    get('governor-name-openai').value='Ollama local';
+    get('governor-save').click();
+    if(!get('manual-link-openai').hidden)throw Error('Unknown model must not get fabricated shortcut');
+    const saved=JSON.parse(localStorage.getItem('civitas-save-v2'));
+    if(saved.civilizations[0].name!=='Ollama local')throw Error('Renamed model not persisted');
+    get('manual-mode-btn').click();
+    if(!get('manual-card-openai').querySelector('strong[data-governor]').textContent.includes('Ollama local'))throw Error('Manual panel not updated');
+    return {ok:true,nameA:saved.civilizations[0].name,nameB:saved.civilizations[1].name,mode:saved.mode};
+  })()`;
+  const ui=await send('Runtime.evaluate',{expression:scenario,awaitPromise:true,returnByValue:true});
+  if(ui.result?.exceptionDetails||!ui.result?.result?.value?.ok)throw Error('Browser governor setup failed: '+JSON.stringify(ui.result));
+  console.log('BROWSER_GOVERNOR_SETUP:',JSON.stringify(ui.result.result.value));
+ }
+
  if(manualFlow){
   const scenario=String.raw`(async()=>{
     const get=id=>document.getElementById(id);
