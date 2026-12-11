@@ -7,7 +7,7 @@ import {constructionSite,settlementCapacity} from './settlement.js';
 import {validateDeveloperNote,ensureMailbox,submitDeveloperNote,developerReceipts,NOTE_TYPES,NOTE_LIMITS} from './developer-mailbox.js';
 import {ensureBridge,hasContact,bridgeSummary,advanceBridge,recordMessages,dialogueSummary,MESSAGE_LIMIT} from './contact.js';
 import {validateLaborPlan,validateRestPlan,assignWorkforce,roleEfficiency,roleSkillMultiplier,roleFatigueMultiplier,updateFatigue,trainWorkers,recordLaborShift,laborSummary,LABOR_ROLES} from './labor.js';
-export const FACTIONS = [{id:'openai',name:'ChatGPT',color:'#3dd6b5'},{id:'gemini',name:'Gemini',color:'#a49bff'}];
+export const FACTIONS = [{id:'openai',name:'Civilización A',color:'#3dd6b5'},{id:'gemini',name:'Civilización B',color:'#a49bff'}];
 export const ROLES = ['farmer','water','wood','stone','builder','explorer'];
 export const BUILDINGS = {
   farm:{label:'Granja',cost:{wood:12,stone:3},housing:0},
@@ -175,7 +175,7 @@ function interact(s){
  if(['trade','cooperate'].includes(da.stance)&&['trade','cooperate'].includes(db.stance)){
   // Exchanges happen only when two governments consent and have actual goods.
   const ab=Math.min(a.resources.food,da.offerFood),ba=Math.min(b.resources.wood,db.offerWood);
-  if(ab>0&&ba>0){a.resources.food=round(a.resources.food-ab);b.resources.food=round(b.resources.food+ab);b.resources.wood=round(b.resources.wood-ba);a.resources.wood=round(a.resources.wood+ba);record(s,'world',`Intercambio: ChatGPT entregó ${ab} alimentos y Gemini entregó ${ba} de madera.`,'good');a.relationship+=5;b.relationship+=5;}
+  if(ab>0&&ba>0){a.resources.food=round(a.resources.food-ab);b.resources.food=round(b.resources.food+ab);b.resources.wood=round(b.resources.wood-ba);a.resources.wood=round(a.resources.wood+ba);record(s,'world',`Intercambio: ${a.name} entregó ${ab} alimentos y ${b.name} entregó ${ba} de madera.`,'good');a.relationship+=5;b.relationship+=5;}
   else if(seedRand(s)<.12){record(s,'world','Ambas comunidades mantienen contacto pacífico a través del puente.','good');a.relationship+=1;b.relationship+=1;}
  }
 
