@@ -51,13 +51,13 @@ Abrí http://localhost:8000, elegí **Modo por turnos** y generá la situación 
 1. Importar `ChapaxxD/civilizaciones-ia` como proyecto Netlify desde GitHub.
 2. Configuración del sitio: `netlify.toml` ejecuta `npm test` como comando de build y publica la carpeta `public`.
 3. La vista 3D funciona sin claves API, pero requiere Internet para cargar Three.js desde jsDelivr.
-4. Para activar los modelos en Netlify, configurar estas variables de entorno **en el panel de Netlify** con alcance Functions:
+4. El modo API está **deshabilitado por defecto en el servidor**. Solo si un administrador decide activarlo, debe configurar `SIM_ENABLE_API=true` y estas variables de entorno **en el panel de Netlify** con alcance Functions:
    - `OPENAI_API_KEY` (secreto)
    - `GEMINI_API_KEY` (secreto)
    - `SIM_ACCESS_PIN` (PIN privado, largo y no reutilizado)
    - `OPENAI_MODEL` (opcional; predeterminado `gpt-6-luna`)
    - `GEMINI_MODEL` (opcional; predeterminado `gemini-2.5-flash`)
-5. Redeploy tras configurar las variables. En la web pulsar **Conectar IA** y escribir el PIN, nunca las API keys.
+5. Redeploy tras configurar las variables y la activación explícita. En la web pulsar **Conectar IA** y escribir el PIN, nunca las API keys. Sin `SIM_ENABLE_API=true`, el servidor rechaza todas las solicitudes POST con 503 y no llama a los proveedores. No habilitarlo en un sitio público sin autenticación individual y límites globales de gasto.
 
 ⚠️ Las API pueden generar costos. El PIN ofrece una barrera básica, no autenticación de alto nivel; usá un PIN largo y límites de consumo en los proveedores. El sitio guarda partidas en **localStorage de cada navegador**, no en una base central ni continúa simulando cuando está cerrado. El modo IA no sustituye el control de costos ni la autenticación robusta para usuarios públicos.
 
