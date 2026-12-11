@@ -10,6 +10,7 @@ export function governorName(state,id){
 
 export function normalizeGovernorName(raw){
  if(typeof raw!=='string')throw Error('Escribí un nombre para cada civilización.');
+ if(/[\u0000-\u001f\u007f<>]/.test(raw))throw Error('El nombre contiene caracteres no permitidos.');
  const name=raw.trim().replace(/\s+/g,' ');
  if(!name||name.length>MAX_GOVERNOR_NAME_LENGTH||/[\u0000-\u001f\u007f<>]/.test(name))
   throw Error('Cada nombre debe tener entre 1 y 40 caracteres, sin símbolos de control.');
