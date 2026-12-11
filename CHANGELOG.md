@@ -6,7 +6,11 @@ El formato sigue, de forma aproximada, [Keep a Changelog](https://keepachangelog
 
 ## [Unreleased]
 
-### Preparado para v0.1.0 en la rama de pruebas
+Sin cambios anunciados después de v0.1.0.
+
+## [0.1.0] - 2026-12-11
+
+### Primera release
 
 - Simulación 3D de dos civilizaciones, con recursos, ecología, fauna, construcción y evolución social.
 - Nombres de gobierno configurables: selección de cualquier IA externa en el primer acceso, edición durante la partida y persistencia de nombres en JSON sin cambiar identificadores internos (PR #19).
@@ -16,7 +20,8 @@ El formato sigue, de forma aproximada, [Keep a Changelog](https://keepachangelog
 - Informes de seguimiento, estados guardados validados y pruebas automatizadas de reproducibilidad.
 - Mejoras de seguridad: el proxy opcional de IA requiere `SIM_ENABLE_API=true` para permitir solicitudes facturables; por defecto queda deshabilitado.
 - Documentación MIT, contribuciones, arquitectura, protocolo experimental, revisión de seguridad, dependencias y preparación de publicación.
+- Demostración reproducible del primer turno de seis horas, con archivos JSON verificables y plantilla de registro de ensayos externos.
 
-**Estado de estas entradas:** contenido integrado en `preview/flujo-pruebas`, **todavía no aprobado para `main` o release**.
+**Referencia:** estos cambios forman el alcance de la primera versión pública v0.1.0.
 
-Véase [borrador de notas v0.1.0](docs/RELEASE_NOTES_v0.1.0.md) para alcance, limitaciones y evidencia de pruebas. La versión etiquetada deberá reflejar exactamente el commit que se publique.
+Véanse las [notas de v0.1.0](docs/RELEASE_NOTES_v0.1.0.md) y el [experimento reproducible](examples/reproducible-first-shift/README.md).
