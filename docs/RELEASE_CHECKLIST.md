@@ -1,50 +1,45 @@
-# Civitas Lab — criterios de primera release (candidato v0.1.0)
+# Civitas Lab — checklist para primera release v0.1.0
 
-> Estado: **preparación, no lanzamiento aprobado**. Este documento no confirma que los requisitos estén completos ni que el programa de Anthropic acepte la candidatura. `package.json` declara `0.1.0`, pero eso **no prueba** que exista una release pública aprobada o etiquetada.
+> **Candidato en preparación: NO publicar todavía.** Fuente detallada y evidencias: [revisión de preparación](RELEASE_READINESS_REPORT.md), corte del 11 de diciembre de 2026. El valor `0.1.0` de `package.json` no constituye un tag ni un anuncio oficial.
 
-## Alcance propuesto
+## Alcance acordado
 
-La primera entrega pública se centra en el **modo por turnos/manual**, que no necesita llamadas a proveedores ni API keys del mantenedor. El modo demostración permite explorar las reglas; la integración opcional por API **no se promocionará como servicio público abierto** hasta completar su seguridad operativa y controles de gastos.
+Se propone lanzar primero el **modo demostración y el modo manual por turnos**, sin API comercial. El servidor requiere `SIM_ENABLE_API=true` para habilitar la modalidad API; **no habilitarla para visitantes** mientras no existan autenticación individual, cuotas globales, corte de gasto y revisión independiente de la seguridad.
 
-## Dependencias y revisión de PR
+## Verificaciones técnicas completadas sobre preview
 
-- [ ] Revisar **PR #1** (`preview/flujo-pruebas` → `main`) y su amplio alcance antes de autorizar cualquier integración a producción.
-- [ ] Revisar **PR #10**: documentación consolidada, MIT, contribuciones, seguridad y arquitectura.
-- [ ] Revisar **PR #11**: protocolo experimental, auditoría preliminar y pruebas de exportación/importación; comprobar el CI del commit final.
-- [ ] Revisar el PR de esta auditoría, basada en #11, para corregir afirmaciones del README y añadir este checklist.
-- [ ] Revisar diferencias con **PR #2, #3, #4 y #8**, evitando fusiones duplicadas o destructivas. La validación manual ya forma parte de la rama preview; el PR #3 debe evaluarse por separado.
-- [ ] Definir una estrategia de integración mínima, con autorización expresa antes de fusionar o cerrar PR. No cambiar `main` durante la preparación.
+- [x] Consolidar documentación y pruebas en la rama `preview/flujo-pruebas` (PR #16).
+- [x] Incorporar y probar la protección de API deshabilitada por defecto (PR #17).
+- [x] Integrar nombres configurables de los modelos externos sin modificar identificadores internos (PR #19); verificar persistencia, interfaz y prompts en Chrome.
+- [x] Ejecutar las pruebas del commit `a84e0c790de6fd1de1745e0900aee7ceb1c59fdd`: **192/192**, [Actions #48781735797](https://github.com/ChapaxxD/civilizaciones-ia/actions/runs/48781735797).
+- [x] Ejecutar smoke test 3D, partida importada y recuperación/ejecución manual en Chrome mediante CI.
+- [x] Verificar que Netlify construyó el Deploy Preview correspondiente al mismo commit (`ready`).
+- [x] Verificar escaneo del *artefacto de deploy anterior*: 57 archivos sin coincidencias de secretos, en el candidato anterior a PR #19. **No** incluye historial completo de Git ni certifica un nuevo deploy.
+- [x] Preparar `LICENSE` MIT, `SECURITY.md`, `CONTRIBUTING.md`, arquitectura y protocolo experimental en la rama candidata.
+- [x] Preparar borrador de notas de release y changelog sin afirmar que `v0.1.0` ya está publicada.
 
-## Barreras técnicas de publicación
+## Bloqueos de lanzamiento aún abiertos
 
-- [ ] Ejecutar `npm test` y registrar el commit exacto; no basta con el resultado de una rama anterior.
-- [ ] Verificar smoke tests 3D y de importación en navegador, además de comprobar la sintaxis de módulos.
-- [ ] Confirmar en interfaz el ciclo: copiar prompt, importar respuesta, guardar una decisión, exportar partida pendiente, reimportar, guardar la segunda, ejecutar turno.
-- [ ] Verificar que un archivo corrupto o incompatible no reemplace la partida válida y que las opciones de recuperación se comporten como indica la interfaz.
-- [ ] Reproducir desde un estado inicial exportado al menos un caso documentado; conservar prompts, JSON aceptados, decisiones y estado final.
-- [ ] Revisar que el README no prometa funcionalidades no implementadas, como contacto automático por fecha fija, atribución verificable del proveedor en modo manual o habitantes controlados por LLM individuales.
-- [ ] Verificar licencia de código, medios 3D, ilustraciones, fonts, librerías y otros recursos que se vayan a publicar; respetar atribuciones.
-- [ ] Revisar el historial y el árbol completo para descartar API keys, PIN, tokens, archivos de configuración sensibles y datos personales.
-- [ ] Comprobar configuración de GitHub (visibilidad, permisos, protección de rama y reporte privado de vulnerabilidades) y Netlify (variables, accesos, previews y despliegue).
+- [ ] Revisar finalmente el amplio [PR #1](https://github.com/ChapaxxD/civilizaciones-ia/pull/1) para `main`; mantenerlo sin fusionar hasta aprobación expresa.
+- [ ] Verificar que una persona sin acceso al equipo puede abrir la demo: Netlify informa SSO solamente para `non_production`, no para producción. Falta verificar la URL definitiva desde una sesión anónima y completar el flujo manual de extremo a extremo.
+- [ ] Confirmar autoría y permisos de redistribución de **todos** los recursos, imágenes, código y materiales externos, no solo Three.js.
+- [ ] Examinar historial completo Git y configuración real de secretos/variables (sin copiar valores confidenciales al PR).
+- [ ] Completar una prueba manual externa en navegador limpio del flujo de gobierno, exportación, importación y recuperación, sin claves API.
+- [ ] Revisar compatibilidad con partidas antiguas y cómo volver atrás ante un problema de despliegue.
+- [ ] Verificar ajustes de seguridad del repositorio (protección de `main` y reporte privado de vulnerabilidades).
+- [ ] Verificar que el modo API permanece **deshabilitado en el entorno que se haga público**; la prueba de código no demuestra el valor real de las variables de Netlify.
+- [ ] Aprobar el commit final, fusionar a `main`, validar su CI/despliegue y solo entonces crear el tag/release `v0.1.0` y anunciarlo.
 
-## Riesgos del modo API (bloqueantes para acceso abierto)
+## Fuera de alcance de la release manual
 
-- [ ] Autenticación individual y revocación, sin depender únicamente de PIN compartido.
-- [ ] Límites globales y por usuario, alertas y corte efectivo de gasto.
-- [ ] Validación y límite de tamaño real del cuerpo HTTP antes de aceptar cargas voluminosas.
-- [ ] Pruebas de seguridad y revisión de registros, gestión de secretos y dependencias.
-- [ ] Plan para incidentes, recuperación y rotación de credenciales.
+- Autenticación por usuario y revocación para API.
+- Cuotas globales, alertas y presupuestos con corte automático.
+- Validación previa del tamaño real de solicitud en runtime y revisión de datos enviados a proveedores.
+- Auditoría integral, pentest y monitoreo operacional de servicio público de IA.
+- Clasificación científica de modelos y atribución verificable del proveedor de cada JSON manual.
 
-**El modo manual no depende de que estos puntos del modo API estén terminados**. La evaluación debe decidir explícitamente si se inhabilita o restringe el endpoint API en un despliegue público.
+Los puntos anteriores bloquean **habilitar un servicio API público**; no bloquean por sí mismos el modo manual si `SIM_ENABLE_API` permanece desactivado y las demás comprobaciones se cierran.
 
-## Entregables externos
+## Decisión
 
-- [ ] README breve y coherente, guía de instalación, CONTRIBUCIÓN, LICENSE MIT, SECURITY y arquitectura.
-- [ ] Protocolo reproducible que indique semilla/estado, versión, modelos externos declarados y límites metodológicos.
-- [ ] Demostración accesible, capturas con derechos verificados y un experimento de referencia reproducible.
-- [ ] Changelog y notas de release con cambios reales, limitaciones y ejemplos de resultados.
-- [ ] Revisar los criterios vigentes de **Claude for Open Source** y registrar evidencias de elegibilidad; no afirmar que una primera publicación cumple por sí sola los umbrales.
-
-## Condición para etiquetar o publicar
-
-Requerimos revisión final del commit candidato, checks exitosos y autorización expresa del mantenedor para fusionar, publicar y crear el tag de release. **No se creó ninguna release ni se aprobó la exposición del modo API**.
+**NO-GO** por ahora. El modo manual está técnicamente probado en la rama candidata, pero aún faltan la comprobación humana de acceso anónimo, revisión de derechos/secretos y autorización de publicación. El detalle de cada evidencia y bloqueo está en [RELEASE_READINESS_REPORT.md](RELEASE_READINESS_REPORT.md).

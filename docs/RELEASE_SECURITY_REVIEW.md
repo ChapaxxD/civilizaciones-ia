@@ -2,6 +2,16 @@
 
 **Alcance:** lectura del código de `preview/flujo-pruebas` el 10 de diciembre de 2026. No es una auditoría integral, no incluye un pentest y **no acredita la seguridad de producción**. Los puntos siguientes son controles observados y tareas de verificación, no vulnerabilidades explotadas.
 
+## Actualización: 11 de diciembre de 2026
+
+El [PR #17](https://github.com/ChapaxxD/civilizaciones-ia/pull/17) se fusionó en `preview/flujo-pruebas`. `netlify/functions/decide.mjs` ahora devuelve 503 ante solicitudes POST salvo que el administrador establezca explícitamente `SIM_ENABLE_API=true`. Tres pruebas de regresión adicionales ejercitan la denegación por defecto, la comparación estricta del flag y el rechazo de métodos no admitidos. El commit `a84e0c790de6fd1de1745e0900aee7ceb1c59fdd` completó [192 pruebas y smoke tests](https://github.com/ChapaxxD/civilizaciones-ia/actions/runs/48781735797).
+
+**Alcance de la mejora:** el valor predeterminado del código reduce el riesgo de llamadas facturables accidentales. Sigue pendiente comprobar la configuración efectiva de variables en Netlify antes de exponer públicamente el sitio, y el modo API activo aún requeriría autenticación y límites de gasto suficientes. Netlify informa ahora SSO del equipo para entornos no productivos, no para producción. Todavía falta probar con un navegador anónimo la URL definitiva y el flujo completo de la demo. Ver [informe de preparación](RELEASE_READINESS_REPORT.md).
+
+## Modelos personalizados
+
+El [PR #19](https://github.com/ChapaxxD/civilizaciones-ia/pull/19) permite nombrar libremente a los dos gobiernos en modo manual. Esos textos son etiquetas de presentación, no acreditan el proveedor, ni alteran IDs internos o el backend de API. El enrutamiento opcional por API sigue siendo OpenAI/Gemini y requiere habilitación explícita. Los nombres son validados y se muestran como texto en la interfaz.
+
 ## Superficie de uso
 
 | Ruta | Funcionamiento observado | Riesgo o requisito pendiente |
