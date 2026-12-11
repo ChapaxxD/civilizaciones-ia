@@ -2,7 +2,7 @@
 
 **Fecha de corte:** 11 de diciembre de 2026  
 **Estado:** **NO-GO para anunciar release pública en este momento**. Lista de verificación parcial, no una auditoría externa.  
-**Código revisado:** `preview/flujo-pruebas`, commit `a84e0c790de6fd1de1745e0900aee7ceb1c59fdd`.  
+**Código candidato de referencia:** `preview/flujo-pruebas`, commit `04d2af21b453787482bab025e68b7ead162d0622`; el commit final deberá volver a superar los controles.  
 **Ruta propuesta de integración:** PR [#1](https://github.com/ChapaxxD/civilizaciones-ia/pull/1) hacia `main`; sigue abierto y en borrador.
 
 ## Verificaciones cerradas con evidencia
@@ -18,13 +18,15 @@
 | Integración de documentación y pruebas | **Realizada en preview** | [PR #16](https://github.com/ChapaxxD/civilizaciones-ia/pull/16) |
 | Deploy Preview del candidato | **Ready** | [Deploy Preview integrado](https://6b1beb01cb8ee72cc2a2fd85--civilizaciones-ia.netlify.app/); deploy `6b1beb01cb8ee72cc2a2fd85`; coincide con SHA del candidato |
 | Escaneo de secretos del despliegue | **Sin coincidencias en 57 archivos analizados** | Reporte del deploy de Netlify; **no** acredita el historial completo de Git |
+| Escaneo de historial Gitleaks | **218 commits analizados sin hallazgos** | [Actions #48788985504](https://github.com/ChapaxxD/civilizaciones-ia/actions/runs/48788985504) y [PR #21](https://github.com/ChapaxxD/civilizaciones-ia/pull/21); no prueba ausencia absoluta de secretos |
+| Comprobación HTTP anónima de producción | **Aprobada** | [Actions #48789227589](https://github.com/ChapaxxD/civilizaciones-ia/actions/runs/48789227589) y [PR #22](https://github.com/ChapaxxD/civilizaciones-ia/pull/22): HTML y JS públicos sin login; no prueba interacción completa |
 | Licencia del proyecto e inventario preliminar | **Documentados en preview** | `LICENSE` MIT y `docs/THIRD_PARTY_NOTICES.md`, referencia a Three.js 0.170.0 |
 
 ## Bloqueos antes de anunciar un enlace público o etiquetar
 
-1. **Acceso real de la demo:** el usuario configuró el sitio como público. Netlify informa ahora SSO de equipo solo para `non_production`, no para producción. Sigue pendiente confirmar mediante navegador anónimo que la URL definitiva es accesible y permite usar la simulación. No cambiar controles de acceso sin autorización.
-2. **Inspección de titularidad y terceros:** el inventario de Three.js es preliminar; falta confirmar derechos de todos los archivos, medios y eventuales recursos externos, así como los avisos de redistribución.
-3. **Secretos e historial completo:** Netlify no encontró coincidencias en el artefacto publicado, pero aún falta revisar commits anteriores y configuración de credenciales/variables sin exponer sus valores en registros o PRs.
+1. **Acceso y recorrido completo:** el usuario hizo público el sitio; Netlify limita SSO a `non_production` y CI confirmó HTTP 200 para HTML y JS sin credenciales en la producción actual. **Sigue pendiente** validar la experiencia final de v0.1 con un navegador limpio tras el despliegue.
+2. **Titularidad y terceros:** el mantenedor ya declaró ser titular del código y contar con derechos sobre los recursos. Existe inventario preliminar de Three.js MIT; falta revisión final de todos los archivos y avisos incorporados a la versión que se etiquetará.
+3. **Secretos y configuración real:** Gitleaks examinó 218 commits del historial con cero hallazgos y Netlify no detectó secretos en los 57 archivos del despliegue anterior. Falta confirmar que la configuración efectiva del entorno de producción **no** tenga `SIM_ENABLE_API=true`; no publicar los valores de variables ni asumir que el escaneo es una garantía absoluta.
 4. **Prueba humana externa final:** confirmar con navegador limpio el flujo de descarga/importación, los textos, la accesibilidad de los controles y que el modo manual funciona sin PIN ni consumo de API. Los smoke tests automáticos no sustituyen esta revisión.
 5. **Aprobación explícita de release:** confirmar el commit final de `main`, controles de acceso, notas definitivas, tag `v0.1.0` y estrategia de reversión antes de publicar. No hacer cambios a `main` ni crear tags antes de ello.
 6. **Modalidad API pública:** **fuera del alcance inicial**. No activar `SIM_ENABLE_API=true` para el público sin autenticación individual, cuotas globales, alertas, presupuesto/corte y pruebas del límite de cuerpo y esquema.

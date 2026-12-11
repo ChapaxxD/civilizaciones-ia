@@ -1,6 +1,6 @@
 # Civitas Lab v0.1.0 — notas de publicación (borrador)
 
-> **Release candidata, todavía no publicada.** Estas notas describen el contenido de `preview/flujo-pruebas` en el commit `a84e0c790de6fd1de1745e0900aee7ceb1c59fdd`. No existe aprobación de integrar a `main`, crear el tag `v0.1.0` o anunciar disponibilidad pública. Actualizar el commit y los resultados de pruebas si cambia el candidato.
+> **Release candidata, todavía no publicada.** Estas notas describen el contenido de `preview/flujo-pruebas` en el commit candidato de referencia `04d2af21b453787482bab025e68b7ead162d0622`. No existe aprobación de integrar a `main`, crear el tag `v0.1.0` o anunciar disponibilidad pública. Actualizar el commit y los resultados de pruebas si cambia el candidato.
 
 ## Qué es Civitas Lab
 
@@ -50,8 +50,10 @@ Evidencia del commit de referencia:
 
 - **192/192 pruebas Node aprobadas**.
 - Smoke tests en Chrome: inicialización del mundo 3D, elección de nombres al primer acceso, actualización de etiquetas, carga de partida guardada y flujo de recuperación de una decisión manual/importación/ejecución de turno.
-- GitHub Actions: [run #48781735797](https://github.com/ChapaxxD/civilizaciones-ia/actions/runs/48781735797) — **success**.
-- Netlify Deploy Preview: [preview integrado](https://6b1beb01cb8ee72cc2a2fd85--civilizaciones-ia.netlify.app/) del commit indicado — estado **ready**. La configuración de Netlify ya no exige SSO de equipo en producción, aunque puede restringir vistas no productivas; la verificación anónima de la experiencia final sigue pendiente.
+- GitHub Actions de integración: [run #48789314715](https://github.com/ChapaxxD/civilizaciones-ia/actions/runs/48789314715) — **success**.
+- El sitio de producción actual devuelve HTML y JavaScript sin autenticación: [Actions #48789227589](https://github.com/ChapaxxD/civilizaciones-ia/actions/runs/48789227589); el despliegue de la candidata v0.1 todavía requiere prueba humana posterior.
+- El análisis del historial mediante Gitleaks examinó 218 commits sin detectar secretos potenciales: [Actions #48788985504](https://github.com/ChapaxxD/civilizaciones-ia/actions/runs/48788985504); no reemplaza una auditoría integral ni confirma la configuración efectiva del servidor.
+- Netlify Deploy Preview del candidato: [rama de pruebas](https://preview-flujo-pruebas--civilizaciones-ia.netlify.app/). Puede exigir SSO de equipo, porque Netlify lo conserva para entornos no productivos.
 
 Las pruebas comprueban los escenarios definidos; no constituyen una auditoría integral, una garantía de compatibilidad universal ni una validación científica del comportamiento de modelos.
 
@@ -66,7 +68,7 @@ Las pruebas comprueban los escenarios definidos; no constituyen una auditoría i
 
 ## Publicación pendiente
 
-Antes de anunciar `v0.1.0` faltan, como mínimo: aprobación de integración a `main`, revisión humana de licencias/historial y secretos, prueba de acceso público anónimo y del flujo completo (Netlify mantiene SSO de equipo para despliegues no productivos), prueba manual final desde un navegador externo y autorización explícita de publicación.
+Antes de anunciar `v0.1.0` faltan, como mínimo: aprobación de integración a `main`, revisión humana de licencias/historial y secretos, prueba manual final del flujo completo en navegador externo después del despliegue (Netlify conserva SSO en entornos no productivos), confirmación de variables de producción y autorización explícita de publicación.
 
 Ver [informe de preparación](RELEASE_READINESS_REPORT.md), [criterios de release](RELEASE_CHECKLIST.md), [protocolo experimental](EXPERIMENT_PROTOCOL.md) y [avisos de terceros](THIRD_PARTY_NOTICES.md).
 
