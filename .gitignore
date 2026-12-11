@@ -2,3 +2,6 @@
 examples/reproducible-first-shift/generated/
 node_modules/
 .DS_Store
+
+# Local AI experiment outputs can contain prompts and model responses.
+experiments/
