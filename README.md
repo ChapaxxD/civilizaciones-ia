@@ -59,6 +59,18 @@ npm run experiment:local -- --model-a qwen3:4b --model-b gemma3:4b --turns 4 --o
 
 Consultá la [guía del agente local para Windows](docs/LOCAL_AI_AGENT.md) para instalación, reanudación, limitaciones y cómo ver la partida resultante. Requiere descargar los modelos y usar recursos de la PC, pero no incurre en consumo de APIs comerciales.
 
+## Coordinador de modelos · Ollama + Gemini (experimental)
+
+El agente puede asignar **un proveedor distinto a cada civilización**, por ejemplo un modelo local de Ollama frente a la **API oficial de Gemini**. El sistema guarda decisiones, prompts, métricas y el archivo `state.json` que se puede importar en el sitio público. No navega automáticamente las cuentas personales de ChatGPT/Gemini.
+
+```powershell
+npm run experiment:coordinate -- --provider-a ollama --model-a qwen3:4b --provider-b gemini --model-b gemini-3.5-flash-lite --turns 2 --max-gemini-calls 4 --allow-gemini --out experiments/qwen-gemini-001
+```
+
+Gemini requiere `GEMINI_API_KEY` local y confirmación previa del **Free Tier y su facturación en Google AI Studio**. Limitar las llamadas evita exceso de solicitudes, pero **no garantiza ausencia de cargos** en proyectos de pago. También pueden utilizarse dos modelos locales sin clave.
+
+Ver [guía del coordinador multilateral](docs/EXPERIMENT_COORDINATOR.md) y [agente exclusivamente local](docs/LOCAL_AI_AGENT.md).
+
 ## Documentación para desarrolladores
 
 - [Arquitectura y límites de la simulación](docs/ARCHITECTURE.md)
