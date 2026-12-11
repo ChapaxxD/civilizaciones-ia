@@ -4,7 +4,7 @@
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
   <meta name="theme-color" content="#09131b"/>
-  <title>CIVITAS · ChatGPT vs Gemini</title>
+  <title>Civitas Lab · Simulación de civilizaciones</title>
   <link rel="stylesheet" href="./style.css"/>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
@@ -16,7 +16,7 @@
  <div id="preview-alert" class="preview-alert" hidden>🧪 VISTA PREVIA · Cambios en prueba, sin modificar la versión de producción</div>
  <main>
   <section class="heading"><div><div class="eyebrow">SIMULACIÓN ABIERTA <span class="slash">/</span> EXPERIMENTO 001</div><h1>Dos mundos. <em>Un futuro impredecible.</em></h1><p>Dos comunidades humanas comienzan aisladas. Sus recursos, necesidades y decisiones determinan su historia.</p></div><div class="world-clock"><span>TIEMPO SIMULADO</span><strong>DÍA <span id="day-number">0</span> <span class="world-hour" id="day-hour"></span></strong><small id="bridge-counter">El contacto dependerá de una obra real</small></div></section>
-  <section class="toolbar"><div class="controls"><button class="primary" id="play-btn" aria-label="Iniciar simulación">▶ <span>Iniciar</span></button><button id="step-btn">+1 día</button><label class="speedlabel" for="speed">RITMO</label><select id="speed"><option value="1800">Lento</option><option value="900" selected>Normal</option><option value="350">Rápido</option></select><button class="iconbtn" id="reset-btn" title="Reiniciar">↻</button></div><div class="controls right"><button id="manual-mode-btn" class="manual-toggle">⌨ Modo por turnos</button><button id="mode-btn">◈ Conectar IA</button><button id="export-btn">↓ Exportar</button><button id="recovery-btn" hidden>↓ Respaldo anterior</button><label class="importlabel">↑ Importar<input type="file" id="import-input" accept="application/json" hidden/></label></div></section>
+  <section class="toolbar"><div class="controls"><button class="primary" id="play-btn" aria-label="Iniciar simulación">▶ <span>Iniciar</span></button><button id="step-btn">+1 día</button><label class="speedlabel" for="speed">RITMO</label><select id="speed"><option value="1800">Lento</option><option value="900" selected>Normal</option><option value="350">Rápido</option></select><button class="iconbtn" id="reset-btn" title="Reiniciar">↻</button></div><div class="controls right"><button type="button" id="configure-governors" title="Elegir o cambiar modelos de IA">⚙ Elegir IAs</button><button id="manual-mode-btn" class="manual-toggle">⌨ Modo por turnos</button><button id="mode-btn">◈ Conectar IA</button><button id="export-btn">↓ Exportar</button><button id="recovery-btn" hidden>↓ Respaldo anterior</button><label class="importlabel">↑ Importar<input type="file" id="import-input" accept="application/json" hidden/></label></div></section>
   <section id="manual-panel" class="manual-panel" hidden aria-label="Gobierno por consulta manual">
    <div class="manual-head">
     <div><div class="eyebrow">MODO SIN API · CONSULTAS POR CHAT</div><h2>Consejo de gobernantes</h2><p>Cuatro turnos de 6 horas por día. Consultá a las IA en conversaciones separadas, cambiá la estrategia o mantené el plan anterior. La comida, el agua y las construcciones avanzan proporcionalmente al tiempo.</p></div>
@@ -24,9 +24,9 @@
    </div>
    <div class="manual-grid">
     <article class="manual-civ" id="manual-card-openai">
-     <div class="manual-civ-head"><span class="manual-dot openai"></span><strong>ChatGPT · Civilización A</strong><span class="manual-state" id="manual-status-openai">Pendiente</span></div>
-     <p class="manual-help">Copiá solamente los datos de esta civilización. Abrí un chat de ChatGPT y solicitá su decisión.</p>
-     <div class="manual-actions"><button type="button" id="manual-copy-openai">📋 Copiar situación</button><a target="_blank" rel="noopener noreferrer" href="https://chatgpt.com/">Abrir ChatGPT ↗</a></div>
+     <div class="manual-civ-head"><span class="manual-dot openai"></span><strong data-governor="openai" data-suffix=" · Civilización A">Civilización A</strong><span class="manual-state" id="manual-status-openai">Pendiente</span></div>
+     <p class="manual-help">Copiá solamente los datos de esta civilización. Consultá al modelo que elegiste en un chat externo.</p>
+     <div class="manual-actions"><button type="button" id="manual-copy-openai">📋 Copiar situación</button><a id="manual-link-openai" target="_blank" rel="noopener noreferrer" hidden></a></div>
      <label for="manual-raw-openai">Respuesta de la IA (JSON opcional)</label><textarea id="manual-raw-openai" rows="3" placeholder='Pegá aquí el JSON recibido, o elegí las opciones de abajo.'></textarea>
      <button type="button" id="manual-import-openai" class="manual-parse">Interpretar respuesta JSON</button>
      <div class="manual-actions-builder">
@@ -56,7 +56,7 @@
        <p class="manual-help">Adultos que descansan seis horas. Vacío: conservar criterio; 0: ninguno; null: descanso automático.</p>
        <input id="manual-rest-openai" type="text" inputmode="numeric" placeholder="2 o null" />
      </div>
-     <label for="manual-reason-openai">Motivo de la decisión</label><textarea id="manual-reason-openai" rows="2" maxlength="230" placeholder="Escribí aquí lo que decidió ChatGPT"></textarea>
+     <label for="manual-reason-openai">Motivo de la decisión</label><textarea id="manual-reason-openai" rows="2" maxlength="230" placeholder="Escribí aquí el motivo de la decisión"></textarea>
      <label for="manual-objective-openai">Objetivo estratégico libre (no ejecuta acciones desconocidas)</label><textarea id="manual-objective-openai" maxlength="480" rows="2" placeholder="Ej.: establecer una red de transporte; queda registrado como plan, no se construye automáticamente."></textarea><label for="manual-message-openai">Mensaje público para el otro pueblo (opcional · máximo 1.200 caracteres)</label><textarea id="manual-message-openai" rows="4" maxlength="1200" aria-describedby="manual-message-help-openai manual-message-count-openai" placeholder="Disponible al terminar el puente"></textarea><div class="message-length"><span id="manual-message-help-openai">Se enviará el texto completo, sin recortes, después del contacto.</span><output id="manual-message-count-openai" for="manual-message-openai">0 / 1200</output></div>
      
      <details class="manual-developer-note" id="manual-dev-details-openai">
@@ -75,12 +75,12 @@
        <label for="manual-dev-proposal-openai">Qué sugerís mejorar (máximo 650)</label>
        <textarea id="manual-dev-proposal-openai" rows="2" maxlength="650" placeholder="Solución posible o alternativa"></textarea>
      </details>
-     <div class="manual-actions"><button type="button" id="manual-save-openai" class="manual-save">Guardar decisión de ChatGPT</button><button type="button" id="manual-continue-openai">↺ Mantener estrategia anterior</button><button type="button" id="manual-clear-openai">Cambiar</button></div>
+     <div class="manual-actions"><button type="button" id="manual-save-openai" class="manual-save" data-governor="openai" data-prefix="Guardar decisión de ">Guardar decisión de Civilización A</button><button type="button" id="manual-continue-openai">↺ Mantener estrategia anterior</button><button type="button" id="manual-clear-openai">Cambiar</button></div>
     </article>
     <article class="manual-civ" id="manual-card-gemini">
-     <div class="manual-civ-head"><span class="manual-dot gemini"></span><strong>Gemini · Civilización B</strong><span class="manual-state" id="manual-status-gemini">Pendiente</span></div>
-     <p class="manual-help">Consultá a Gemini por separado. No mezcles los datos privados de la otra civilización.</p>
-     <div class="manual-actions"><button type="button" id="manual-copy-gemini">📋 Copiar situación</button><a target="_blank" rel="noopener noreferrer" href="https://gemini.google.com/">Abrir Gemini ↗</a></div>
+     <div class="manual-civ-head"><span class="manual-dot gemini"></span><strong data-governor="gemini" data-suffix=" · Civilización B">Civilización B</strong><span class="manual-state" id="manual-status-gemini">Pendiente</span></div>
+     <p class="manual-help">Consultá a tu segundo modelo por separado. No mezcles los datos privados de la otra civilización.</p>
+     <div class="manual-actions"><button type="button" id="manual-copy-gemini">📋 Copiar situación</button><a id="manual-link-gemini" target="_blank" rel="noopener noreferrer" hidden></a></div>
      <label for="manual-raw-gemini">Respuesta de la IA (JSON opcional)</label><textarea id="manual-raw-gemini" rows="3" placeholder='Pegá aquí el JSON recibido, o elegí las opciones de abajo.'></textarea>
      <button type="button" id="manual-import-gemini" class="manual-parse">Interpretar respuesta JSON</button>
      <div class="manual-actions-builder">
@@ -110,7 +110,7 @@
        <p class="manual-help">Adultos que descansan seis horas. Vacío: conservar criterio; 0: ninguno; null: descanso automático.</p>
        <input id="manual-rest-gemini" type="text" inputmode="numeric" placeholder="2 o null" />
      </div>
-     <label for="manual-reason-gemini">Motivo de la decisión</label><textarea id="manual-reason-gemini" rows="2" maxlength="230" placeholder="Escribí aquí lo que decidió Gemini"></textarea>
+     <label for="manual-reason-gemini">Motivo de la decisión</label><textarea id="manual-reason-gemini" rows="2" maxlength="230" placeholder="Escribí aquí el motivo de la decisión"></textarea>
      <label for="manual-objective-gemini">Objetivo estratégico libre (no ejecuta acciones desconocidas)</label><textarea id="manual-objective-gemini" maxlength="480" rows="2" placeholder="Ej.: desarrollar ganadería; el plan queda registrado sin inventar mecánicas."></textarea><label for="manual-message-gemini">Mensaje público para el otro pueblo (opcional · máximo 1.200 caracteres)</label><textarea id="manual-message-gemini" rows="4" maxlength="1200" aria-describedby="manual-message-help-gemini manual-message-count-gemini" placeholder="Disponible al terminar el puente"></textarea><div class="message-length"><span id="manual-message-help-gemini">Se enviará el texto completo, sin recortes, después del contacto.</span><output id="manual-message-count-gemini" for="manual-message-gemini">0 / 1200</output></div>
      
      <details class="manual-developer-note" id="manual-dev-details-gemini">
@@ -129,22 +129,22 @@
        <label for="manual-dev-proposal-gemini">Qué sugerís mejorar (máximo 650)</label>
        <textarea id="manual-dev-proposal-gemini" rows="2" maxlength="650" placeholder="Solución posible o alternativa"></textarea>
      </details>
-     <div class="manual-actions"><button type="button" id="manual-save-gemini" class="manual-save">Guardar decisión de Gemini</button><button type="button" id="manual-continue-gemini">↺ Mantener estrategia anterior</button><button type="button" id="manual-clear-gemini">Cambiar</button></div>
+     <div class="manual-actions"><button type="button" id="manual-save-gemini" class="manual-save" data-governor="gemini" data-prefix="Guardar decisión de ">Guardar decisión de Civilización B</button><button type="button" id="manual-continue-gemini">↺ Mantener estrategia anterior</button><button type="button" id="manual-clear-gemini">Cambiar</button></div>
     </article>
    </div>
    <div class="manual-footer"><div><strong id="manual-ready-label">Esperando las dos decisiones</strong><p>El reloj espera todas las órdenes. Se avanzan solo seis horas: no un día entero. Cero consultas API.</p></div><button type="button" class="primary" id="manual-execute" disabled>▶ Ejecutar próximas 6 horas</button></div>
   </section>
-  <section class="arena"><div class="scenehead"><span class="scene-title">VISTA GLOBAL <span>·</span> ESCENARIO 3D</span><div class="legend"><span><i class="dot green"></i> ChatGPT</span><span><i class="dot violet"></i> Gemini</span><span class="hint">Girar · Rueda para acercar · Clic en habitante</span><div class="scene-camera"><button type="button" id="camera-west">ChatGPT</button><button type="button" id="camera-all">Ambos</button><button type="button" id="camera-east">Gemini</button>
+  <section class="arena"><div class="scenehead"><span class="scene-title">VISTA GLOBAL <span>·</span> ESCENARIO 3D</span><div class="legend"><span><i class="dot green"></i> <span data-governor="openai">Civilización A</span></span><span><i class="dot violet"></i> <span data-governor="gemini">Civilización B</span></span><span class="hint">Girar · Rueda para acercar · Clic en habitante</span><div class="scene-camera"><button type="button" id="camera-west" data-governor="openai">Civilización A</button><button type="button" id="camera-all">Ambos</button><button type="button" id="camera-east" data-governor="gemini">Civilización B</button>
  <button type="button" id="camera-zoom-in" title="Acercar cámara" aria-label="Acercar cámara">＋</button>
  <button type="button" id="camera-zoom-out" title="Alejar cámara" aria-label="Alejar cámara">－</button>
  <button type="button" id="camera-worksites" title="Mostrar u ocultar etiquetas de obras y trabajos">Obras y tareas ✓</button>
  <button type="button" id="camera-routes" title="Ver rutas indicativas desde la aldea hacia los puestos de trabajo">Rutas asignadas</button>
- <button type="button" id="camera-frontier-west" title="Ir a la última región descubierta por ChatGPT">Frontera ChatGPT</button>
- <button type="button" id="camera-frontier-east" title="Ir a la última región descubierta por Gemini">Frontera Gemini</button></div></div></div><div id="scene" aria-label="Mundo de la simulación tridimensional">
+ <button type="button" id="camera-frontier-west" title="Ir a la última región descubierta por la Civilización A" data-governor="openai" data-prefix="Frontera ">Frontera Civilización A</button>
+ <button type="button" id="camera-frontier-east" title="Ir a la última región descubierta por la Civilización B" data-governor="gemini" data-prefix="Frontera ">Frontera Civilización B</button></div></div></div><div id="scene" aria-label="Mundo de la simulación tridimensional">
  <div class="scene-loading">Preparando el mundo 3D...</div>
  <div class="scene-hud" aria-live="polite"><div class="hud-top"><span class="hud-pulse"></span><strong>ACTIVIDAD DEL MUNDO</strong></div><div id="scene-observer">Leyendo el estado de las comunidades...</div><div class="hud-note">Animales visibles = individuos existentes. Depósitos = reservas reales en bandas; cifras exactas arriba. Rutas = destinos asignados, no entregas confirmadas.</div></div>
  </div><div class="scenefoot"><span id="weather">☀ Clima: templado</span><span id="world-phase">FASE 1 · AISLAMIENTO</span></div></section>
-  <div class="columns"><section class="civil card green-border" id="card-openai"><div class="cardtop"><div class="emblem greenbg">◉</div><div><span class="overline">CIVILIZACIÓN A</span><h2>ChatGPT</h2></div><span class="factiontag">TERRITORIO OESTE</span></div><div class="stats"><div><strong id="openai-pop">10</strong><span>HABITANTES</span></div><div><strong id="openai-well">75%</strong><span>BIENESTAR</span></div><div><strong id="openai-buildings">2</strong><span>EDIFICIOS</span></div></div><div class="resources" id="openai-resources"></div><div class="land-status" id="openai-land"></div><div class="frontier-status" id="openai-frontier" aria-label="Exploración de openai"></div><div class="land-status social-status" id="openai-society"></div>
+  <div class="columns"><section class="civil card green-border" id="card-openai"><div class="cardtop"><div class="emblem greenbg">◉</div><div><span class="overline">CIVILIZACIÓN A</span><h2 data-governor="openai">Civilización A</h2></div><span class="factiontag">TERRITORIO OESTE</span></div><div class="stats"><div><strong id="openai-pop">10</strong><span>HABITANTES</span></div><div><strong id="openai-well">75%</strong><span>BIENESTAR</span></div><div><strong id="openai-buildings">2</strong><span>EDIFICIOS</span></div></div><div class="resources" id="openai-resources"></div><div class="land-status" id="openai-land"></div><div class="frontier-status" id="openai-frontier" aria-label="Exploración de openai"></div><div class="land-status social-status" id="openai-society"></div>
   <section class="fauna-section" aria-label="Fauna de openai"><div class="fauna-head"><strong>FAUNA DEL TERRITORIO</strong><span id="openai-fauna-count">—</span></div>
   <div class="fauna-entries" id="openai-fauna"></div><p class="fauna-hint">Cada animal es un individuo del mundo. Su salud, confianza y ubicación cambian con los turnos.</p></section><div class="decision"><div class="decision-header">ÚLTIMA DECISIÓN <small id="openai-source">—</small></div><p id="openai-decision">Aún no hay decisiones. La comunidad espera el inicio de la simulación.</p><div class="decision-tags" id="openai-tags"></div></div><section class="labor-section" aria-label="Trabajadores de openai">
       <div class="project-head"><h3>ORGANIZACIÓN LABORAL</h3><span id="openai-labor-count" class="labor-count">—</span></div>
@@ -162,7 +162,7 @@
     <div class="project-head"><h3 id="openai-outcome-title">RESULTADOS REALES DEL ÚLTIMO TURNO</h3><span id="openai-outcome-time" class="project-time">—</span></div>
     <div id="openai-outcome" class="outcome-body"></div>
    </section></section>
-  <section class="civil card violet-border" id="card-gemini"><div class="cardtop"><div class="emblem violetbg">✦</div><div><span class="overline">CIVILIZACIÓN B</span><h2>Gemini</h2></div><span class="factiontag">TERRITORIO ESTE</span></div><div class="stats"><div><strong id="gemini-pop">10</strong><span>HABITANTES</span></div><div><strong id="gemini-well">75%</strong><span>BIENESTAR</span></div><div><strong id="gemini-buildings">2</strong><span>EDIFICIOS</span></div></div><div class="resources" id="gemini-resources"></div><div class="land-status" id="gemini-land"></div><div class="frontier-status" id="gemini-frontier" aria-label="Exploración de gemini"></div><div class="land-status social-status" id="gemini-society"></div>
+  <section class="civil card violet-border" id="card-gemini"><div class="cardtop"><div class="emblem violetbg">✦</div><div><span class="overline">CIVILIZACIÓN B</span><h2 data-governor="gemini">Civilización B</h2></div><span class="factiontag">TERRITORIO ESTE</span></div><div class="stats"><div><strong id="gemini-pop">10</strong><span>HABITANTES</span></div><div><strong id="gemini-well">75%</strong><span>BIENESTAR</span></div><div><strong id="gemini-buildings">2</strong><span>EDIFICIOS</span></div></div><div class="resources" id="gemini-resources"></div><div class="land-status" id="gemini-land"></div><div class="frontier-status" id="gemini-frontier" aria-label="Exploración de gemini"></div><div class="land-status social-status" id="gemini-society"></div>
   <section class="fauna-section" aria-label="Fauna de gemini"><div class="fauna-head"><strong>FAUNA DEL TERRITORIO</strong><span id="gemini-fauna-count">—</span></div>
   <div class="fauna-entries" id="gemini-fauna"></div><p class="fauna-hint">Cada animal es un individuo del mundo. Su salud, confianza y ubicación cambian con los turnos.</p></section><div class="decision"><div class="decision-header">ÚLTIMA DECISIÓN <small id="gemini-source">—</small></div><p id="gemini-decision">Aún no hay decisiones. La comunidad espera el inicio de la simulación.</p><div class="decision-tags" id="gemini-tags"></div></div><section class="labor-section" aria-label="Trabajadores de gemini">
       <div class="project-head"><h3>ORGANIZACIÓN LABORAL</h3><span id="gemini-labor-count" class="labor-count">—</span></div>
@@ -187,7 +187,7 @@
    <div class="contact-progress" role="progressbar" id="contact-progress" aria-label="Progreso de construcción del puente" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="contact-progress-fill"></span></div>
    <div class="contact-stats"><span id="contact-progress-label">Puente no iniciado · 0%</span><span id="contact-contributors">Materiales para iniciar: 8 madera · 3 piedra</span></div>
    <div class="contact-conversation">
-    <div class="contact-conversation-head"><h3>Mensajes entre ChatGPT y Gemini</h3><span>Solo textos escritos por cada gobernante</span></div>
+    <div class="contact-conversation-head"><h3 id="contact-dialogue-title">Mensajes entre civilizaciones</h3><span>Solo textos escritos por cada gobernante</span></div>
     <div id="contact-messages" class="contact-messages" aria-live="polite"><p>Sin mensajes todavía.</p></div>
    </div>
    <p class="contact-note">Una civilización puede iniciar el puente. Si dispone de materiales y constructores, puede terminarlo aproximadamente en dos turnos de seis horas. Después, cada IA decidirá qué decir o si prefiere guardar silencio.</p>
@@ -204,7 +204,7 @@
    </div>
    <div class="developer-filters">
     <label for="developer-filter-origin">Civilización
-     <select id="developer-filter-origin"><option value="all">Ambas</option><option value="openai">ChatGPT</option><option value="gemini">Gemini</option></select></label>
+     <select id="developer-filter-origin"><option value="all">Ambas</option><option value="openai" data-governor="openai">Civilización A</option><option value="gemini" data-governor="gemini">Civilización B</option></select></label>
     <label for="developer-filter-status">Revisión
      <select id="developer-filter-status"><option value="all">Todos los estados</option><option value="pending">Nuevas</option><option value="reviewing">En revisión</option><option value="considering">Para estudiar</option><option value="implemented">Implementada</option><option value="declined">Descartadas</option></select></label>
     <span id="developer-filter-count" class="developer-filter-count">Sin propuestas todavía</span>
@@ -223,7 +223,7 @@
     </div>
     <div class="weekly-pair">
       <article class="weekly-civ" id="weekly-panel-openai">
-        <div class="weekly-card-head"><span class="weekly-dot weekly-dot-a"></span><strong>ChatGPT · Pueblo occidental</strong></div>
+        <div class="weekly-card-head"><span class="weekly-dot weekly-dot-a"></span><strong data-governor="openai" data-suffix=" · Pueblo occidental">Civilización A · Pueblo occidental</strong></div>
         <p class="weekly-status" id="weekly-openai-status">Preparando informe...</p>
         <div class="weekly-actions">
           <button type="button" data-weekly="copy" data-faction="openai">Copiar informe</button>
@@ -233,7 +233,7 @@
         <details class="weekly-full"><summary>Leer informe completo</summary><pre id="weekly-openai-text"></pre></details>
       </article>
       <article class="weekly-civ" id="weekly-panel-gemini">
-        <div class="weekly-card-head"><span class="weekly-dot weekly-dot-b"></span><strong>Gemini · Pueblo oriental</strong></div>
+        <div class="weekly-card-head"><span class="weekly-dot weekly-dot-b"></span><strong data-governor="gemini" data-suffix=" · Pueblo oriental">Civilización B · Pueblo oriental</strong></div>
         <p class="weekly-status" id="weekly-gemini-status">Preparando informe...</p>
         <div class="weekly-actions">
           <button type="button" data-weekly="copy" data-faction="gemini">Copiar informe</button>
@@ -245,11 +245,27 @@
     </div>
     <p class="weekly-disclaimer">Los informes completos quedan archivados automáticamente al terminar cada séptimo día. Las semanas anteriores a esta actualización podrían tener historial incompleto; el sistema no inventa datos faltantes. Para decidir las próximas 6 horas, seguí enviando también la situación JSON actual.</p>
   </section>
-  <section class="bottom-grid"><div class="card timeline"><div class="sectionheading"><div><span class="overline">REGISTRO DEL MUNDO</span><h2>Crónica de la simulación</h2></div><small id="event-count">0 eventos</small></div><div id="events" class="eventlist"></div></div><div class="side"><div class="card info-card"><span class="overline">PRINCIPIO DEL EXPERIMENTO</span><h3>Las reglas son fijas. La historia no.</h3><p>El motor calcula supervivencia, trabajo, recursos y consecuencias. En modo <b>demostración</b> las decisiones vienen de reglas transparentes; en <b>modo manual</b> vos copiás y pegás decisiones de chats externos sin usar API; en modo <b>IA por API</b> se conectan los proveedores mediante un servidor seguro.</p><div class="setting"><span>Contacto entre territorios</span><strong id="contact-day-text">Depende de construir el puente</strong></div><div class="setting"><span>Persistencia de la partida</span><strong>Este navegador</strong></div></div><div class="card info-card population"><span class="overline">SEGUIMIENTO</span><h3>Población histórica</h3><canvas id="population-chart" width="420" height="170"></canvas><div class="mini-legend"><span><i class="dot green"></i> ChatGPT</span><span><i class="dot violet"></i> Gemini</span></div></div></div></section>
+  <section class="bottom-grid"><div class="card timeline"><div class="sectionheading"><div><span class="overline">REGISTRO DEL MUNDO</span><h2>Crónica de la simulación</h2></div><small id="event-count">0 eventos</small></div><div id="events" class="eventlist"></div></div><div class="side"><div class="card info-card"><span class="overline">PRINCIPIO DEL EXPERIMENTO</span><h3>Las reglas son fijas. La historia no.</h3><p>El motor calcula supervivencia, trabajo, recursos y consecuencias. En modo <b>demostración</b> las decisiones vienen de reglas transparentes; en <b>modo manual</b> vos copiás y pegás decisiones de chats externos sin usar API; en modo <b>IA por API</b> se conectan los proveedores mediante un servidor seguro.</p><div class="setting"><span>Contacto entre territorios</span><strong id="contact-day-text">Depende de construir el puente</strong></div><div class="setting"><span>Persistencia de la partida</span><strong>Este navegador</strong></div></div><div class="card info-card population"><span class="overline">SEGUIMIENTO</span><h3>Población histórica</h3><canvas id="population-chart" width="420" height="170"></canvas><div class="mini-legend"><span><i class="dot green"></i> <span data-governor="openai">Civilización A</span></span><span><i class="dot violet"></i> <span data-governor="gemini">Civilización B</span></span></div></div></div></section>
   <footer>CIVITAS LAB · PROTOTIPO DE INVESTIGACIÓN · Las partidas son simulaciones simplificadas, no predicciones sociales.</footer>
  </main>
  <div id="toast" role="status"></div>
- <dialog id="ai-dialog"><form method="dialog"><div class="modal-top"><span class="overline">MODO EXPERIMENTO</span><button value="cancel" aria-label="Cerrar">✕</button></div><h2>Conectar modelos reales</h2><p>Una consulta a OpenAI y otra a Gemini por cada día simulado. Los dos reciben sus datos propios y el mismo conjunto de reglas. Es necesario configurar las claves API en Netlify.</p><label for="access-pin">PIN privado del simulador</label><input id="access-pin" type="password" placeholder="PIN definido en Netlify" autocomplete="off"/><p class="subtle">No introduzcas tus claves API aquí. El PIN se conserva solo durante esta sesión. La simulación no podrá avanzar en modo IA si falla una respuesta.</p><div class="modal-actions"><button id="demo-mode" value="cancel" type="button">Usar demostración</button><button id="real-mode" class="primary" value="cancel" type="button">Activar IA real</button></div></form></dialog>
+
+ <dialog id="governor-dialog" aria-labelledby="governor-dialog-title">
+  <form method="dialog">
+   <div class="modal-top"><span class="overline">CONFIGURACIÓN DE CIVILIZACIONES</span><button type="button" id="governor-dismiss" aria-label="Cerrar configuración">✕</button></div>
+   <h2 id="governor-dialog-title">Elegí tus modelos de IA</h2>
+   <p>Podés comparar <strong>cualquier IA</strong> en modo manual: Claude, ChatGPT, Gemini, Grok, DeepSeek o la que prefieras. Los nombres identifican los gobiernos, <strong>no conectan las API ni verifican la identidad del modelo</strong>.</p>
+   <label for="governor-name-openai">Civilización A · territorio oeste</label>
+   <input id="governor-name-openai" name="governorA" maxlength="40" list="governor-name-suggestions" autocomplete="off" placeholder="Ej.: Claude" />
+   <label for="governor-name-gemini">Civilización B · territorio este</label>
+   <input id="governor-name-gemini" name="governorB" maxlength="40" list="governor-name-suggestions" autocomplete="off" placeholder="Ej.: DeepSeek" />
+   <datalist id="governor-name-suggestions"><option value="ChatGPT"></option><option value="Claude"></option><option value="Gemini"></option><option value="Grok"></option><option value="DeepSeek"></option><option value="Qwen"></option><option value="Copilot"></option></datalist>
+   <p id="governor-name-error" class="governor-name-error" role="alert" hidden></p>
+   <p class="subtle">Los nombres se guardan en la partida y viajan con el JSON exportado. Podés cambiarlos después con «Elegir IAs» sin reiniciar el mundo.</p>
+   <div class="modal-actions"><button type="button" id="governor-cancel">Usar los nombres actuales</button><button type="button" class="primary" id="governor-save">Guardar nombres</button></div>
+  </form>
+ </dialog>
+ <dialog id="ai-dialog"><form method="dialog"><div class="modal-top"><span class="overline">MODO EXPERIMENTO</span><button value="cancel" aria-label="Cerrar">✕</button></div><h2>Conectar modelos reales</h2><p>Esta conexión automática solo utiliza <strong>OpenAI y Gemini</strong> mediante Netlify, independientemente de los nombres personalizados. Para utilizar Claude, Grok, DeepSeek u otro modelo, elegí el <strong>modo por turnos</strong> sin API. El servidor API está desactivado por defecto.</p><label for="access-pin">PIN privado del simulador</label><input id="access-pin" type="password" placeholder="PIN definido en Netlify" autocomplete="off"/><p class="subtle">No introduzcas tus claves API aquí. El PIN se conserva solo durante esta sesión. La simulación no podrá avanzar en modo IA si falla una respuesta.</p><div class="modal-actions"><button id="demo-mode" value="cancel" type="button">Usar demostración</button><button id="real-mode" class="primary" value="cancel" type="button">Activar IA real</button></div></form></dialog>
  <dialog id="animal-dialog"><form method="dialog">
  <div class="modal-top"><span class="overline">ANIMAL DEL ECOSISTEMA</span><button value="cancel" aria-label="Cerrar">✕</button></div>
  <h2 id="animal-name">—</h2><div id="animal-description"></div>

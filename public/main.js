@@ -14,12 +14,14 @@ import {laborSummary,LABOR_ROLES} from './labor.js';
 import {ensureBridge,hasContact,bridgeSummary,dialogueSummary,MESSAGE_LIMIT} from './contact.js';
 import {NOTE_TYPES,NOTE_STATUS,NOTE_LIMITS,ensureMailbox,reviewDeveloperNote,mailboxSummary} from './developer-mailbox.js';
 import {isValidSaveState,loadInitialSave} from './save-validation.js';
+import {governorName,renameGovernors,modelChatUrl,GOVERNOR_IDS} from './governor-names.js';
 const $=id=>document.getElementById(id);
 // Visible only on Netlify's PR preview aliases; never in production.
 const previewDeploy=/^deploy-preview-\d+--/.test(window.location.hostname);
 if(previewDeploy)$('preview-alert').hidden=false;
 const KEY='civitas-save-v2';
 const RECOVERY_KEY=KEY+'-recovery';
+const newVisitor=localStorage.getItem(KEY)===null;
 const loadedSave=loadInitialSave(localStorage.getItem(KEY),createWorld);
 let state=loadedSave.state;
 let saveBlocked=false;
@@ -220,7 +222,7 @@ function renderDeveloperMailbox(){
  const host=$('developer-items');host.replaceChildren();
  if(!selected.length){
   const p=document.createElement('p');p.className='developer-empty';
-  p.textContent=all.length?'No hay propuestas que coincidan con los filtros.':'Todavía no hay propuestas. Aparecerán cuando ChatGPT o Gemini decidan enviar una.';
+  p.textContent=all.length?'No hay propuestas que coincidan con los filtros.':'Todavía no hay propuestas. Aparecerán cuando un gobierno decida enviar una.';
   host.appendChild(p);return;
  }
  for(const entry of selected.slice(-100).reverse()){
@@ -289,7 +291,42 @@ $('developer-export-md').addEventListener('click',()=>{
  toast('Informe del buzón descargado.');
 });
 
+
+function renderGovernorNames(){
+ const a=governorName(state,'openai'),b=governorName(state,'gemini');
+ for(const element of document.querySelectorAll('[data-governor]')){
+  const name=governorName(state,element.dataset.governor);
+  element.textContent=(element.dataset.prefix||'')+name+(element.dataset.suffix||'');
+ }
+ for(const id of GOVERNOR_IDS){
+  const link=$('manual-link-'+id),url=modelChatUrl(governorName(state,id));
+  if(link){link.hidden=!url;if(url){link.href=url;link.textContent='Abrir '+governorName(state,id)+' ↗';}}
+ }
+ $('contact-dialogue-title').textContent='Mensajes entre '+a+' y '+b;
+ document.title='Civitas Lab · '+a+' vs '+b;
+}
+function openGovernorDialog(){
+ pause();
+ $('governor-name-openai').value=governorName(state,'openai');
+ $('governor-name-gemini').value=governorName(state,'gemini');
+ $('governor-name-error').hidden=true;
+ $('governor-name-error').textContent='';
+ $('governor-dialog').showModal();
+}
+$('configure-governors').addEventListener('click',openGovernorDialog);
+for(const id of ['governor-cancel','governor-dismiss']){
+ $(id).addEventListener('click',()=>$('governor-dialog').close());
+}
+$('governor-save').addEventListener('click',()=>{
+ try{
+  renameGovernors(state,{openai:$('governor-name-openai').value,gemini:$('governor-name-gemini').value});
+  render();$('governor-dialog').close();
+  toast('Nombres guardados en la partida. Podés utilizar cualquier IA en modo manual.');
+ }catch(error){$('governor-name-error').textContent=error.message;$('governor-name-error').hidden=false;}
+});
+
 function render(){
+ renderGovernorNames();
  // Si se carga una partida antigua justo al cerrar un múltiplo de 7 días, archivarla antes del siguiente turno.
  if(state.day>=7&&state.day%7===0&&Number(state.hour||0)===0)archiveCompletedWeek(state);
  $('day-number').textContent=state.mode==='manual'?state.day+1:state.day;
@@ -302,7 +339,7 @@ function render(){
  $('contact-progress-fill').style.width=crossing.percent+'%';
  $('contact-progress').setAttribute('aria-valuenow',String(crossing.percent));
  $('contact-progress-label').textContent=(connected?'Puente terminado':crossing.status==='building'?'Construcción en curso':'Puente no iniciado')+' · '+crossing.percent+'%';
- $('contact-contributors').textContent=crossing.status==='idle'?'Materiales para iniciar: 8 madera · 3 piedra':'Civilizaciones participantes: '+(ensureBridge(state).contributors.map(id=>id==='openai'?'ChatGPT':'Gemini').join(' y ')||'—');
+ $('contact-contributors').textContent=crossing.status==='idle'?'Materiales para iniciar: 8 madera · 3 piedra':'Civilizaciones participantes: '+(ensureBridge(state).contributors.map(id=>governorName(state,id)).join(' y ')||'—');
  const conversation=dialogueSummary(state);
  $('contact-messages').replaceChildren();
  if(!conversation.length){
@@ -341,7 +378,7 @@ function render(){
  $('play-btn').innerHTML=playing?'Ⅱ <span>Pausar</span>':'▶ <span>Iniciar</span>';
  for(const c of state.civilizations)card(c);
  $('event-count').textContent=state.events.length+' eventos recientes';
- const nameOf={openai:'ChatGPT',gemini:'Gemini',world:'Mundo'};
+ const nameOf={openai:governorName(state,'openai'),gemini:governorName(state,'gemini'),world:'Mundo'};
  $('events').innerHTML=state.events.slice(0,90).map(e=>`<div class="event ${e.who==='openai'?'green':e.who==='gemini'?'violet':e.type==='danger'?'danger':''}"><span class="eventday">DÍA ${e.day}${e.hour!==undefined?' · '+String(e.hour).padStart(2,'0')+'H':''}</span><div><strong>${escapeHTML(nameOf[e.who]||e.who)}</strong><p>${escapeHTML(e.text)}</p></div></div>`).join('');
  drawChart();renderWeekly();renderDeveloperMailbox();view?.sync(state);save();
 }
@@ -364,13 +401,13 @@ async function loop(){if(!playing)return;await step();if(playing)timer=setTimeou
 function play(){if(state.mode==='manual'){pause();openManualPanel();return;}if(playing){pause();return}playing=true;$('play-btn').innerHTML='Ⅱ <span>Pausar</span>';loop()}
 $('play-btn').addEventListener('click',play);$('step-btn').addEventListener('click',step);
 $('speed').addEventListener('change',()=>{if(playing){pause();play()}});
-$('reset-btn').addEventListener('click',()=>{if(!confirm('¿Reiniciar el experimento? La partida anterior se perderá si no la exportás.'))return;pause();saveBlocked=false;state=createWorld();render();toast('Nuevo mundo creado con las mismas reglas iniciales.');});
+$('reset-btn').addEventListener('click',()=>{if(!confirm('¿Reiniciar el experimento? La partida anterior se perderá si no la exportás.'))return;pause();saveBlocked=false;const names={openai:governorName(state,'openai'),gemini:governorName(state,'gemini')};state=createWorld();renameGovernors(state,names);render();toast('Nuevo mundo creado con las mismas reglas iniciales y nombres.');});
 $('export-btn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`civitas-dia-${state.day}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)});
 $('recovery-btn').addEventListener('click',()=>{const raw=localStorage.getItem(RECOVERY_KEY);if(!raw){toast('No se encontró la copia anterior.');return;}const blob=new Blob([raw],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='civitas-respaldo-anterior.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)});
 $('import-input').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>10_000_000)throw Error('El archivo supera el límite de 10 MB.');const incoming=JSON.parse(await file.text());if(!isValidSaveState(incoming))throw Error('La partida no supera la validación. El archivo puede estar incompleto, dañado o ser incompatible con esta versión.');pause();saveBlocked=false;state=incoming;save();render();toast('Partida restaurada.')}catch(err){toast(err.message)}finally{e.target.value=''}});
 $('mode-btn').addEventListener('click',()=>{$('access-pin').value=accessPin;$('ai-dialog').showModal()});
 $('demo-mode').addEventListener('click',()=>{pause();state.mode='demo';render();$('ai-dialog').close();toast('Modo demostración activado: decisiones por reglas, no IA.');});
-$('real-mode').addEventListener('click',()=>{const pin=$('access-pin').value.trim();if(!pin){toast('El PIN de acceso es necesario para conectar las API.');return}accessPin=pin;sessionStorage.setItem('civitas-access-pin',pin);pause();state.mode='api';render();$('ai-dialog').close();toast('Modo API preparado. Se verificará la conexión al avanzar un día.');});
+$('real-mode').addEventListener('click',()=>{if(modelChatUrl(governorName(state,'openai'))!=='https://chatgpt.com/'||modelChatUrl(governorName(state,'gemini'))!=='https://gemini.google.com/'){toast('El modo API solo controla OpenAI y Gemini. Para comparar otras IA, usá el modo por turnos.');return;}const pin=$('access-pin').value.trim();if(!pin){toast('El PIN de acceso es necesario para conectar las API.');return}accessPin=pin;sessionStorage.setItem('civitas-access-pin',pin);pause();state.mode='api';render();$('ai-dialog').close();toast('Modo API preparado. Se verificará la conexión al avanzar un día.');});
 
 /* La consulta manual NO llama al backend. No se adelanta ningún día hasta recibir todas las decisiones. */
 const manualIDs=['openai','gemini'];
@@ -404,7 +441,7 @@ function createManualFields(){
   check.className='manual-checkbox';input.type='checkbox';input.checked=true;input.id='manual-'+id+'-acceptAid';
   lab.textContent='Aceptar ayuda';lab.htmlFor=input.id;check.append(input,lab);parent.appendChild(check);
   $('manual-copy-'+id).addEventListener('click',async()=>{
-   try{await navigator.clipboard.writeText(buildManualPrompt(state,id));toast('Situación de '+(id==='openai'?'ChatGPT':'Gemini')+' copiada.');}
+   try{await navigator.clipboard.writeText(buildManualPrompt(state,id));toast('Situación de '+governorName(state,id)+' copiada.');}
    catch(err){toast('No se pudo copiar automáticamente. Comprobá permisos del portapapeles.');}
   });
   const shortcuts={construct:ACTION_EXAMPLES[0],survey:ACTION_EXAMPLES[1],harvest:ACTION_EXAMPLES[2],ration:ACTION_EXAMPLES[3],bridge:{type:'bridge'},work_on:{type:'work_on'}};
@@ -442,7 +479,7 @@ function createManualFields(){
     if(!manualNeeded(state).includes(id))throw Error('Ese gobierno no necesita decisión en este turno.');
     const d=readManualFields(id);
     const pending=pendingManual(state);pending.decisions[id]=d;
-    render();toast('Decisión de '+(id==='openai'?'ChatGPT':'Gemini')+' registrada para el día '+pending.day+'.');
+    render();toast('Decisión de '+governorName(state,id)+' registrada para el día '+pending.day+'.');
    }catch(e){toast(e.message);}
   });
   $('manual-continue-'+id).addEventListener('click',()=>{
@@ -637,3 +674,4 @@ try{view=initWorld($('scene'),inspectPerson,inspectBuilding,inspectAnimal);docum
  toast('No fue posible cargar el escenario 3D: '+err.message);
 }
 render();
+if(newVisitor)openGovernorDialog();

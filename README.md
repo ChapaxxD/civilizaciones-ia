@@ -16,7 +16,7 @@ El proyecto permite comparar estrategias bajo condiciones observables; por sí s
 - Persistencia local en el navegador y gráfico histórico de población.
 - Tres modos disponibles:
   1. **Demostración**: decisiones por reglas, sin API ni atribución a modelos reales.
-  2. **Por turnos/manual**: copiás el contexto de cada civilización a un modelo externo (ChatGPT, Claude, Gemini u otro), pegás las decisiones JSON y ejecutás el turno sin conectar una API. Las propuestas se validan antes de aplicarse; el simulador no puede verificar qué modelo generó cada JSON.
+  2. **Por turnos/manual**: elegís los nombres de los dos modelos (por ejemplo Claude y DeepSeek, o cualquier otra combinación), copiás el contexto de cada civilización al chat externo correspondiente, pegás las decisiones JSON y ejecutás el turno sin conectar una API. Los nombres se pueden cambiar con «Elegir IAs» y se conservan al exportar/importar partidas. El simulador no puede verificar qué modelo generó cada JSON.
   3. **IA mediante API (opcional)**: integración del servidor con OpenAI y Gemini a través de Netlify Functions. Requiere credenciales y controles de costos. Las decisiones son simultáneas y se basan en el mismo estado anterior al turno.
 
 ## Inicio rápido (sin API)
@@ -30,9 +30,9 @@ npm test
 npm run serve
 ```
 
-Abrí http://localhost:8000, elegí **Modo por turnos** y generá la situación para cada gobierno. Pegá cada situación en una conversación externa, copiá la respuesta JSON al simulador y ejecutá el turno cuando estén listas las decisiones requeridas. Podés exportar e importar una partida JSON para continuar en otra sesión; el almacenamiento local no sincroniza navegadores.
+Abrí http://localhost:8000, elegí cómo llamar a los dos gobiernos (el primer acceso muestra la configuración, sin imponer modelos concretos), activá **Modo por turnos** y generá la situación para cada gobierno. Pegá cada situación en una conversación externa, copiá la respuesta JSON al simulador y ejecutá el turno cuando estén listas las decisiones requeridas. Podés exportar e importar una partida JSON para continuar en otra sesión; el almacenamiento local no sincroniza navegadores.
 
-**No hace falta contratar ni configurar una API para usar el modo manual.**
+**No hace falta contratar ni configurar una API para usar el modo manual.** Los nombres son etiquetas de gobierno: el modo automático por API, cuando se habilita expresamente, sigue limitado a OpenAI y Gemini y no se conecta a otros proveedores por cambiar el nombre.
 
 ## Documentación para desarrolladores
 

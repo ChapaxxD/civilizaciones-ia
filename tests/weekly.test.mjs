@@ -14,7 +14,7 @@ test('el informe actual incluye recursos, necesidades, habitantes y fauna conoci
  const original=JSON.stringify(s.civilizations.map(c=>({resources:c.resources,buildings:c.buildings,people:c.people})));
  const r=buildWeeklyReport(s,'openai',1);
  assert.equal(r.schema,'civitas-weekly-report-v1');
- assert.equal(r.name,'ChatGPT');assert.equal(r.week,1);
+ assert.equal(r.name,s.civilizations[0].name);assert.equal(r.week,1);
  assert.equal(r.period.complete,false);
  assert.equal(r.asOfSnapshot.population,10);
  assert.equal(r.asOfSnapshot.resources.food,s.civilizations[0].resources.food);
