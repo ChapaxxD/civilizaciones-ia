@@ -51,7 +51,7 @@ test('coordinator explicitly opts in to remote Gemini and enforces strict option
  assert.throws(()=>parseCoordinatorOptions(['--allow-gemini','--model-b','unrecognized']),/gemini-/);
  assert.throws(()=>parseCoordinatorOptions(['--resume','x','--max-gemini-calls','200','--allow-gemini']),/reanudar/);
  assert.equal(parseCoordinatorOptions(['--provider-b','ollama']).modelB,'gemma3:4b');
- assert.equal(parseCoordinatorOptions(['--provider-a','gemini','--allow-gemini']).modelA,'gemini-3.5-flash-lite');
+ assert.equal(parseCoordinatorOptions(['--provider-a','gemini','--provider-b','ollama','--allow-gemini']).modelA,'gemini-3.5-flash-lite');
  const mixed=config('experiments/example');
  assert.equal(mixed.providerB,'gemini');
  assert.equal(mixed.maxGeminiCalls,2);
