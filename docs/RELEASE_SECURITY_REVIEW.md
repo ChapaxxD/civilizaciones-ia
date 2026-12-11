@@ -2,6 +2,12 @@
 
 **Alcance:** lectura del código de `preview/flujo-pruebas` el 10 de diciembre de 2026. No es una auditoría integral, no incluye un pentest y **no acredita la seguridad de producción**. Los puntos siguientes son controles observados y tareas de verificación, no vulnerabilidades explotadas.
 
+## Actualización: 11 de diciembre de 2026
+
+El [PR #17](https://github.com/ChapaxxD/civilizaciones-ia/pull/17) se fusionó en `preview/flujo-pruebas`. `netlify/functions/decide.mjs` ahora devuelve 503 ante solicitudes POST salvo que el administrador establezca explícitamente `SIM_ENABLE_API=true`. Tres pruebas de regresión adicionales ejercitan la denegación por defecto, la comparación estricta del flag y el rechazo de métodos no admitidos. El commit `ac317ace269caed7a1e68a36c38d4b86a1613504` completó [187 pruebas y smoke tests](https://github.com/ChapaxxD/civilizaciones-ia/actions/runs/48769363447).
+
+**Alcance de la mejora:** el valor predeterminado del código reduce el riesgo de llamadas facturables accidentales. Sigue pendiente comprobar la configuración efectiva de variables en Netlify antes de exponer públicamente el sitio, y el modo API activo aún requeriría autenticación y límites de gasto suficientes. El proyecto Netlify informa SSO de equipo habilitado para todos los visitantes; la accesibilidad anónima de una demo pública sigue sin confirmarse. Ver [informe de preparación](RELEASE_READINESS_REPORT.md).
+
 ## Superficie de uso
 
 | Ruta | Funcionamiento observado | Riesgo o requisito pendiente |
