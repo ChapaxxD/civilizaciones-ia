@@ -1,0 +1,10 @@
+{
+  "priority": "water",
+  "build": "well",
+  "stance": "isolation",
+  "civicPolicy": "dialogue",
+  "reason": "Concentrar esfuerzos en disponer de agua y cuidar la salud colectiva.",
+  "objective": "Reservar agua para días de escasez sin intervenir en otra civilización.",
+  "actions": [],
+  "restPlan": null
+}
