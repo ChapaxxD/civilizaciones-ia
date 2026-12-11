@@ -36,7 +36,7 @@ const usage=()=>[
 const json=value=>JSON.stringify(value,null,2)+'\n';
 const exists=async file=>{try{await access(file);return true}catch{return false}};
 const stamp=()=>new Date().toISOString();
-const modelOkay=value=>typeof value==='string'&&value.length<=96&&/^[a-z0-9][a-z0-9_.:/-]*$/i.test(value);
+const modelOkay=value=>typeof value==='string'&&value.length<=96&&/^[a-z0-9][a-z0-9_.-]*(?:\/[a-z0-9][a-z0-9_.-]*)?(?::[a-z0-9][a-z0-9_.-]*)?$/i.test(value);
 export function parseOptions(args){
  const options={turns:4,seed:34791,modelA:DEFAULT_MODELS.openai,modelB:DEFAULT_MODELS.gemini,out:'experiments/local-001',resume:null};
  const known=new Set(['--turns','--seed','--model-a','--model-b','--out','--resume']);
