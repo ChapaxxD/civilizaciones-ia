@@ -12,7 +12,7 @@ Observar y comparar decisiones de gobierno de dos modelos externos bajo un escen
 2. Cloná y ejecutá `npm test`; anotá el resultado real. Para la versión local, iniciá `npm run serve` y abrí `http://localhost:8000`. Se requiere Internet para cargar Three.js.
 3. Usá el **Modo por turnos**. No actives el modo API si solo querés realizar un experimento manual.
 4. Empezá un mundo nuevo y **exportá su JSON antes del primer turno**. Conservá este archivo como estado inicial del ensayo. La inicialización actual del motor usa una semilla predeterminada (34791) al crear el mundo, pero para replicar una partida debés reutilizar el JSON exportado: es el registro de semilla, RNG, mundo y demás estado.
-5. Identificá qué modelo, versión declarada y configuración de conversación usarás para cada gobierno. Los nombres fijos ChatGPT y Gemini de la interfaz son identificadores de civilización, **no comprobación de proveedor**. Si usás Claude para alguno, anotá explícitamente esa asignación externa.
+5. Elegí los nombres de los modelos externos para la Civilización A y B en el primer acceso o con **Elegir IAs**. Identificá modelo, versión y configuración de conversación de cada gobierno. Los nombres visibles son etiquetas editables y **no verifican la identidad del proveedor**. En JSON los identificadores internos siguen siendo `openai` (A) y `gemini` (B), independientemente de si elegís Claude, ChatGPT, DeepSeek u otro modelo; anotá explícitamente la correspondencia.
 6. Para una comparación justa, establecé antes de empezar las mismas reglas de duración y registro para todas las ejecuciones. No edites el estado inicial entre ellas, salvo el cambio que declares como variable experimental.
 
 ## Un turno manual de seis horas
@@ -36,7 +36,7 @@ Observar y comparar decisiones de gobierno de dos modelos externos bajo un escen
 | Código y entorno | SHA de commit; versión del navegador; modo manual |
 | Estado inicial | Archivo JSON íntegro, `version`, `seed`, `rng`, `day`, `hour` |
 | Modelos externos | Proveedor, modelo declarado y, si se conoce, versión y configuración |
-| Asociación | Qué modelo externo responde por `openai` y por `gemini` |
+| Asociación | Qué modelo externo y nombre visible responde por `openai` (A) y `gemini` (B); guardar la relación incluso después de cambios de nombre |
 | Cada turno | Prompt exacto enviado a cada modelo; respuesta íntegra; JSON validado; hora y secuencia |
 | Salidas del motor | JSON posterior, eventos, población, recursos, salud y otras métricas que efectivamente existan |
 | Intervenciones | Correcciones manuales al JSON, cambios de reglas, errores, reinicios e importaciones |
