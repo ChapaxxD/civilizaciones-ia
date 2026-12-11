@@ -43,6 +43,9 @@ Abrí http://localhost:8000, elegí **Modo por turnos** y generá la situación 
 - [Protocolo experimental manual](docs/EXPERIMENT_PROTOCOL.md)
 - [Revisión preliminar de seguridad y controles pendientes](docs/RELEASE_SECURITY_REVIEW.md)
 - [Criterios para la primera release](docs/RELEASE_CHECKLIST.md)
+- [Notas de la versión candidata v0.1.0](docs/RELEASE_NOTES_v0.1.0.md)
+- [Informe de preparación y bloqueos pendientes](docs/RELEASE_READINESS_REPORT.md)
+- [Historial de cambios (sin release publicada)](CHANGELOG.md)
 - [Dependencias y atribuciones de terceros](docs/THIRD_PARTY_NOTICES.md)
 - [Candidatura Anthropic — criterios oficiales y evidencias](docs/ANTHROPIC_APPLICATION_READINESS.md)
 
