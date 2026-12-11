@@ -8,7 +8,7 @@ const toContact=s=>{s.mode='manual';beginBridge(s,s.civilizations[0],()=>{});s.c
 const sample={priority:'water',build:'well',stance:'isolation',reason:'Necesitamos asegurar el abastecimiento de agua.',requestWater:9};
 test('el texto consultado incluye solo los datos autorizados de su civilización',()=>{
  const s=createWorld(7),promptA=buildManualPrompt(s,'openai'),promptB=buildManualPrompt(s,'gemini');
- assert.ok(promptA.includes('CHATGPT'));assert.ok(promptB.includes('GEMINI'));
+ assert.ok(promptA.includes(s.civilizations[0].name.toUpperCase()));assert.ok(promptB.includes(s.civilizations[1].name.toUpperCase()));
  assert.ok(promptA.includes('"other": null'));assert.ok(promptB.includes('"other": null'));
  assert.ok(promptA.includes('"day": 1'));
  assert.ok(!promptA.includes('"gemini-pop"'));
